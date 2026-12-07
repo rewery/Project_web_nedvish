@@ -57,7 +57,7 @@ def _house_number(value: Any) -> str | None:
     value = re.sub(r"\s+", "", value)
     value = value.strip(".,;")
     match = re.match(r"^(\d+[а-яa-z]?)(?:[/\\-]\d+[а-яa-z]?)?$", value)
-    return match.group(1) if match else None
+    return match.group(0).replace("-", "/") if match else None
 
 
 def _requested_street(address: str) -> str | None:

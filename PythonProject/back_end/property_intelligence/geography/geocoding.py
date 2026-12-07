@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import math
+import os
 import re
 import time
 import unicodedata
@@ -16,7 +17,7 @@ from typing import Any
 import requests
 from sqlalchemy import text
 
-NOMINATIM_URL = "https://nominatim.openstreetmap.org/search"
+NOMINATIM_URL = os.getenv("PROPERTY_GEOCODER_URL", "https://nominatim.openstreetmap.org/search")
 USER_AGENT = (
     "ProjectWebNedvish/0.1 "
     "(property-intelligence research; https://github.com/rewery/Project_web_nedvish)"
@@ -67,7 +68,7 @@ def _cache_row(connection, query_hash: str) -> dict[str, Any] | None:
     row = connection.execute(
         text("""
             SELECT status, latitude, longitude, display_name, osm_type, osm_id,
-                   place_type, address_type, importance, precision
+                   place_type, address_type, importance, coordinate_precision AS precision
             FROM property_geocoding_cache
             WHERE query_hash = :query_hash AND expires_at > now()
         """),
@@ -147,7 +148,7 @@ def geocode_address(
             text("""
                 INSERT INTO property_geocoding_cache (
                     query_hash, status, latitude, longitude, display_name, osm_type,
-                    osm_id, place_type, address_type, importance, precision,
+                    osm_id, place_type, address_type, importance, coordinate_precision,
                     fetched_at, expires_at
                 ) VALUES (
                     :query_hash, :status, :latitude, :longitude, :display_name, :osm_type,
@@ -164,7 +165,7 @@ def geocode_address(
                     place_type = EXCLUDED.place_type,
                     address_type = EXCLUDED.address_type,
                     importance = EXCLUDED.importance,
-                    precision = EXCLUDED.precision,
+                    coordinate_precision = EXCLUDED.coordinate_precision,
                     fetched_at = now(),
                     expires_at = EXCLUDED.expires_at
             """),

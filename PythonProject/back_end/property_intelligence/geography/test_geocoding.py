@@ -57,6 +57,15 @@ class GeocodingTests(unittest.TestCase):
         self.assertTrue(result["coordinates_usable"])
         self.assertTrue(result["is_approximate"])
 
+    def test_street_name_matches_when_nominatim_omits_street_type(self):
+        row = {
+            "lat": "56.63", "lon": "47.89", "addresstype": "road",
+            "address": {"road": "Эшкинина", "city": "Йошкар-Ола"},
+        }
+        result = parse_nominatim_result([row], "ул. Эшкинина, 6", "Йошкар-Ола")
+        self.assertEqual(result["precision"], "street")
+        self.assertTrue(result["coordinates_usable"])
+
     def test_city_only_result_is_not_used_for_nearby_poi(self):
         row = {
             "lat": "56.63", "lon": "47.89", "addresstype": "city",

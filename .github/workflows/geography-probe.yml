@@ -35,6 +35,31 @@ jobs:
       - name: Run backend unit tests
         run: python -m unittest discover -s . -p 'test_*.py' -v
 
+  live-nominatim-check:
+    if: github.event_name == 'push' && startsWith(github.event.head_commit.message, '[geocode-live]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: unit-tests
+    defaults:
+      run:
+        working-directory: PythonProject/back_end
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: python -m pip install 'requests>=2.31,<3.0' 'SQLAlchemy>=2.0,<3.0'
+      - name: Query Nominatim once per address with a 1.2 second pause
+        run: python -m property_intelligence.geography.live_nominatim_smoke
+      - name: Upload live geocoding report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: yoshkar-ola-nominatim-smoke
+          path: PythonProject/back_end/nominatim-live-smoke.json
+          if-no-files-found: warn
+
   live-overpass-probe:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest

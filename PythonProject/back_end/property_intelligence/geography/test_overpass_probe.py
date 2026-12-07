@@ -42,6 +42,55 @@ class OverpassProbeTests(unittest.TestCase):
         self.assertEqual(result["schools"][0]["name"], "Школа 1")
         self.assertIsNone(result["schools"][0]["address"])
 
+    def test_empty_regional_endpoint_falls_back_to_nonempty_source(self):
+        from unittest.mock import patch
+        from property_intelligence.geography.overpass_probe import fetch_overpass
+
+        class Response:
+            def __init__(self, elements):
+                self.elements = elements
+            def raise_for_status(self):
+                pass
+            def json(self):
+                return {"elements": self.elements}
+
+        class Session:
+            def __init__(self):
+                self.calls = []
+            def post(self, endpoint, **kwargs):
+                self.calls.append(endpoint)
+                return Response([] if len(self.calls) == 1 else [
+                    {"type": "node", "id": 7, "lat": 56.63, "lon": 47.89, "tags": {"amenity": "school"}}
+                ])
+
+        session = Session()
+        with patch("property_intelligence.geography.overpass_probe.OVERPASS_ENDPOINTS", ("regional", "global")):
+            payload = fetch_overpass("query", session)
+        self.assertEqual(session.calls, ["regional", "global"])
+        self.assertEqual(len(payload["elements"]), 1)
+        self.assertEqual(payload["_probe_endpoint"], "global")
+        self.assertEqual(payload["_probe_empty_endpoints"], ["regional"])
+
+    def test_all_empty_endpoints_are_marked_for_manual_review(self):
+        from unittest.mock import patch
+        from property_intelligence.geography.overpass_probe import fetch_overpass
+
+        class Response:
+            def raise_for_status(self):
+                pass
+            def json(self):
+                return {"elements": []}
+
+        class Session:
+            def post(self, endpoint, **kwargs):
+                return Response()
+
+        with patch("property_intelligence.geography.overpass_probe.OVERPASS_ENDPOINTS", ("regional", "global")):
+            payload = fetch_overpass("query", Session())
+        self.assertEqual(payload["elements"], [])
+        self.assertEqual(payload["_probe_empty_endpoints"], ["regional", "global"])
+        self.assertEqual(payload["_probe_endpoint"], "global")
+
 
 if __name__ == "__main__":
     unittest.main()

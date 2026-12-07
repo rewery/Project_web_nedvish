@@ -116,6 +116,13 @@ def analyze_selected_properties(
                     ),
                     "cached": False,
                     "geocoding": property_data.get("geocoding"),
+                    "coordinate_precision": (property_data.get("geocoding") or {}).get("precision", "listing_coordinates"),
+                    "distance_warning": (
+                        "Координаты определены по улице, а не по конкретному дому. "
+                        "Состав объектов и расстояния ориентировочные."
+                        if (property_data.get("geocoding") or {}).get("precision") == "street"
+                        else None
+                    ),
                 }
                 # Не кэшируем пустые/непроверенные ответы: они могут означать сбой источников.
                 if has_objects:

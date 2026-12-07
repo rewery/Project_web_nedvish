@@ -5,6 +5,7 @@ from listing_preparation import prepare_search_listings
 from property_scoring import filter_by_budget, score_listing_features, estimate_market_price
 from demo_dataset import parse_apartment_text_content
 from real_listing_import import fetch_listing_url
+from property_intelligence.geography.poi_service import analyze_selected_properties
 
 import math
 from pathlib import Path
@@ -321,6 +322,33 @@ def recommendations_evaluate():
     except (AttributeError, TypeError, ValueError) as exc:
         return jsonify({"error": "Не удалось обработать входные данные.", "details": str(exc)}), 400
 
+
+
+@app.route('/api/property-intelligence/analyze', methods=['POST'])
+def property_intelligence_analyze():
+    """Анализирует окружение только для 1–5 квартир, выбранных пользователем."""
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({"error": "Ожидается JSON-объект."}), 400
+
+    properties = payload.get("properties")
+    radius_m = payload.get("radius_m", 1000)
+    try:
+        results = analyze_selected_properties(properties, radius_m=radius_m)
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+    return jsonify({
+        "results": results,
+        "count": len(results),
+        "radius_m": radius_m,
+        "source": "OpenStreetMap",
+        "attribution": "© OpenStreetMap contributors",
+        "note": (
+            "Расстояния указаны по прямой. Пустая выдача не доказывает отсутствие "
+            "объектов; данные OSM могут быть неполными."
+        ),
+    }), 200
 
 
 @app.route('/api/recommendations/evaluate-demo', methods=['POST'])

@@ -219,11 +219,15 @@
               const geocodingNote = result.geocoding
                 ? (result.geocoding.display_name || '') +
                   (result.geocoding.reason ? ' · ' + result.geocoding.reason : '') +
-                  (result.geocoding.is_approximate ? ' · адрес определён приблизительно, до уровня дома точность не подтверждена.' : '')
+                  (result.geocoding.precision === 'street' ? ' · анализ по ориентиру улицы; расстояния приблизительные.' :
+                    result.geocoding.is_approximate ? ' · точность до дома не подтверждена.' : '')
+                : '';
+              const coordinateWarning = result.distance_warning
+                ? '<p class="recommendation-note">'+safe(result.distance_warning)+'</p>'
                 : '';
               return '<article class="recommendation-analysis__property"><h4>'+safe(result.title)+'</h4><div class="recommendation-geo-counts">'+counts+'</div>'+ 
                 (nearest ? '<div class="recommendation-geo-nearest"><h5>Ближайшие объекты</h5>'+nearest+'</div>' : '<p>Объекты по выбранным категориям не найдены.</p>')+
-                (geocodingNote?'<p class="recommendation-note">Геокодирование: '+safe(geocodingNote)+'</p>':'')+
+                (geocodingNote?'<p class="recommendation-note">Геокодирование: '+safe(geocodingNote)+'</p>':'')+coordinateWarning+
                 '<p class="recommendation-note">Данные OSM на '+safe(result.osm_base_timestamp || 'неизвестную дату')+'.'+(result.cached?' Использован кэш.':'')+'</p></article>';
             }).join('') + '<p class="recommendation-note">© OpenStreetMap contributors. Наличие объекта в базе не подтверждает качество услуги или её доступность.</p></section>';
         } catch (error) {

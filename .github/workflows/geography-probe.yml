@@ -43,7 +43,7 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install dependencies
-        run: python -m pip install -r requirements.txt
+        run: python -m pip install 'requests>=2.31,<3.0'
       - name: Query OpenStreetMap Overpass
         run: python -m property_intelligence.geography.overpass_probe --radius 1000 --output artifacts/yoshkar_ola_geo_probe.json
       - name: Upload probe report

@@ -92,13 +92,12 @@ def _requested_street(address: str) -> str | None:
 def _normalize_street(value: Any) -> str:
     tokens = _clean(value).split()
     street_types = {"улица", "бульвар", "проспект", "переулок", "площадь", "шоссе"}
-    for index, token in enumerate(tokens):
-        canonical = _STREET_ALIASES.get(token, token)
-        if canonical in street_types:
-            name = tokens[:index] + tokens[index + 1:]
-            return " ".join([canonical] + name)
-    if tokens and tokens[0] in _STREET_ALIASES:
-        tokens[0] = _STREET_ALIASES[tokens[0]]
+    # OSM often returns only the street name ("Эшкинина"), while user input
+    # may include its type ("улица Эшкинина"). Compare the name itself.
+    tokens = [
+        token for token in tokens
+        if _STREET_ALIASES.get(token, token) not in street_types
+    ]
     return " ".join(tokens)
 
 
@@ -135,7 +134,7 @@ def _address_match(requested_address: str | None, requested_city: str | None,
         # It must never be presented as a building-level point.
         status = "street_match"
         reason = "Улица и город совпали; номер дома геокодер не подтвердил. Расстояния будут ориентировочными."
-    elif checks["city"] and not requested_street and not requested_house:
+    elif checks["city"] and returned_street_value is None and returned_house is None:
         status = "city_match"
         reason = "Подтверждён только город. Координаты недостаточно точны для анализа ближайших объектов."
     elif mismatches:

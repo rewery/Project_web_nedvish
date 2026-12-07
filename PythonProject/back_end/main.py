@@ -212,7 +212,7 @@ def recommendations_evaluate_urls():
         original = sources.get(result.get("id"), {})
         for field in ("price", "area", "rooms", "floor", "total_floors", "address",
                       "source_url", "source_domain", "image_url", "price_currency",
-                      "latitude", "longitude", "market_analysis", "data_quality"):
+                      "city", "latitude", "longitude", "market_analysis", "data_quality"):
             result[field] = original.get(field)
     return jsonify({
         "results": ranked,
@@ -246,7 +246,7 @@ def recommendations_rank():
         for result in ranked:
             source = by_id.get(result.get("id"), {})
             for field in (
-                "price", "area", "rooms", "floor", "total_floors", "address",
+                "price", "area", "rooms", "floor", "total_floors", "address", "city",
                 "latitude", "longitude", "source_url", "source_domain", "image_url",
             ):
                 result[field] = source.get(field)
@@ -311,6 +311,7 @@ def recommendations_evaluate():
             result['price'] = source.get('price')
             result['area'] = source.get('area')
             result['rooms'] = source.get('rooms')
+            result["city"] = source.get("city")
             result["latitude"] = source.get("latitude")
             result["longitude"] = source.get("longitude")
         return jsonify({
@@ -336,6 +337,8 @@ def property_intelligence_analyze():
     radius_m = payload.get("radius_m", 1000)
     if not isinstance(properties, list) or not 1 <= len(properties) <= 5:
         return jsonify({"error": "Для геоанализа выберите от 1 до 5 квартир."}), 400
+    if isinstance(radius_m, bool) or not isinstance(radius_m, int) or not 100 <= radius_m <= 5000:
+        return jsonify({"error": "Радиус должен быть целым числом от 100 до 5000 метров."}), 400
 
     prepared_properties = []
     for property_data in properties:

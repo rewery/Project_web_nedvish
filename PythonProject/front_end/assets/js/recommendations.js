@@ -178,7 +178,7 @@
       }));
       target.querySelector('#recommendation-geo-open')?.addEventListener('click', async () => {
         const chosen = rows.filter(({row,index}) => selected.has(keyOf(row,index))).map(({row}) => ({
-          id: row.id, title: row.title, address: row.address,
+          id: row.id, title: row.title, address: row.address, city: row.city,
           latitude: row.latitude, longitude: row.longitude
         }));
         const slot = target.querySelector('#recommendation-location-analysis');
@@ -203,7 +203,8 @@
           slot.innerHTML = '<section class="recommendation-analysis"><h3>Анализ окружения</h3><p>Радиус 1 км · расстояния по прямой · источник: OpenStreetMap</p>' +
             data.results.map(result => {
               if (result.status !== 'success') {
-                return '<article class="recommendation-analysis__property"><h4>'+safe(result.title)+'</h4><p class="recommendation-note">'+safe(result.error || result.coverage_warning || 'Нет подтверждённых данных для анализа.')+'</p></article>';
+                const geocodeNote = result.geocoding?.reason || '';
+                return '<article class="recommendation-analysis__property"><h4>'+safe(result.title)+'</h4><p class="recommendation-note">'+safe(result.error || result.coverage_warning || 'Нет подтверждённых данных для анализа.')+'</p>'+(geocodeNote?'<p class="recommendation-note">'+safe(geocodeNote)+'</p>':'')+'</article>';
               }
               const counts = Object.entries(result.counts || {}).map(([key,value]) =>
                 '<div><strong>'+number(value)+'</strong><span>'+safe(categoryLabels[key] || key)+'</span></div>'
@@ -215,8 +216,13 @@
                   items.map(item => '<li>'+safe(item.name || categoryLabels[key])+' — '+number(item.distance_m)+' м</li>').join('')+
                   '</ul></div>';
               }).join('');
+              const geocodingNote = result.geocoding
+                ? (result.geocoding.display_name || result.geocoding.reason || '') +
+                  (result.geocoding.is_approximate ? ' · адрес определён приблизительно, до уровня дома точность не подтверждена.' : '')
+                : '';
               return '<article class="recommendation-analysis__property"><h4>'+safe(result.title)+'</h4><div class="recommendation-geo-counts">'+counts+'</div>'+ 
                 (nearest ? '<div class="recommendation-geo-nearest"><h5>Ближайшие объекты</h5>'+nearest+'</div>' : '<p>Объекты по выбранным категориям не найдены.</p>')+
+                (geocodingNote?'<p class="recommendation-note">Геокодирование: '+safe(geocodingNote)+'</p>':'')+
                 '<p class="recommendation-note">Данные OSM на '+safe(result.osm_base_timestamp || 'неизвестную дату')+'.'+(result.cached?' Использован кэш.':'')+'</p></article>';
             }).join('') + '<p class="recommendation-note">© OpenStreetMap contributors. Наличие объекта в базе не подтверждает качество услуги или её доступность.</p></section>';
         } catch (error) {

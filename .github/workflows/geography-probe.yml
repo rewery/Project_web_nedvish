@@ -7,6 +7,9 @@ on:
     paths:
       - "PythonProject/back_end/property_intelligence/geography/**"
       - ".github/workflows/geography-probe.yml"
+  pull_request:
+    branches:
+      - feature/real-listing-import
   workflow_dispatch:
 
 permissions:
@@ -24,7 +27,7 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install dependencies
-        run: python -m pip install -r requirements.txt
+        run: python -m pip install 'requests>=2.31,<3.0'
       - name: Run offline unit tests
         run: python -m unittest property_intelligence.geography.test_overpass_probe -v
 

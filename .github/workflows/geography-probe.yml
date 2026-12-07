@@ -27,7 +27,7 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install dependencies
-        run: python -m pip install 'requests>=2.31,<3.0'
+        run: python -m pip install 'requests>=2.31,<3.0' 'SQLAlchemy>=2.0,<3.0'
       - name: Compile backend modules
         run: python -m compileall -q .
       - name: Check recommendation frontend syntax

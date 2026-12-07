@@ -42,9 +42,14 @@ CATEGORY_FILTERS = {
     "kindergartens": '["amenity"="kindergarten"]',
     "pharmacies": '["amenity"="pharmacy"]',
     "shops": '["shop"]',
+    "supermarkets": '["shop"="supermarket"]',
+    "grocery": '["shop"~"^(convenience|greengrocer|butcher|seafood|dairy|farm)$"]',
+    "bakeries": '["shop"="bakery"]',
+    "other_shops": '["shop"]',
     "parks": '["leisure"~"^(park|garden)$"]',
+    "playgrounds": '["leisure"="playground"]',
     "public_transport": '["highway"="bus_stop"]',
-    "medical": '["amenity"~"^(hospital|clinic|doctors)$"]',
+    "medical": '["amenity"~"^(hospital|clinic|doctors|dentist)$"]',
 }
 
 
@@ -88,13 +93,24 @@ def classify(tags: dict[str, str]) -> set[str]:
         result.add("kindergartens")
     if amenity == "pharmacy":
         result.add("pharmacies")
-    if "shop" in tags:
+    shop = tags.get("shop")
+    if shop:
         result.add("shops")
+        if shop == "supermarket":
+            result.add("supermarkets")
+        elif shop in {"convenience", "greengrocer", "butcher", "seafood", "dairy", "farm"}:
+            result.add("grocery")
+        elif shop == "bakery":
+            result.add("bakeries")
+        else:
+            result.add("other_shops")
     if leisure in {"park", "garden"}:
         result.add("parks")
+    if leisure == "playground":
+        result.add("playgrounds")
     if tags.get("highway") == "bus_stop":
         result.add("public_transport")
-    if amenity in {"hospital", "clinic", "doctors"}:
+    if amenity in {"hospital", "clinic", "doctors", "dentist"}:
         result.add("medical")
     return result
 

@@ -3,6 +3,24 @@ import unittest
 from property_intelligence.geography.geocoding import normalize_query, parse_nominatim_result
 
 
+def nominatim_row(**overrides):
+    row = {
+        "lat": "56.631281", "lon": "47.888814",
+        "display_name": "улица Советская, 10, Йошкар-Ола",
+        "addresstype": "house", "type": "house",
+        "osm_type": "way", "osm_id": 123,
+        "address": {
+            "house_number": "10",
+            "road": "улица Советская",
+            "city": "Йошкар-Ола",
+            "country": "Россия",
+            "country_code": "ru",
+        },
+    }
+    row.update(overrides)
+    return row
+
+
 class GeocodingTests(unittest.TestCase):
     def test_normalizes_address_query(self):
         self.assertEqual(
@@ -10,24 +28,61 @@ class GeocodingTests(unittest.TestCase):
             "ул. советская 10, йошкар-ола, россия",
         )
 
-    def test_marks_house_result_as_building_precision(self):
-        result = parse_nominatim_result([{
-            "lat": "56.631281", "lon": "47.888814",
-            "display_name": "ул. Советская, 10, Йошкар-Ола",
-            "addresstype": "house", "type": "house",
-            "osm_type": "way", "osm_id": 123,
-        }])
+    def test_marks_house_as_building_only_when_all_address_parts_match(self):
+        result = parse_nominatim_result(
+            [nominatim_row()], "ул. Советская, 10", "Йошкар-Ола"
+        )
         self.assertEqual(result["status"], "found")
         self.assertEqual(result["precision"], "building")
         self.assertFalse(result["is_approximate"])
+        self.assertEqual(result["address_match"]["status"], "match")
+        self.assertEqual(result["structured_address"]["house_number"], "10")
         self.assertAlmostEqual(result["latitude"], 56.631281)
 
-    def test_marks_street_result_as_approximate(self):
+    def test_matches_cyrillic_house_suffix_case_insensitively(self):
+        row = nominatim_row(address={
+            "house_number": "19А", "road": "бульвар Чавайна", "city": "Йошкар-Ола"
+        })
+        result = parse_nominatim_result([row], "б-р Чавайна, 19а", "Йошкар-Ола")
+        self.assertEqual(result["precision"], "building")
+
+    def test_wrong_house_number_requires_review(self):
+        result = parse_nominatim_result(
+            [nominatim_row()], "ул. Советская, 12", "Йошкар-Ола"
+        )
+        self.assertEqual(result["precision"], "needs_review")
+        self.assertEqual(result["address_match"]["status"], "mismatch")
+        self.assertIn("house_number", result["address_match"]["checks"])
+        self.assertTrue(result["is_approximate"])
+
+    def test_wrong_street_requires_review(self):
+        row = nominatim_row(address={
+            "house_number": "10", "road": "улица Ленина", "city": "Йошкар-Ола"
+        })
+        result = parse_nominatim_result([row], "ул. Советская, 10", "Йошкар-Ола")
+        self.assertEqual(result["precision"], "needs_review")
+
+    def test_wrong_city_requires_review(self):
+        row = nominatim_row(address={
+            "house_number": "10", "road": "улица Советская", "city": "Казань"
+        })
+        result = parse_nominatim_result([row], "ул. Советская, 10", "Йошкар-Ола")
+        self.assertEqual(result["precision"], "needs_review")
+
+    def test_street_only_result_is_approximate(self):
         result = parse_nominatim_result([{
             "lat": "56.63", "lon": "47.89", "addresstype": "road",
-        }])
+            "address": {"road": "улица Советская", "city": "Йошкар-Ола"},
+        }], "ул. Советская, 10", "Йошкар-Ола")
         self.assertEqual(result["precision"], "approximate")
         self.assertTrue(result["is_approximate"])
+
+    def test_missing_structured_address_is_not_building_precision(self):
+        result = parse_nominatim_result([{
+            "lat": "56.631", "lon": "47.888", "addresstype": "house"
+        }], "ул. Советская, 10", "Йошкар-Ола")
+        self.assertEqual(result["precision"], "approximate")
+        self.assertEqual(result["address_match"]["status"], "incomplete")
 
     def test_returns_not_found_for_empty_result(self):
         self.assertEqual(parse_nominatim_result([]), {"status": "not_found"})

@@ -23,6 +23,7 @@ import requests
 # ovp.dresel.systems. Start with its Asia database, then use global instances.
 OVERPASS_ENDPOINTS = (
     "https://ovp.dresel.systems/api-as/interpreter",
+    "https://maps.vk.com/osm/tools/overpass/api/interpreter",
     "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
     "https://overpass.private.coffee/api/interpreter",
     "https://overpass-api.de/api/interpreter",
@@ -135,6 +136,7 @@ def fetch_overpass(query: str, session: requests.Session | None = None) -> dict[
     client = session or requests.Session()
     errors: list[str] = []
     empty_endpoints: list[str] = []
+    attempts: list[dict[str, str]] = []
     last_empty_payload: dict[str, Any] | None = None
     for endpoint in OVERPASS_ENDPOINTS:
         try:
@@ -145,20 +147,27 @@ def fetch_overpass(query: str, session: requests.Session | None = None) -> dict[
             if "elements" not in payload:
                 raise ValueError("Overpass вернул JSON без поля elements")
             if payload["elements"]:
+                attempts.append({"endpoint": endpoint, "outcome": "non_empty"})
                 payload["_probe_endpoint"] = endpoint
                 payload["_probe_empty_endpoints"] = empty_endpoints
+                payload["_probe_errors"] = errors
+                payload["_probe_attempts"] = attempts
                 return payload
             # Некоторые региональные серверы отвечают HTTP 200 + [] на запрос
             # за пределами своей зоны. Проверяем другие источники, прежде чем
             # считать пустую выдачу реальным результатом.
             empty_endpoints.append(endpoint)
+            attempts.append({"endpoint": endpoint, "outcome": "empty"})
             last_empty_payload = payload
         except (requests.RequestException, ValueError) as exc:
-            errors.append(f"{endpoint}: {exc}")
+            message = f"{endpoint}: {exc}"
+            errors.append(message)
+            attempts.append({"endpoint": endpoint, "outcome": "error", "detail": str(exc)})
     if last_empty_payload is not None:
         last_empty_payload["_probe_endpoint"] = empty_endpoints[-1]
         last_empty_payload["_probe_empty_endpoints"] = empty_endpoints
         last_empty_payload["_probe_errors"] = errors
+        last_empty_payload["_probe_attempts"] = attempts
         return last_empty_payload
     raise RuntimeError("Не удалось получить данные Overpass: " + " | ".join(errors))
 
@@ -182,6 +191,7 @@ def run_probe(radius_m: int = 1000, pause_s: float = 1.5) -> dict[str, Any]:
                 "source_endpoint": payload.get("_probe_endpoint"),
                 "empty_response_endpoints": payload.get("_probe_empty_endpoints", []),
                 "endpoint_errors": payload.get("_probe_errors", []),
+                "endpoint_attempts": payload.get("_probe_attempts", []),
                 "coverage_warning": (
                     "Все доступные endpoints вернули пустой результат; это не доказывает "
                     "отсутствие объектов в реальности или полноту OSM."

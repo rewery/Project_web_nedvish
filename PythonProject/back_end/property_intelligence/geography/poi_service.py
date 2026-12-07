@@ -59,7 +59,7 @@ def analyze_selected_properties(
 
     client = session or requests.Session()
     results: list[dict[str, Any]] = []
-    successful_queries = 0
+    network_queries = 0
 
     try:
         for index, property_data in enumerate(properties):
@@ -87,8 +87,9 @@ def analyze_selected_properties(
                 })
                 continue
 
-            if successful_queries:
+            if network_queries:
                 time.sleep(max(0.0, pause_s))
+            network_queries += 1
             try:
                 payload = fetch_overpass(build_query(latitude, longitude, radius_m), client)
                 categories = normalize_elements(payload["elements"], latitude, longitude, radius_m)
@@ -118,7 +119,6 @@ def analyze_selected_properties(
                 if has_objects:
                     _RESULT_CACHE[key] = (time.monotonic() + CACHE_TTL_SECONDS, result)
                 results.append(result)
-                successful_queries += 1
             except Exception as exc:
                 results.append({
                     "id": property_id, "title": title, "status": "source_error",

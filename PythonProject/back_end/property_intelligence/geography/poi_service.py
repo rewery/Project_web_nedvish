@@ -75,7 +75,7 @@ def analyze_selected_properties(
             except ValueError as exc:
                 results.append({
                     "id": property_id, "title": title, "status": "missing_coordinates",
-                    "error": str(exc),
+                    "error": str(exc), "geocoding": property_data.get("geocoding"),
                 })
                 continue
 
@@ -114,6 +114,7 @@ def analyze_selected_properties(
                         "или полноту OpenStreetMap для этой территории."
                     ),
                     "cached": False,
+                    "geocoding": property_data.get("geocoding"),
                 }
                 # Не кэшируем пустые/непроверенные ответы: они могут означать сбой источников.
                 if has_objects:

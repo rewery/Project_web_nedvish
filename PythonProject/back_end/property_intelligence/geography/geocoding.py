@@ -60,27 +60,43 @@ def _house_number(value: Any) -> str | None:
     return match.group(0).replace("-", "/") if match else None
 
 
+def _requested_house_number(address: str | None) -> str | None:
+    if not address:
+        return None
+    value = unicodedata.normalize("NFKC", address).casefold().replace("ё", "е")
+    # Ignore apartment/office details after the building address.
+    value = re.split(r"[,;]\\s*(?:кв|квартира|апт|офис|подъезд|под)\\b", value)[0]
+    value = re.sub(r"[,;]\\s*(?:корпус|корп|к|строение|стр)\\.?\\s*\\d+.*$", "", value)
+    matches = re.findall(r"(?<!\\w)(\\d+[а-яa-z]?(?:[/\\\\-]\\d+[а-яa-z]?)?)(?!\\w)", value)
+    return _house_number(matches[-1]) if matches else None
+
+
 def _requested_street(address: str) -> str | None:
-    value = _clean(address)
-    # Remove a leading street-type abbreviation, leaving the street name.
-    tokens = value.split()
+    tokens = _clean(address).split()
     if not tokens:
         return None
-    if tokens[0] in {"ул", "улица", "б", "бр", "бульвар", "пр", "проспект",
-                     "пер", "переулок", "пл", "площадь", "ш", "шоссе"}:
+    prefix = []
+    if tokens[:2] == ["б", "р"]:
+        prefix, tokens = ["бульвар"], tokens[2:]
+    elif tokens[0] in {"ул", "улица", "пр", "проспект", "пер", "переулок",
+                       "пл", "площадь", "ш", "шоссе"}:
+        prefix = [_STREET_ALIASES.get(tokens[0], tokens[0])]
         tokens = tokens[1:]
-    # A house number (and any following apartment/entrance detail) is not part
-    # of the street name.
     for index, token in enumerate(tokens):
-        if re.fullmatch(r"\d+[а-яa-z]?(?:[/\\-]\d+[а-яa-z]?)?", token):
+        if re.fullmatch(r"\\d+[а-яa-z]?(?:[/\\\\-]\\d+[а-яa-z]?)?", token):
             tokens = tokens[:index]
             break
-    return " ".join(tokens) or None
+    return " ".join(prefix + tokens) or None
 
 
 def _normalize_street(value: Any) -> str:
-    normalized = _clean(value)
-    tokens = normalized.split()
+    tokens = _clean(value).split()
+    street_types = {"улица", "бульвар", "проспект", "переулок", "площадь", "шоссе"}
+    for index, token in enumerate(tokens):
+        canonical = _STREET_ALIASES.get(token, token)
+        if canonical in street_types:
+            name = tokens[:index] + tokens[index + 1:]
+            return " ".join([canonical] + name)
     if tokens and tokens[0] in _STREET_ALIASES:
         tokens[0] = _STREET_ALIASES[tokens[0]]
     return " ".join(tokens)

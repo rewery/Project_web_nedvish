@@ -284,7 +284,25 @@ def _cache_row(connection, query_hash: str) -> dict[str, Any] | None:
         """),
         {"query_hash": query_hash},
     ).mappings().first()
-    return dict(row) if row else None
+    if not row:
+        return None
+    cached = dict(row)
+    precision = cached.get("precision")
+    address_match = cached.get("address_match") or {}
+    cached["confidence"] = {
+        "building": "high", "street": "medium", "locality": "low",
+        "approximate": "low", "needs_review": "untrusted",
+    }.get(precision, "untrusted")
+    cached["coordinates_usable"] = (
+        (precision == "building" and address_match.get("status") == "match")
+        or (precision == "street" and address_match.get("status") == "street_match")
+    )
+    cached["is_approximate"] = precision != "building"
+    cached["reason"] = (
+        None if precision == "building"
+        else address_match.get("reason") or "Точность адреса не подтверждена."
+    )
+    return cached
 
 
 def geocode_address(

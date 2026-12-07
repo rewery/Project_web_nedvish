@@ -351,7 +351,9 @@ def property_intelligence_analyze():
                 geocoding = geocode_address(item.get("address"), item.get("city"), db.engine)
             except RuntimeError as exc:
                 geocoding = {"status": "error", "reason": str(exc)}
-            if geocoding.get("status") == "found" and geocoding.get("precision") == "building":
+            if (geocoding.get("status") == "found"
+                    and geocoding.get("precision") == "building"
+                    and (geocoding.get("address_match") or {}).get("status") == "match"):
                 # Only a house-level result with matching house, street and city
                 # is trusted as the apartment's analysis coordinate.
                 item["latitude"] = geocoding["latitude"]

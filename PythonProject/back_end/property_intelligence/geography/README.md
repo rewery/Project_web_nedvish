@@ -17,8 +17,9 @@
 - школы: amenity=school;
 - детские сады: amenity=kindergarten;
 - аптеки: amenity=pharmacy;
-- магазины: любой объект с тегом shop;
+- магазины: общий счётчик shop, дополнительно разбитый на супермаркеты, продуктовые магазины, пекарни и прочие магазины;
 - парки и сады: leisure=park или garden;
+- детские площадки: leisure=playground;
 - остановки: highway=bus_stop;
 - медицина: amenity=hospital, clinic или doctors.
 

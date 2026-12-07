@@ -83,7 +83,8 @@ def analyze_selected_properties(
             cached = _cached_result(key)
             if cached is not None:
                 results.append({
-                    **cached, "id": property_id, "title": title, "cached": True,
+                    **cached, "id": property_id, "title": title,
+                    "geocoding": property_data.get("geocoding"), "cached": True,
                 })
                 continue
 

@@ -42,6 +42,60 @@ def normalize_query(address: str, city: str) -> str:
     value = unicodedata.normalize("NFKC", f"{address.strip()}, {city.strip()}, Россия")
     return re.sub(r"\s+", " ", value).strip().casefold()
 
+def build_query_variants(address: str) -> list[str]:
+    """Build a few safe spelling variants without changing the house number."""
+    original = re.sub(r"\s+", " ", unicodedata.normalize("NFKC", address)).strip()
+    variants = [original]
+
+    expanded = original
+    replacements = (
+        (r"^б\s*[-.]?\s*р\.?\s*", "бульвар "),
+        (r"^б-р\s*", "бульвар "),
+        (r"^ул\.?\s*", "улица "),
+        (r"^пр-т\s*", "проспект "),
+        (r"^пр\.?\s*", "проспект "),
+        (r"^пер\.?\s*", "переулок "),
+        (r"^пл\.?\s*", "площадь "),
+        (r"^ш\.?\s*", "шоссе "),
+    )
+    for pattern, replacement in replacements:
+        candidate = re.sub(pattern, replacement, expanded, flags=re.IGNORECASE)
+        if candidate != expanded:
+            expanded = candidate
+            break
+    if expanded not in variants:
+        variants.append(expanded)
+
+    without_type = re.sub(
+        r"^(?:бульвар|улица|проспект|переулок|площадь|шоссе)\s+",
+        "",
+        expanded,
+        flags=re.IGNORECASE,
+    ).strip()
+    if without_type and without_type not in variants:
+        variants.append(without_type)
+    return variants[:3]
+
+
+def _respect_nominatim_rate_limit(engine) -> None:
+    """Reserve the next request slot across all workers sharing PostgreSQL."""
+    with engine.begin() as connection:
+        connection.execute(
+            text("SELECT pg_advisory_xact_lock(:lock_key)"),
+            {"lock_key": ADVISORY_LOCK_KEY},
+        )
+        state = connection.execute(
+            text("SELECT last_request_at FROM property_geocoding_state WHERE id = 1 FOR UPDATE")
+        ).mappings().first()
+        last_request_at = state["last_request_at"] if state else None
+        if last_request_at is not None:
+            elapsed = (datetime.now(timezone.utc) - last_request_at).total_seconds()
+            if elapsed < MIN_REQUEST_INTERVAL_SECONDS:
+                time.sleep(MIN_REQUEST_INTERVAL_SECONDS - max(0.0, elapsed))
+        connection.execute(
+            text("UPDATE property_geocoding_state SET last_request_at = now() WHERE id = 1")
+        )
+
 
 def _clean(value: Any) -> str:
     value = unicodedata.normalize("NFKC", str(value or "")).casefold().replace("ё", "е")
@@ -253,45 +307,48 @@ def geocode_address(
     if cached:
         return {**cached, "cached": True}
 
-    # Advisory lock + timestamp in PostgreSQL enforce one request per second
-    # across multiple Flask workers sharing the same database.
-    with engine.begin() as connection:
-        connection.execute(
-            text("SELECT pg_advisory_xact_lock(:lock_key)"),
-            {"lock_key": ADVISORY_LOCK_KEY},
-        )
-        cached = _cache_row(connection, query_hash)
-        if cached:
-            return {**cached, "cached": True}
-
-        state = connection.execute(
-            text("SELECT last_request_at FROM property_geocoding_state WHERE id = 1 FOR UPDATE")
-        ).mappings().first()
-        last_request_at = state["last_request_at"] if state else None
-        if last_request_at is not None:
-            elapsed = (datetime.now(timezone.utc) - last_request_at).total_seconds()
-            if elapsed < MIN_REQUEST_INTERVAL_SECONDS:
-                time.sleep(MIN_REQUEST_INTERVAL_SECONDS - max(0.0, elapsed))
-        connection.execute(
-            text("UPDATE property_geocoding_state SET last_request_at = now() WHERE id = 1")
-        )
-
     client = session or requests.Session()
+    best_result = None
+    attempts = []
+    priority = {"building": 4, "street": 3, "locality": 1,
+                "approximate": 0, "needs_review": -1}
     try:
-        response = client.get(
-            NOMINATIM_URL,
-            params={
-                "q": f"{address.strip()}, {city.strip()}, Россия",
-                "format": "jsonv2",
-                "addressdetails": 1,
-                "limit": 5,
-                "countrycodes": "ru",
-            },
-            headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
-            timeout=(5, 15),
-        )
-        response.raise_for_status()
-        result = parse_nominatim_result(response.json(), address, city)
+        for query_variant in build_query_variants(address):
+            _respect_nominatim_rate_limit(engine)
+            response = client.get(
+                NOMINATIM_URL,
+                params={
+                    "q": f"{query_variant}, {city.strip()}, Россия",
+                    "format": "jsonv2",
+                    "addressdetails": 1,
+                    "limit": 5,
+                    "countrycodes": "ru",
+                },
+                headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
+                timeout=(5, 15),
+            )
+            response.raise_for_status()
+            rows = response.json()
+            candidate = parse_nominatim_result(rows, address, city)
+            attempts.append({
+                "query_variant": query_variant,
+                "candidate_count": len(rows),
+                "precision": candidate.get("precision"),
+                "display_name": candidate.get("display_name"),
+            })
+            if candidate.get("status") == "found":
+                if best_result is None or priority.get(candidate.get("precision"), -2) > priority.get(best_result.get("precision"), -2):
+                    best_result = candidate
+                if candidate.get("precision") == "building":
+                    break
+        result = best_result or {"status": "not_found"}
+        result["query_attempts"] = attempts
+        if best_result:
+            result["query_used"] = next(
+                attempt["query_variant"] for attempt in attempts
+                if attempt["precision"] == best_result.get("precision")
+                and attempt["display_name"] == best_result.get("display_name")
+            )
     except (requests.RequestException, ValueError) as exc:
         raise RuntimeError(f"Геокодер временно недоступен: {exc}") from exc
     finally:

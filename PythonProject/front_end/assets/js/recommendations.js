@@ -162,7 +162,7 @@
     const render = mode => {
       const rows = sorted(mode);
       target.innerHTML = '<div class="recommendation-toolbar"><div><h3>Результаты подбора</h3><p>10 лучших вариантов. Сортировка меняет порядок, но не пересчитывает рейтинг.</p></div><label class="recommendation-sort">Сортировать <select id="recommendation-sort">'+Object.entries(sortLabels).map(([v,l])=>'<option value="'+v+'" '+(v===mode?'selected':'')+'>'+l+'</option>').join('')+'</select></label></div>'+
-        '<div class="recommendation-compare-bar"><span>Для сравнения: <strong id="recommendation-compare-count">'+selected.size+'</strong> / 3</span><button type="button" id="recommendation-compare-open" '+(selected.size<2?'disabled':'')+'>Сравнить</button></div>'+
+        '<div class="recommendation-compare-bar"><span>Для сравнения: <strong id="recommendation-compare-count">'+selected.size+'</strong> / 5</span><button type="button" id="recommendation-compare-open" '+(selected.size<2?'disabled':'')+'>Сравнить</button></div>'+
         '<div class="recommendation-grid">'+rows.map(({row,index})=>{
           const score=row.rating==null?'Нет оценки':number(row.rating)+' / 100';
           const scoreClass=row.rating==null?'is-unrated':row.rating>=80?'is-high':row.rating>=60?'is-medium':'is-low';
@@ -172,7 +172,7 @@
       target.querySelector('#recommendation-sort')?.addEventListener('change',event=>render(event.target.value));
       target.querySelectorAll('[data-compare]').forEach(input=>input.addEventListener('change',()=>{
         const id=input.dataset.compare;
-        if(input.checked && selected.size>=3){input.checked=false;return;}
+        if(input.checked && selected.size>=5){input.checked=false;return;}
         if(input.checked) selected.add(id); else selected.delete(id);
         render(mode);
       }));

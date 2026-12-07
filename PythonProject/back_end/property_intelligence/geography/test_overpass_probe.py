@@ -25,8 +25,14 @@ class OverpassProbeTests(unittest.TestCase):
     def test_classifies_multiple_categories(self):
         self.assertEqual(
             classify({"amenity": "pharmacy", "shop": "chemist"}),
-            {"pharmacies", "shops"},
+            {"pharmacies", "shops", "other_shops"},
         )
+
+    def test_splits_retail_categories(self):
+        self.assertIn("supermarkets", classify({"shop": "supermarket"}))
+        self.assertIn("grocery", classify({"shop": "convenience"}))
+        self.assertIn("bakeries", classify({"shop": "bakery"}))
+        self.assertIn("playgrounds", classify({"leisure": "playground"}))
 
     def test_normalizes_and_sorts_objects(self):
         elements = [

@@ -22,8 +22,10 @@ import requests
 # Публичные глобальные инстансы; основной FOSSGIS оставлен последним
 # из-за периодических 5xx/таймаутов на GitHub-hosted runners.
 OVERPASS_ENDPOINTS = (
-    "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+    # Europe extract, updated daily; suitable for the Yoshkar-Ola pilot.
+    "https://ovp.dresel.systems/api/interpreter",
     "https://overpass.private.coffee/api/interpreter",
+    "https://maps.vk.com/osm/tools/overpass/api/interpreter",
     "https://overpass-api.de/api/interpreter",
 )
 USER_AGENT = "ProjectWebNedvish-GeoProbe/0.1 (MVP research; see repository)"

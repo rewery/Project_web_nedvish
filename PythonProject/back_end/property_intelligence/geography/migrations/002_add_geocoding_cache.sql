@@ -13,7 +13,7 @@ CREATE TABLE IF NOT EXISTS property_geocoding_cache (
     place_type VARCHAR(80),
     address_type VARCHAR(80),
     importance DOUBLE PRECISION,
-    precision VARCHAR(20),
+    coordinate_precision VARCHAR(20),
     fetched_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     expires_at TIMESTAMPTZ NOT NULL,
     CONSTRAINT ck_property_geocoding_cache_result CHECK (

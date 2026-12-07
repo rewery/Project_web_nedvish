@@ -91,6 +91,35 @@ class OverpassProbeTests(unittest.TestCase):
         self.assertEqual(payload["_probe_empty_endpoints"], ["regional", "global"])
         self.assertEqual(payload["_probe_endpoint"], "global")
 
+    def test_endpoint_errors_are_recorded_when_fallback_succeeds(self):
+        from unittest.mock import patch
+        import requests
+        from property_intelligence.geography.overpass_probe import fetch_overpass
+
+        class Response:
+            def raise_for_status(self):
+                pass
+            def json(self):
+                return {"elements": [
+                    {"type": "node", "id": 8, "lat": 56.63, "lon": 47.89, "tags": {"amenity": "school"}}
+                ]}
+
+        class Session:
+            def __init__(self):
+                self.calls = 0
+            def post(self, endpoint, **kwargs):
+                self.calls += 1
+                if self.calls == 1:
+                    raise requests.Timeout("slow endpoint")
+                return Response()
+
+        with patch("property_intelligence.geography.overpass_probe.OVERPASS_ENDPOINTS", ("slow", "working")):
+            payload = fetch_overpass("query", Session())
+        self.assertEqual(payload["_probe_endpoint"], "working")
+        self.assertEqual(payload["_probe_attempts"][0]["outcome"], "error")
+        self.assertEqual(payload["_probe_attempts"][1]["outcome"], "non_empty")
+        self.assertIn("slow endpoint", payload["_probe_errors"][0])
+
 
 if __name__ == "__main__":
     unittest.main()

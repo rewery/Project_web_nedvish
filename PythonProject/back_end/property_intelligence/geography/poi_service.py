@@ -82,9 +82,16 @@ def analyze_selected_properties(
             key = (round(latitude, 6), round(longitude, 6), radius_m)
             cached = _cached_result(key)
             if cached is not None:
+                geocoding = property_data.get("geocoding") or {}
                 results.append({
                     **cached, "id": property_id, "title": title,
                     "geocoding": property_data.get("geocoding"), "cached": True,
+                    "coordinate_precision": geocoding.get("precision", "listing_coordinates"),
+                    "distance_warning": (
+                        "Координаты определены по улице, а не по конкретному дому. "
+                        "Состав объектов и расстояния ориентировочные."
+                        if geocoding.get("precision") == "street" else None
+                    ),
                 })
                 continue
 

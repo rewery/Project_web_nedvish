@@ -6,6 +6,7 @@ from property_scoring import filter_by_budget, score_listing_features, estimate_
 from demo_dataset import parse_apartment_text_content
 from real_listing_import import fetch_listing_url
 from property_intelligence.geography.poi_service import analyze_selected_properties
+from property_intelligence.geography.geocoding import geocode_address
 
 import math
 from pathlib import Path
@@ -333,20 +334,47 @@ def property_intelligence_analyze():
 
     properties = payload.get("properties")
     radius_m = payload.get("radius_m", 1000)
+    if not isinstance(properties, list) or not 1 <= len(properties) <= 5:
+        return jsonify({"error": "Для геоанализа выберите от 1 до 5 квартир."}), 400
+
+    prepared_properties = []
+    for property_data in properties:
+        if not isinstance(property_data, dict):
+            prepared_properties.append(property_data)
+            continue
+        item = dict(property_data)
+        if (item.get("latitude") is None or item.get("longitude") is None) and item.get("address"):
+            try:
+                geocoding = geocode_address(item.get("address"), item.get("city"), db.engine)
+            except RuntimeError as exc:
+                geocoding = {"status": "error", "reason": str(exc)}
+            if geocoding.get("status") == "found":
+                item["latitude"] = geocoding["latitude"]
+                item["longitude"] = geocoding["longitude"]
+            elif geocoding.get("status") == "not_found":
+                geocoding["reason"] = "Nominatim не нашёл точное совпадение адреса."
+            item["geocoding"] = geocoding
+        prepared_properties.append(item)
+
     try:
-        results = analyze_selected_properties(properties, radius_m=radius_m)
+        results = analyze_selected_properties(prepared_properties, radius_m=radius_m)
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 400
+    except SQLAlchemyError:
+        db.session.rollback()
+        app.logger.exception("Ошибка доступа к кэшу геокодирования")
+        return jsonify({"error": "Не удалось обратиться к кэшу геокодирования."}), 500
 
     return jsonify({
         "results": results,
         "count": len(results),
         "radius_m": radius_m,
         "source": "OpenStreetMap",
+        "geocoder": "Nominatim",
         "attribution": "© OpenStreetMap contributors",
         "note": (
-            "Расстояния указаны по прямой. Пустая выдача не доказывает отсутствие "
-            "объектов; данные OSM могут быть неполными."
+            "Расстояния указаны по прямой. Адресная точка может быть приблизительной; "
+            "пустая выдача не доказывает отсутствие объектов."
         ),
     }), 200
 

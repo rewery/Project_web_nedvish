@@ -217,7 +217,8 @@
                   '</ul></div>';
               }).join('');
               const geocodingNote = result.geocoding
-                ? (result.geocoding.display_name || result.geocoding.reason || '') +
+                ? (result.geocoding.display_name || '') +
+                  (result.geocoding.reason ? ' · ' + result.geocoding.reason : '') +
                   (result.geocoding.is_approximate ? ' · адрес определён приблизительно, до уровня дома точность не подтверждена.' : '')
                 : '';
               return '<article class="recommendation-analysis__property"><h4>'+safe(result.title)+'</h4><div class="recommendation-geo-counts">'+counts+'</div>'+ 

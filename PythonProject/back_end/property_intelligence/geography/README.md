@@ -31,8 +31,8 @@
 
 Перед запуском версии с обновлённой ORM-моделью необходимо вручную применить SQL-миграции к PostgreSQL в указанном порядке:
 
-    psql "$DATABASE_URL" -f property_intelligence/geography/migrations/001_add_apartment_coordinates.sql
-    psql "$DATABASE_URL" -f property_intelligence/geography/migrations/002_add_geocoding_cache.sql
+    PGPASSWORD="$HOMER_DB_PASSWORD" psql -h localhost -p 5432 -U postgres -d homer_db -f property_intelligence/geography/migrations/001_add_apartment_coordinates.sql
+    PGPASSWORD="$HOMER_DB_PASSWORD" psql -h localhost -p 5432 -U postgres -d homer_db -f property_intelligence/geography/migrations/002_add_geocoding_cache.sql
 
 Первая миграция добавляет nullable-координаты; существующие записи остаются с `NULL`. Вторая создаёт постоянный кэш геокодирования и общий межпроцессный ограничитель запросов. `db.create_all()` не изменяет существующие таблицы, поэтому одной перезагрузки приложения недостаточно. Ветка не применяет миграции к подключённой базе автоматически.
 

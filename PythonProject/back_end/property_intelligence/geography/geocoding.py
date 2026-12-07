@@ -65,9 +65,9 @@ def _requested_house_number(address: str | None) -> str | None:
         return None
     value = unicodedata.normalize("NFKC", address).casefold().replace("ё", "е")
     # Ignore apartment/office details after the building address.
-    value = re.split(r"[,;]\\s*(?:кв|квартира|апт|офис|подъезд|под)\\b", value)[0]
-    value = re.sub(r"[,;]\\s*(?:корпус|корп|к|строение|стр)\\.?\\s*\\d+.*$", "", value)
-    matches = re.findall(r"(?<!\\w)(\\d+[а-яa-z]?(?:[/\\\\-]\\d+[а-яa-z]?)?)(?!\\w)", value)
+    value = re.split(r"[,;]\s*(?:кв|квартира|апт|офис|подъезд|под)\b", value)[0]
+    value = re.sub(r"[,;]\s*(?:корпус|корп|к|строение|стр)\.?\s*\d+.*$", "", value)
+    matches = re.findall(r"(?<!\w)(\d+[а-яa-z]?(?:[/\\-]\d+[а-яa-z]?)?)(?!\w)", value)
     return _house_number(matches[-1]) if matches else None
 
 
@@ -83,7 +83,7 @@ def _requested_street(address: str) -> str | None:
         prefix = [_STREET_ALIASES.get(tokens[0], tokens[0])]
         tokens = tokens[1:]
     for index, token in enumerate(tokens):
-        if re.fullmatch(r"\\d+[а-яa-z]?(?:[/\\\\-]\\d+[а-яa-z]?)?", token):
+        if re.fullmatch(r"\d+[а-яa-z]?(?:[/\\-]\d+[а-яa-z]?)?", token):
             tokens = tokens[:index]
             break
     return " ".join(prefix + tokens) or None

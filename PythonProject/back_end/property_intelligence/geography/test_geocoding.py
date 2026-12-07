@@ -124,7 +124,9 @@ class GeocodingTests(unittest.TestCase):
             "lat": "56.63", "lon": "47.89", "addresstype": "road",
             "address": {"road": "улица Советская", "city": "Йошкар-Ола"},
         }], "ул. Советская, 10", "Йошкар-Ола")
-        self.assertEqual(result["precision"], "approximate")
+        self.assertEqual(result["precision"], "street")
+        self.assertEqual(result["confidence"], "medium")
+        self.assertTrue(result["coordinates_usable"])
         self.assertTrue(result["is_approximate"])
 
     def test_missing_structured_address_is_not_building_precision(self):

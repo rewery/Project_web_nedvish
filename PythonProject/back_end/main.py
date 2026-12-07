@@ -190,7 +190,7 @@ def recommendations_evaluate_urls():
         original = sources.get(result.get("id"), {})
         for field in ("price", "area", "rooms", "floor", "total_floors", "address",
                       "source_url", "source_domain", "image_url", "price_currency",
-                      "market_analysis", "data_quality"):
+                      "latitude", "longitude", "market_analysis", "data_quality"):
             result[field] = original.get(field)
     return jsonify({
         "results": ranked,
@@ -469,6 +469,10 @@ def add_apartment():
             raise ValueError(
                 "Проверь количество комнат, цену и площадь."
             )
+
+        latitude = _parse_optional_coordinate(data.get("latitude"), "latitude", -90, 90)
+        longitude = _parse_optional_coordinate(data.get("longitude"), "longitude", -180, 180)
+        _validate_coordinate_pair(latitude, longitude)
 
         apartment_id = str(data.get("id") or uuid4())
 

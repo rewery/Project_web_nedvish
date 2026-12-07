@@ -130,6 +130,14 @@ def _address_match(requested_address: str | None, requested_city: str | None,
     if all(checks.values()):
         status = "match"
         reason = "Номер дома, улица и город совпали со структурированным адресом геокодера."
+    elif checks["street"] and checks["city"] and returned_house is None:
+        # Street-level geocoding is useful for a coarse surroundings report.
+        # It must never be presented as a building-level point.
+        status = "street_match"
+        reason = "Улица и город совпали; номер дома геокодер не подтвердил. Расстояния будут ориентировочными."
+    elif checks["city"] and not requested_street and not requested_house:
+        status = "city_match"
+        reason = "Подтверждён только город. Координаты недостаточно точны для анализа ближайших объектов."
     elif mismatches:
         status = "mismatch"
         reason = "Адрес геокодера расходится с запросом по полям: " + ", ".join(mismatches) + "."
@@ -164,11 +172,21 @@ def _parse_row(row: dict[str, Any], requested_address: str | None,
     address_type = str(row.get("addresstype") or row.get("type") or "unknown")
     is_house = address_type in {"house", "building"}
     is_exact_address = address_match["status"] == "match"
-    precision = "building" if is_house and is_exact_address else (
-        "needs_review" if address_match["status"] == "mismatch" else "approximate"
-    )
+    if is_house and is_exact_address:
+        precision = "building"
+    elif address_match["status"] == "street_match":
+        precision = "street"
+    elif address_match["status"] == "city_match":
+        precision = "locality"
+    elif address_match["status"] == "mismatch":
+        precision = "needs_review"
+    else:
+        precision = "approximate"
     if is_house and not is_exact_address:
-        address_match["reason"] = "Тип объекта похож на дом, но адрес не подтверждён полностью. " + address_match["reason"]
+        address_match["reason"] = "Тип объекта похож на дом, но точность до дома не подтверждена. " + address_match["reason"]
+    coordinates_usable = precision in {"building", "street"}
+    confidence = {"building": "high", "street": "medium", "locality": "low",
+                  "approximate": "low", "needs_review": "untrusted"}[precision]
 
     return {
         "status": "found",
@@ -183,6 +201,8 @@ def _parse_row(row: dict[str, Any], requested_address: str | None,
         "address_type": address_type,
         "importance": row.get("importance"),
         "precision": precision,
+        "confidence": confidence,
+        "coordinates_usable": coordinates_usable,
         "is_approximate": precision != "building",
         "reason": None if precision == "building" else address_match["reason"],
     }
@@ -194,9 +214,10 @@ def parse_nominatim_result(rows: list[dict[str, Any]], requested_address: str | 
         return {"status": "not_found"}
 
     parsed = [_parse_row(row, requested_address, requested_city) for row in rows]
-    # Prefer a verified building match, otherwise preserve the best candidate
-    # for transparent diagnostics. Approximate candidates are never promoted.
-    return next((item for item in parsed if item["precision"] == "building"), parsed[0])
+    # Prefer the most useful trustworthy result, not simply Nominatim's first row.
+    priority = {"building": 4, "street": 3, "locality": 1,
+                "approximate": 0, "needs_review": -1}
+    return max(parsed, key=lambda item: priority.get(item["precision"], -2))
 
 
 def _cache_row(connection, query_hash: str) -> dict[str, Any] | None:

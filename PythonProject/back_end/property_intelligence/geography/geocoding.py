@@ -1,0 +1,187 @@
+"""Адресное геокодирование выбранных объявлений через Nominatim.
+
+Запрос выполняется только по действию пользователя в Property Intelligence.
+Кэш и общий межпроцессный лимит хранятся в PostgreSQL, а не в браузере.
+"""
+from __future__ import annotations
+
+import hashlib
+import math
+import re
+import time
+import unicodedata
+from datetime import datetime, timezone
+from typing import Any
+
+import requests
+from sqlalchemy import text
+
+NOMINATIM_URL = "https://nominatim.openstreetmap.org/search"
+USER_AGENT = (
+    "ProjectWebNedvish/0.1 "
+    "(property-intelligence research; https://github.com/rewery/Project_web_nedvish)"
+)
+ADVISORY_LOCK_KEY = 7319052107
+MIN_REQUEST_INTERVAL_SECONDS = 1.05
+
+
+def normalize_query(address: str, city: str) -> str:
+    value = unicodedata.normalize("NFKC", f"{address}, {city}, Россия")
+    return re.sub(r"\s+", " ", value).strip().casefold()
+
+
+def parse_nominatim_result(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    if not rows:
+        return {"status": "not_found"}
+
+    row = rows[0]
+    try:
+        latitude = float(row["lat"])
+        longitude = float(row["lon"])
+    except (KeyError, TypeError, ValueError) as exc:
+        raise ValueError("Nominatim вернул результат без корректных координат.") from exc
+
+    if not math.isfinite(latitude) or not math.isfinite(longitude):
+        raise ValueError("Nominatim вернул некорректные координаты.")
+    if not -90 <= latitude <= 90 or not -180 <= longitude <= 180:
+        raise ValueError("Nominatim вернул координаты вне допустимого диапазона.")
+
+    address_type = str(row.get("addresstype") or row.get("type") or "unknown")
+    precision = "building" if address_type in {"house", "building"} else "approximate"
+    return {
+        "status": "found",
+        "latitude": latitude,
+        "longitude": longitude,
+        "display_name": row.get("display_name"),
+        "osm_type": row.get("osm_type"),
+        "osm_id": row.get("osm_id"),
+        "place_type": row.get("type"),
+        "address_type": address_type,
+        "importance": row.get("importance"),
+        "precision": precision,
+        "is_approximate": precision != "building",
+    }
+
+
+def _cache_row(connection, query_hash: str) -> dict[str, Any] | None:
+    row = connection.execute(
+        text("""
+            SELECT status, latitude, longitude, display_name, osm_type, osm_id,
+                   place_type, address_type, importance, precision
+            FROM property_geocoding_cache
+            WHERE query_hash = :query_hash AND expires_at > now()
+        """),
+        {"query_hash": query_hash},
+    ).mappings().first()
+    return dict(row) if row else None
+
+
+def geocode_address(
+    address: str | None,
+    city: str | None,
+    engine,
+    session: requests.Session | None = None,
+) -> dict[str, Any]:
+    """Геокодирует адрес одного выбранного объекта с общим лимитом 1 req/s."""
+    if not isinstance(address, str) or not address.strip():
+        return {"status": "not_requested", "reason": "В объявлении нет адреса."}
+    if not isinstance(city, str) or not city.strip():
+        return {"status": "not_requested", "reason": "Не указан город объявления."}
+
+    query = normalize_query(address, city)
+    query_hash = hashlib.sha256(query.encode("utf-8")).hexdigest()
+
+    with engine.connect() as connection:
+        cached = _cache_row(connection, query_hash)
+    if cached:
+        return {**cached, "cached": True}
+
+    # Advisory lock + timestamp in PostgreSQL enforce one request per second
+    # across multiple Flask workers sharing the same database.
+    with engine.begin() as connection:
+        connection.execute(
+            text("SELECT pg_advisory_xact_lock(:lock_key)"),
+            {"lock_key": ADVISORY_LOCK_KEY},
+        )
+        cached = _cache_row(connection, query_hash)
+        if cached:
+            return {**cached, "cached": True}
+
+        state = connection.execute(
+            text("SELECT last_request_at FROM property_geocoding_state WHERE id = 1 FOR UPDATE")
+        ).mappings().first()
+        last_request_at = state["last_request_at"] if state else None
+        if last_request_at is not None:
+            elapsed = (datetime.now(timezone.utc) - last_request_at).total_seconds()
+            if elapsed < MIN_REQUEST_INTERVAL_SECONDS:
+                time.sleep(MIN_REQUEST_INTERVAL_SECONDS - max(0.0, elapsed))
+        connection.execute(
+            text("UPDATE property_geocoding_state SET last_request_at = now() WHERE id = 1")
+        )
+
+    client = session or requests.Session()
+    try:
+        response = client.get(
+            NOMINATIM_URL,
+            params={
+                "q": f"{address.strip()}, {city.strip()}, Россия",
+                "format": "jsonv2",
+                "addressdetails": 1,
+                "limit": 1,
+                "countrycodes": "ru",
+            },
+            headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
+            timeout=(5, 15),
+        )
+        response.raise_for_status()
+        result = parse_nominatim_result(response.json())
+    except (requests.RequestException, ValueError) as exc:
+        raise RuntimeError(f"Геокодер временно недоступен: {exc}") from exc
+    finally:
+        if session is None:
+            client.close()
+
+    expires_days = 30 if result["status"] == "found" else 1
+    with engine.begin() as connection:
+        connection.execute(
+            text("""
+                INSERT INTO property_geocoding_cache (
+                    query_hash, status, latitude, longitude, display_name, osm_type,
+                    osm_id, place_type, address_type, importance, precision,
+                    fetched_at, expires_at
+                ) VALUES (
+                    :query_hash, :status, :latitude, :longitude, :display_name, :osm_type,
+                    :osm_id, :place_type, :address_type, :importance, :precision,
+                    now(), now() + make_interval(days => :expires_days)
+                )
+                ON CONFLICT (query_hash) DO UPDATE SET
+                    status = EXCLUDED.status,
+                    latitude = EXCLUDED.latitude,
+                    longitude = EXCLUDED.longitude,
+                    display_name = EXCLUDED.display_name,
+                    osm_type = EXCLUDED.osm_type,
+                    osm_id = EXCLUDED.osm_id,
+                    place_type = EXCLUDED.place_type,
+                    address_type = EXCLUDED.address_type,
+                    importance = EXCLUDED.importance,
+                    precision = EXCLUDED.precision,
+                    fetched_at = now(),
+                    expires_at = EXCLUDED.expires_at
+            """),
+            {
+                "query_hash": query_hash,
+                "status": result["status"],
+                "latitude": result.get("latitude"),
+                "longitude": result.get("longitude"),
+                "display_name": result.get("display_name"),
+                "osm_type": result.get("osm_type"),
+                "osm_id": result.get("osm_id"),
+                "place_type": result.get("place_type"),
+                "address_type": result.get("address_type"),
+                "importance": result.get("importance"),
+                "precision": result.get("precision"),
+                "expires_days": expires_days,
+            },
+        )
+
+    return {**result, "cached": False}

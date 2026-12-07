@@ -352,17 +352,17 @@ def property_intelligence_analyze():
             except RuntimeError as exc:
                 geocoding = {"status": "error", "reason": str(exc)}
             if (geocoding.get("status") == "found"
-                    and geocoding.get("precision") == "building"
-                    and (geocoding.get("address_match") or {}).get("status") == "match"):
-                # Only a house-level result with matching house, street and city
-                # is trusted as the apartment's analysis coordinate.
+                    and geocoding.get("coordinates_usable") is True
+                    and geocoding.get("precision") in {"building", "street"}):
+                # A verified building point is high confidence; a street point
+                # is allowed for coarse POI context but must be labelled approximate.
                 item["latitude"] = geocoding["latitude"]
                 item["longitude"] = geocoding["longitude"]
             elif geocoding.get("status") == "found":
-                # Keep the candidate for diagnostics/UI, but do not run POI
-                # analysis around an unverified street/area/wrong-house point.
+                # City/area centroids and mismatched candidates are not valid
+                # origins for a nearby-POI report.
                 geocoding["reason"] = geocoding.get("reason") or (
-                    "Адрес не подтверждён до уровня конкретного дома; геоанализ не запущен."
+                    "Координаты недостаточно точны для анализа ближайших объектов."
                 )
             elif geocoding.get("status") == "not_found":
                 geocoding["reason"] = "Nominatim не нашёл совпадение адреса."

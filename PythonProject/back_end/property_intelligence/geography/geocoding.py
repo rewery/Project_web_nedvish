@@ -93,7 +93,7 @@ def _respect_nominatim_rate_limit(engine) -> None:
             if elapsed < MIN_REQUEST_INTERVAL_SECONDS:
                 time.sleep(MIN_REQUEST_INTERVAL_SECONDS - max(0.0, elapsed))
         connection.execute(
-            text("UPDATE property_geocoding_state SET last_request_at = now() WHERE id = 1")
+            text("UPDATE property_geocoding_state SET last_request_at = clock_timestamp() WHERE id = 1")
         )
 
 

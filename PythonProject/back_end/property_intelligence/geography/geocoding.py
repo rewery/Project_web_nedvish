@@ -27,7 +27,7 @@ MIN_REQUEST_INTERVAL_SECONDS = 1.05
 
 
 def normalize_query(address: str, city: str) -> str:
-    value = unicodedata.normalize("NFKC", f"{address}, {city}, Россия")
+    value = unicodedata.normalize("NFKC", f"{address.strip()}, {city.strip()}, Россия")
     return re.sub(r"\s+", " ", value).strip().casefold()
 
 

@@ -1,6 +1,8 @@
 import unittest
 
-from property_intelligence.geography.geocoding import normalize_query, parse_nominatim_result
+from property_intelligence.geography.geocoding import (
+    build_query_variants, normalize_query, parse_nominatim_result,
+)
 
 
 def nominatim_row(**overrides):
@@ -26,6 +28,18 @@ class GeocodingTests(unittest.TestCase):
         self.assertEqual(
             normalize_query("  ул. Советская   10 ", "Йошкар-Ола"),
             "ул. советская 10, йошкар-ола, россия",
+        )
+
+    def test_query_variants_expand_boulevard_abbreviation(self):
+        self.assertEqual(
+            build_query_variants("б-р Чавайна, 19А"),
+            ["б-р Чавайна, 19А", "бульвар Чавайна, 19А", "Чавайна, 19А"],
+        )
+
+    def test_query_variants_expand_street_abbreviation(self):
+        self.assertEqual(
+            build_query_variants("ул. Эшкинина, 6"),
+            ["ул. Эшкинина, 6", "улица Эшкинина, 6", "Эшкинина, 6"],
         )
 
     def test_marks_house_as_building_only_when_all_address_parts_match(self):

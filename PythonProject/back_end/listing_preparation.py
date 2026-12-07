@@ -6,6 +6,7 @@
 """
 from __future__ import annotations
 
+import math
 import re
 from typing import Any
 
@@ -19,6 +20,18 @@ def _number(value: Any) -> float | None:
     cleaned = cleaned.replace("руб.", "").replace("руб", "").replace(",", ".")
     match = re.search(r"\d+(?:\.\d+)?", cleaned.replace(" ", ""))
     return float(match.group()) if match else None
+
+
+def _valid_coordinate(value: Any, minimum: float, maximum: float) -> float | None:
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        coordinate = float(value)
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(coordinate) or not minimum <= coordinate <= maximum:
+        return None
+    return coordinate
 
 
 def _extract_floor(text: str) -> tuple[int | None, int | None]:
@@ -87,6 +100,14 @@ def prepare_listing(raw: dict[str, Any], default_city: str | None = None) -> dic
             text_features[key] = {"value": raw[key], "confidence": 1.0, "evidence": "поле передано источником"}
 
     city = raw.get("city") or default_city
+    coordinate_errors = []
+    raw_latitude, raw_longitude = raw.get("latitude"), raw.get("longitude")
+    latitude = _valid_coordinate(raw_latitude, -90, 90)
+    longitude = _valid_coordinate(raw_longitude, -180, 180)
+    if raw_latitude is not None or raw_longitude is not None:
+        if latitude is None or longitude is None:
+            coordinate_errors.append("Координаты неполные или выходят за допустимый диапазон")
+            latitude = longitude = None
     conflicts = []
     if floor is not None and re.search(r"на первом этаже|1[- ]м этаже", description, re.I) and int(floor) != 1:
         conflicts.append("Этаж в характеристиках не совпадает с текстом описания")
@@ -106,8 +127,8 @@ def prepare_listing(raw: dict[str, Any], default_city: str | None = None) -> dic
         "source_url": raw.get("source_url"),
         "source_domain": raw.get("source_domain"),
         "image_url": raw.get("image_url"),
-        "latitude": raw.get("latitude"),
-        "longitude": raw.get("longitude"),
+        "latitude": latitude,
+        "longitude": longitude,
         "price_currency": raw.get("price_currency"),
         "raw_data": raw.get("raw_data"),
         "data_quality": {
@@ -115,6 +136,8 @@ def prepare_listing(raw: dict[str, Any], default_city: str | None = None) -> dic
             "has_area": area is not None,
             "has_address": bool(raw.get("address")),
             "has_description": bool(description),
+            "has_coordinates": latitude is not None and longitude is not None,
+            "coordinate_errors": coordinate_errors,
             "conflicts": conflicts,
         },
     }

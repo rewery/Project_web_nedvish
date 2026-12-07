@@ -240,6 +240,14 @@ def recommendations_rank():
 
     try:
         ranked = rank_properties(profile, properties)
+        by_id = {item.get("id"): item for item in properties}
+        for result in ranked:
+            source = by_id.get(result.get("id"), {})
+            for field in (
+                "price", "area", "rooms", "floor", "total_floors", "address",
+                "latitude", "longitude", "source_url", "source_domain", "image_url",
+            ):
+                result[field] = source.get(field)
     except (AttributeError, TypeError, ValueError) as exc:
         return jsonify({"error": "Не удалось обработать входные данные.", "details": str(exc)}), 400
 

@@ -6,6 +6,7 @@ from property_scoring import filter_by_budget, score_listing_features, estimate_
 from demo_dataset import parse_apartment_text_content
 from real_listing_import import fetch_listing_url
 
+import math
 from pathlib import Path
 from assistant_service import process_message
 from database import db, init_database
@@ -22,6 +23,25 @@ app = Flask(
     static_url_path='/assets'
 )
 init_database(app)
+
+
+def _parse_optional_coordinate(value, field, minimum, maximum):
+    if value is None:
+        return None
+    if isinstance(value, bool):
+        raise ValueError(f"Поле {field} должно быть числом.")
+    try:
+        coordinate = float(value)
+    except (TypeError, ValueError):
+        raise ValueError(f"Поле {field} должно быть числом.")
+    if not math.isfinite(coordinate) or not minimum <= coordinate <= maximum:
+        raise ValueError(f"Поле {field} вне допустимого диапазона.")
+    return coordinate
+
+
+def _validate_coordinate_pair(latitude, longitude):
+    if (latitude is None) != (longitude is None):
+        raise ValueError("Широта и долгота должны быть переданы вместе.")
 
 
 @app.route('/api/database/check')
@@ -281,6 +301,8 @@ def recommendations_evaluate():
             result['price'] = source.get('price')
             result['area'] = source.get('area')
             result['rooms'] = source.get('rooms')
+            result["latitude"] = source.get("latitude")
+            result["longitude"] = source.get("longitude")
         return jsonify({
             "results": ranked,
             "count": len(ranked),
@@ -366,6 +388,8 @@ def recommendations_evaluate_demo():
                 'price',
                 'area',
                 'rooms',
+                'latitude',
+                'longitude',
                 'market_analysis'
             ):
                 result[field] = source.get(field)
@@ -488,6 +512,8 @@ def add_apartment():
             rooms=rooms,
             price=price,
             area=area,
+            latitude=latitude,
+            longitude=longitude,
             building_condition=data.get("building_condition"),
             metro_note=data.get("metro_note"),
             kindergarten_minutes=data.get("kindergarten_minutes"),
@@ -545,6 +571,8 @@ def update_apartment(apartment_id):
             "rooms": int,
             "price": int,
             "area": float,
+            "latitude": float,
+            "longitude": float,
             "building_condition": str,
             "metro_note": str,
             "kindergarten_minutes": int,
@@ -559,7 +587,9 @@ def update_apartment(apartment_id):
             "kindergarten_minutes",
             "school_minutes",
             "center_km",
-            "metro_minutes"
+            "metro_minutes",
+            "latitude",
+            "longitude"
         }
 
         # Проверяем неизвестные поля
@@ -609,12 +639,16 @@ def update_apartment(apartment_id):
                 value = int(value)
 
             elif expected_type == float:
-                if isinstance(value, bool):
-                    raise ValueError(
-                        f"Поле {field} должно быть числом."
-                    )
-
-                value = float(value)
+                if field == "latitude":
+                    value = _parse_optional_coordinate(value, field, -90, 90)
+                elif field == "longitude":
+                    value = _parse_optional_coordinate(value, field, -180, 180)
+                else:
+                    if isinstance(value, bool):
+                        raise ValueError(
+                            f"Поле {field} должно быть числом."
+                        )
+                    value = float(value)
 
             if field == "rooms" and value < 0:
                 raise ValueError("Количество комнат не может быть отрицательным.")
@@ -637,6 +671,7 @@ def update_apartment(apartment_id):
 
             setattr(apartment, field, value)
 
+        _validate_coordinate_pair(apartment.latitude, apartment.longitude)
         db.session.commit()
 
         return jsonify({

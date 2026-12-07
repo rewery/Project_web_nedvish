@@ -455,6 +455,7 @@ def recommendations_evaluate_demo():
                 'price',
                 'area',
                 'rooms',
+                'city',
                 'latitude',
                 'longitude',
                 'market_analysis'

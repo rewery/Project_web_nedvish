@@ -22,6 +22,19 @@ class ListingPreparationTests(unittest.TestCase):
         item = prepare_listing({'description': 'Продаётся квартира в хорошем районе'})
         self.assertIsNone(item['features']['apartment_condition']['value'])
 
+    def test_accepts_valid_coordinates(self):
+        item = prepare_listing({"latitude": "56.631281", "longitude": "47.888814"})
+        self.assertEqual(item["latitude"], 56.631281)
+        self.assertEqual(item["longitude"], 47.888814)
+        self.assertTrue(item["data_quality"]["has_coordinates"])
+
+    def test_rejects_invalid_or_incomplete_coordinates(self):
+        item = prepare_listing({"latitude": 120, "longitude": 47.8})
+        self.assertIsNone(item["latitude"])
+        self.assertIsNone(item["longitude"])
+        self.assertFalse(item["data_quality"]["has_coordinates"])
+        self.assertTrue(item["data_quality"]["coordinate_errors"])
+
     def test_rejects_other_city(self):
         rows = self.listings + [{'id':'other','city':'Казань','price':1,'area':1}]
         self.assertEqual(len(prepare_search_listings(rows, self.city)), 6)

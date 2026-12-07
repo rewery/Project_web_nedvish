@@ -23,7 +23,7 @@ import requests
 # ovp.dresel.systems. Start with its Asia database, then use global instances.
 OVERPASS_ENDPOINTS = (
     "https://ovp.dresel.systems/api-as/interpreter",
-    "https://maps.vk.com/osm/tools/overpass/api/interpreter",
+    "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
     "https://overpass.private.coffee/api/interpreter",
     "https://overpass-api.de/api/interpreter",
 )
@@ -139,7 +139,7 @@ def fetch_overpass(query: str, session: requests.Session | None = None) -> dict[
     for endpoint in OVERPASS_ENDPOINTS:
         try:
             response = client.post(endpoint, data={"data": query},
-                                   headers={"User-Agent": USER_AGENT}, timeout=(10, 90))
+                                   headers={"User-Agent": USER_AGENT}, timeout=(10, 75))
             response.raise_for_status()
             payload = response.json()
             if "elements" not in payload:

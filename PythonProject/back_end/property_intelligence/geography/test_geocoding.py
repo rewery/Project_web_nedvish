@@ -46,6 +46,13 @@ class GeocodingTests(unittest.TestCase):
         result = parse_nominatim_result([row], "б-р Чавайна, 19а", "Йошкар-Ола")
         self.assertEqual(result["precision"], "building")
 
+    def test_compound_house_number_is_not_truncated(self):
+        row = nominatim_row(address={
+            "house_number": "19а/2", "road": "бульвар Чавайна", "city": "Йошкар-Ола"
+        })
+        result = parse_nominatim_result([row], "б-р Чавайна, 19а/1", "Йошкар-Ола")
+        self.assertEqual(result["precision"], "needs_review")
+
     def test_wrong_house_number_requires_review(self):
         result = parse_nominatim_result(
             [nominatim_row()], "ул. Советская, 12", "Йошкар-Ола"

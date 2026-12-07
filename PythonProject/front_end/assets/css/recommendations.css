@@ -410,3 +410,36 @@
   background: rgba(255,255,255,.055);
   border-radius: 1rem;
 }
+
+
+/* Property Intelligence: результаты анализа окружения выбранных квартир */
+.recommendation-analysis__property {
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px solid rgba(255,255,255,.14);
+  border-radius: .85rem;
+  background: rgba(255,255,255,.035);
+}
+.recommendation-analysis__property h4 { margin: 0 0 .75rem; }
+.recommendation-geo-counts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: .55rem;
+}
+.recommendation-geo-counts > div {
+  min-width: 0;
+  padding: .65rem;
+  border: 1px solid rgba(255,255,255,.1);
+  border-radius: .65rem;
+  background: rgba(255,255,255,.035);
+}
+.recommendation-geo-counts strong { display:block; font-size:1.15rem; }
+.recommendation-geo-counts span { display:block; margin-top:.15rem; color:rgba(255,255,255,.65); font-size:.72rem; }
+.recommendation-geo-nearest { margin-top: .9rem; }
+.recommendation-geo-nearest h5 { margin: 0 0 .6rem; font-size:.88rem; }
+.recommendation-geo-category { margin:.55rem 0; }
+.recommendation-geo-category strong { font-size:.82rem; }
+.recommendation-geo-category ul { margin:.25rem 0 0; padding-left:1.2rem; color:rgba(255,255,255,.75); font-size:.78rem; line-height:1.6; }
+@media (max-width:760px) {
+  .recommendation-geo-counts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

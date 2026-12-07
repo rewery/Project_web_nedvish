@@ -12,6 +12,10 @@ class Apartment(db.Model):
     price = db.Column(db.BigInteger, nullable=False)
     area = db.Column(db.Float, nullable=False)
 
+    # Координаты здания; NULL, если источник их не предоставил или адрес не удалось уточнить.
+    latitude = db.Column(db.Float, nullable=True)
+    longitude = db.Column(db.Float, nullable=True)
+
     building_condition = db.Column(db.String(255), nullable=True)
     metro_note = db.Column(db.Text, nullable=True)
 
@@ -34,6 +38,8 @@ class Apartment(db.Model):
             "rooms": self.rooms,
             "price": self.price,
             "area": self.area,
+            "latitude": self.latitude,
+            "longitude": self.longitude,
             "building_condition": self.building_condition,
             "metro_note": self.metro_note,
             "kindergarten_minutes": self.kindergarten_minutes,

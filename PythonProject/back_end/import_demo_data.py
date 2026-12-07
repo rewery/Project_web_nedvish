@@ -45,6 +45,9 @@ def import_apartments():
             apartment.rooms = item["rooms"]
             apartment.price = item["price"]
             apartment.area = item["area"]
+            if "latitude" in item and "longitude" in item:
+                apartment.latitude = item.get("latitude")
+                apartment.longitude = item.get("longitude")
             apartment.building_condition = item.get(
                 "building_condition"
             )

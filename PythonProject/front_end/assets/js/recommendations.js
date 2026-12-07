@@ -162,7 +162,7 @@
     const render = mode => {
       const rows = sorted(mode);
       target.innerHTML = '<div class="recommendation-toolbar"><div><h3>Результаты подбора</h3><p>10 лучших вариантов. Сортировка меняет порядок, но не пересчитывает рейтинг.</p></div><label class="recommendation-sort">Сортировать <select id="recommendation-sort">'+Object.entries(sortLabels).map(([v,l])=>'<option value="'+v+'" '+(v===mode?'selected':'')+'>'+l+'</option>').join('')+'</select></label></div>'+
-        '<div class="recommendation-compare-bar"><span>Для сравнения: <strong id="recommendation-compare-count">'+selected.size+'</strong> / 3</span><button type="button" id="recommendation-compare-open" '+(selected.size<2?'disabled':'')+'>Сравнить</button></div>'+
+        '<div class="recommendation-compare-bar"><span>Выбрано: <strong id="recommendation-compare-count">'+selected.size+'</strong> / 5</span><button type="button" id="recommendation-compare-open" '+(selected.size<2?'disabled':'')+'>Сравнить</button><button type="button" id="recommendation-geo-open" '+(selected.size<1?'disabled':'')+'>Анализ окружения</button></div>'+
         '<div class="recommendation-grid">'+rows.map(({row,index})=>{
           const score=row.rating==null?'Нет оценки':number(row.rating)+' / 100';
           const scoreClass=row.rating==null?'is-unrated':row.rating>=80?'is-high':row.rating>=60?'is-medium':'is-low';
@@ -172,10 +172,70 @@
       target.querySelector('#recommendation-sort')?.addEventListener('change',event=>render(event.target.value));
       target.querySelectorAll('[data-compare]').forEach(input=>input.addEventListener('change',()=>{
         const id=input.dataset.compare;
-        if(input.checked && selected.size>=3){input.checked=false;return;}
+        if(input.checked && selected.size>=5){input.checked=false;return;}
         if(input.checked) selected.add(id); else selected.delete(id);
         render(mode);
       }));
+      target.querySelector('#recommendation-geo-open')?.addEventListener('click', async () => {
+        const chosen = rows.filter(({row,index}) => selected.has(keyOf(row,index))).map(({row}) => ({
+          id: row.id, title: row.title, address: row.address, city: row.city,
+          latitude: row.latitude, longitude: row.longitude
+        }));
+        const slot = target.querySelector('#recommendation-location-analysis');
+        const button = target.querySelector('#recommendation-geo-open');
+        if (!slot || !chosen.length) return;
+        button.disabled = true;
+        slot.innerHTML = '<p class="recommendation-note">Анализируем окружение выбранных квартир. Запрос может занять некоторое время…</p>';
+        try {
+          const response = await fetch('/api/property-intelligence/analyze', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ properties: chosen, radius_m: 1000 })
+          });
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.error || 'Не удалось выполнить геоанализ.');
+          const categoryLabels = {
+            schools: 'Школы', kindergartens: 'Детские сады', pharmacies: 'Аптеки',
+            shops: 'Все торговые точки', supermarkets: 'Супермаркеты', grocery: 'Продуктовые магазины',
+            bakeries: 'Пекарни', other_shops: 'Другие магазины', parks: 'Парки и скверы',
+            playgrounds: 'Детские площадки', public_transport: 'Остановки', medical: 'Медицина'
+          };
+          const detailCategories = ['schools','kindergartens','pharmacies','supermarkets','grocery','bakeries','parks','playgrounds','public_transport','medical'];
+          slot.innerHTML = '<section class="recommendation-analysis"><h3>Анализ окружения</h3><p>Радиус 1 км · расстояния по прямой · источник: OpenStreetMap</p>' +
+            data.results.map(result => {
+              if (result.status !== 'success') {
+                const geocodeNote = result.geocoding?.reason || '';
+                return '<article class="recommendation-analysis__property"><h4>'+safe(result.title)+'</h4><p class="recommendation-note">'+safe(result.error || result.coverage_warning || 'Нет подтверждённых данных для анализа.')+'</p>'+(geocodeNote?'<p class="recommendation-note">'+safe(geocodeNote)+'</p>':'')+'</article>';
+              }
+              const counts = Object.entries(result.counts || {}).map(([key,value]) =>
+                '<div><strong>'+number(value)+'</strong><span>'+safe(categoryLabels[key] || key)+'</span></div>'
+              ).join('');
+              const nearest = detailCategories.map(key => {
+                const items = (result.objects?.[key] || []).slice(0,3);
+                if (!items.length) return '';
+                return '<div class="recommendation-geo-category"><strong>'+safe(categoryLabels[key])+'</strong><ul>'+
+                  items.map(item => '<li>'+safe(item.name || categoryLabels[key])+' — '+number(item.distance_m)+' м</li>').join('')+
+                  '</ul></div>';
+              }).join('');
+              const geocodingNote = result.geocoding
+                ? (result.geocoding.display_name || '') +
+                  (result.geocoding.reason ? ' · ' + result.geocoding.reason : '') +
+                  (result.geocoding.precision === 'street' ? ' · анализ по ориентиру улицы; расстояния приблизительные.' :
+                    result.geocoding.is_approximate ? ' · точность до дома не подтверждена.' : '')
+                : '';
+              const coordinateWarning = result.distance_warning
+                ? '<p class="recommendation-note">'+safe(result.distance_warning)+'</p>'
+                : '';
+              return '<article class="recommendation-analysis__property"><h4>'+safe(result.title)+'</h4><div class="recommendation-geo-counts">'+counts+'</div>'+ 
+                (nearest ? '<div class="recommendation-geo-nearest"><h5>Ближайшие объекты</h5>'+nearest+'</div>' : '<p>Объекты по выбранным категориям не найдены.</p>')+
+                (geocodingNote?'<p class="recommendation-note">Геокодирование: '+safe(geocodingNote)+'</p>':'')+coordinateWarning+
+                '<p class="recommendation-note">Данные OSM на '+safe(result.osm_base_timestamp || 'неизвестную дату')+'.'+(result.cached?' Использован кэш.':'')+'</p></article>';
+            }).join('') + '<p class="recommendation-note">© OpenStreetMap contributors. Наличие объекта в базе не подтверждает качество услуги или её доступность.</p></section>';
+        } catch (error) {
+          slot.innerHTML = '<p class="recommendation-note">'+safe(error.message)+'</p>';
+        } finally {
+          button.disabled = false;
+        }
+      });
       target.querySelector('#recommendation-compare-open')?.addEventListener('click',()=>{
         const chosen=rows.filter(({row,index})=>selected.has(keyOf(row,index))).map(x=>x.row);
         const fields=[['Цена','price',' ₽'],['Комнаты','rooms',''],['Площадь','area',' м²'],['Этаж','apartment_floor','']];

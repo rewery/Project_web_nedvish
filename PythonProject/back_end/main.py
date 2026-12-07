@@ -5,7 +5,10 @@ from listing_preparation import prepare_search_listings
 from property_scoring import filter_by_budget, score_listing_features, estimate_market_price
 from demo_dataset import parse_apartment_text_content
 from real_listing_import import fetch_listing_url
+from property_intelligence.geography.poi_service import analyze_selected_properties
+from property_intelligence.geography.geocoding import geocode_address
 
+import math
 from pathlib import Path
 from assistant_service import process_message
 from database import db, init_database
@@ -22,6 +25,25 @@ app = Flask(
     static_url_path='/assets'
 )
 init_database(app)
+
+
+def _parse_optional_coordinate(value, field, minimum, maximum):
+    if value is None:
+        return None
+    if isinstance(value, bool):
+        raise ValueError(f"Поле {field} должно быть числом.")
+    try:
+        coordinate = float(value)
+    except (TypeError, ValueError):
+        raise ValueError(f"Поле {field} должно быть числом.")
+    if not math.isfinite(coordinate) or not minimum <= coordinate <= maximum:
+        raise ValueError(f"Поле {field} вне допустимого диапазона.")
+    return coordinate
+
+
+def _validate_coordinate_pair(latitude, longitude):
+    if (latitude is None) != (longitude is None):
+        raise ValueError("Широта и долгота должны быть переданы вместе.")
 
 
 @app.route('/api/database/check')
@@ -190,7 +212,7 @@ def recommendations_evaluate_urls():
         original = sources.get(result.get("id"), {})
         for field in ("price", "area", "rooms", "floor", "total_floors", "address",
                       "source_url", "source_domain", "image_url", "price_currency",
-                      "market_analysis", "data_quality"):
+                      "city", "latitude", "longitude", "market_analysis", "data_quality"):
             result[field] = original.get(field)
     return jsonify({
         "results": ranked,
@@ -220,6 +242,14 @@ def recommendations_rank():
 
     try:
         ranked = rank_properties(profile, properties)
+        by_id = {item.get("id"): item for item in properties}
+        for result in ranked:
+            source = by_id.get(result.get("id"), {})
+            for field in (
+                "price", "area", "rooms", "floor", "total_floors", "address", "city",
+                "latitude", "longitude", "source_url", "source_domain", "image_url",
+            ):
+                result[field] = source.get(field)
     except (AttributeError, TypeError, ValueError) as exc:
         return jsonify({"error": "Не удалось обработать входные данные.", "details": str(exc)}), 400
 
@@ -281,6 +311,9 @@ def recommendations_evaluate():
             result['price'] = source.get('price')
             result['area'] = source.get('area')
             result['rooms'] = source.get('rooms')
+            result["city"] = source.get("city")
+            result["latitude"] = source.get("latitude")
+            result["longitude"] = source.get("longitude")
         return jsonify({
             "results": ranked,
             "count": len(ranked),
@@ -291,6 +324,72 @@ def recommendations_evaluate():
     except (AttributeError, TypeError, ValueError) as exc:
         return jsonify({"error": "Не удалось обработать входные данные.", "details": str(exc)}), 400
 
+
+
+@app.route('/api/property-intelligence/analyze', methods=['POST'])
+def property_intelligence_analyze():
+    """Анализирует окружение только для 1–5 квартир, выбранных пользователем."""
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({"error": "Ожидается JSON-объект."}), 400
+
+    properties = payload.get("properties")
+    radius_m = payload.get("radius_m", 1000)
+    if not isinstance(properties, list) or not 1 <= len(properties) <= 5:
+        return jsonify({"error": "Для геоанализа выберите от 1 до 5 квартир."}), 400
+    if isinstance(radius_m, bool) or not isinstance(radius_m, int) or not 100 <= radius_m <= 5000:
+        return jsonify({"error": "Радиус должен быть целым числом от 100 до 5000 метров."}), 400
+
+    prepared_properties = []
+    for property_data in properties:
+        if not isinstance(property_data, dict):
+            prepared_properties.append(property_data)
+            continue
+        item = dict(property_data)
+        if (item.get("latitude") is None or item.get("longitude") is None) and item.get("address"):
+            try:
+                geocoding = geocode_address(item.get("address"), item.get("city"), db.engine)
+            except RuntimeError as exc:
+                geocoding = {"status": "error", "reason": str(exc)}
+            if (geocoding.get("status") == "found"
+                    and geocoding.get("coordinates_usable") is True
+                    and geocoding.get("precision") in {"building", "street"}):
+                # A verified building point is high confidence; a street point
+                # is allowed for coarse POI context but must be labelled approximate.
+                item["latitude"] = geocoding["latitude"]
+                item["longitude"] = geocoding["longitude"]
+            elif geocoding.get("status") == "found":
+                # City/area centroids and mismatched candidates are not valid
+                # origins for a nearby-POI report.
+                geocoding["reason"] = geocoding.get("reason") or (
+                    "Координаты недостаточно точны для анализа ближайших объектов."
+                )
+            elif geocoding.get("status") == "not_found":
+                geocoding["reason"] = "Nominatim не нашёл совпадение адреса."
+            item["geocoding"] = geocoding
+        prepared_properties.append(item)
+
+    try:
+        results = analyze_selected_properties(prepared_properties, radius_m=radius_m)
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    except SQLAlchemyError:
+        db.session.rollback()
+        app.logger.exception("Ошибка доступа к кэшу геокодирования")
+        return jsonify({"error": "Не удалось обратиться к кэшу геокодирования."}), 500
+
+    return jsonify({
+        "results": results,
+        "count": len(results),
+        "radius_m": radius_m,
+        "source": "OpenStreetMap",
+        "geocoder": "Nominatim",
+        "attribution": "© OpenStreetMap contributors",
+        "note": (
+            "Расстояния указаны по прямой. Адресная точка может быть приблизительной; "
+            "пустая выдача не доказывает отсутствие объектов."
+        ),
+    }), 200
 
 
 @app.route('/api/recommendations/evaluate-demo', methods=['POST'])
@@ -366,6 +465,9 @@ def recommendations_evaluate_demo():
                 'price',
                 'area',
                 'rooms',
+                'city',
+                'latitude',
+                'longitude',
                 'market_analysis'
             ):
                 result[field] = source.get(field)
@@ -470,6 +572,10 @@ def add_apartment():
                 "Проверь количество комнат, цену и площадь."
             )
 
+        latitude = _parse_optional_coordinate(data.get("latitude"), "latitude", -90, 90)
+        longitude = _parse_optional_coordinate(data.get("longitude"), "longitude", -180, 180)
+        _validate_coordinate_pair(latitude, longitude)
+
         apartment_id = str(data.get("id") or uuid4())
 
         if Apartment.query.filter_by(id=apartment_id).first():
@@ -484,6 +590,8 @@ def add_apartment():
             rooms=rooms,
             price=price,
             area=area,
+            latitude=latitude,
+            longitude=longitude,
             building_condition=data.get("building_condition"),
             metro_note=data.get("metro_note"),
             kindergarten_minutes=data.get("kindergarten_minutes"),
@@ -541,6 +649,8 @@ def update_apartment(apartment_id):
             "rooms": int,
             "price": int,
             "area": float,
+            "latitude": float,
+            "longitude": float,
             "building_condition": str,
             "metro_note": str,
             "kindergarten_minutes": int,
@@ -555,7 +665,9 @@ def update_apartment(apartment_id):
             "kindergarten_minutes",
             "school_minutes",
             "center_km",
-            "metro_minutes"
+            "metro_minutes",
+            "latitude",
+            "longitude"
         }
 
         # Проверяем неизвестные поля
@@ -605,12 +717,16 @@ def update_apartment(apartment_id):
                 value = int(value)
 
             elif expected_type == float:
-                if isinstance(value, bool):
-                    raise ValueError(
-                        f"Поле {field} должно быть числом."
-                    )
-
-                value = float(value)
+                if field == "latitude":
+                    value = _parse_optional_coordinate(value, field, -90, 90)
+                elif field == "longitude":
+                    value = _parse_optional_coordinate(value, field, -180, 180)
+                else:
+                    if isinstance(value, bool):
+                        raise ValueError(
+                            f"Поле {field} должно быть числом."
+                        )
+                    value = float(value)
 
             if field == "rooms" and value < 0:
                 raise ValueError("Количество комнат не может быть отрицательным.")
@@ -633,6 +749,7 @@ def update_apartment(apartment_id):
 
             setattr(apartment, field, value)
 
+        _validate_coordinate_pair(apartment.latitude, apartment.longitude)
         db.session.commit()
 
         return jsonify({

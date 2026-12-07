@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import math
 import os
 import re
@@ -25,17 +26,112 @@ USER_AGENT = (
 ADVISORY_LOCK_KEY = 7319052107
 MIN_REQUEST_INTERVAL_SECONDS = 1.05
 
+_STREET_KEYS = ("road", "street", "pedestrian", "residential", "footway", "path")
+_CITY_KEYS = ("city", "town", "village", "municipality", "hamlet", "suburb")
+_STREET_ALIASES = {
+    "ул": "улица", "улица": "улица",
+    "б р": "бульвар", "б-р": "бульвар", "бул": "бульвар", "бульвар": "бульвар",
+    "пр": "проспект", "пр т": "проспект", "пр-т": "проспект", "проспект": "проспект",
+    "пер": "переулок", "переулок": "переулок",
+    "пл": "площадь", "площадь": "площадь",
+    "ш": "шоссе", "шоссе": "шоссе",
+}
+
 
 def normalize_query(address: str, city: str) -> str:
     value = unicodedata.normalize("NFKC", f"{address.strip()}, {city.strip()}, Россия")
     return re.sub(r"\s+", " ", value).strip().casefold()
 
 
-def parse_nominatim_result(rows: list[dict[str, Any]]) -> dict[str, Any]:
-    if not rows:
-        return {"status": "not_found"}
+def _clean(value: Any) -> str:
+    value = unicodedata.normalize("NFKC", str(value or "")).casefold().replace("ё", "е")
+    value = re.sub(r"[^\w]+", " ", value, flags=re.UNICODE)
+    return re.sub(r"\s+", " ", value).strip()
 
-    row = rows[0]
+
+def _house_number(value: Any) -> str | None:
+    if value is None:
+        return None
+    value = unicodedata.normalize("NFKC", str(value)).casefold().replace("ё", "е")
+    value = re.sub(r"\b(?:корпус|корп|к|строение|стр)\.?\s*\d+.*$", "", value)
+    value = re.sub(r"\s+", "", value)
+    value = value.strip(".,;")
+    match = re.match(r"^(\d+[а-яa-z]?)(?:[/\\-]\d+[а-яa-z]?)?$", value)
+    return match.group(1) if match else None
+
+
+def _requested_street(address: str) -> str | None:
+    value = _clean(address)
+    # Remove a leading street-type abbreviation, leaving the street name.
+    tokens = value.split()
+    if not tokens:
+        return None
+    if tokens[0] in {"ул", "улица", "б", "бр", "бульвар", "пр", "проспект",
+                     "пер", "переулок", "пл", "площадь", "ш", "шоссе"}:
+        tokens = tokens[1:]
+    # A house number (and any following apartment/entrance detail) is not part
+    # of the street name.
+    for index, token in enumerate(tokens):
+        if re.fullmatch(r"\d+[а-яa-z]?(?:[/\\-]\d+[а-яa-z]?)?", token):
+            tokens = tokens[:index]
+            break
+    return " ".join(tokens) or None
+
+
+def _normalize_street(value: Any) -> str:
+    normalized = _clean(value)
+    tokens = normalized.split()
+    if tokens and tokens[0] in _STREET_ALIASES:
+        tokens[0] = _STREET_ALIASES[tokens[0]]
+    return " ".join(tokens)
+
+
+def _address_match(requested_address: str | None, requested_city: str | None,
+                   structured: dict[str, Any]) -> dict[str, Any]:
+    requested_house = _house_number(requested_address)
+    returned_house = _house_number(structured.get("house_number"))
+    requested_street = _requested_street(requested_address or "")
+    returned_street_value = next((structured.get(key) for key in _STREET_KEYS if structured.get(key)), None)
+    returned_street = _normalize_street(returned_street_value)
+    expected_street = _normalize_street(requested_street)
+    city_value = next((structured.get(key) for key in _CITY_KEYS if structured.get(key)), None)
+    expected_city = _clean(requested_city)
+    returned_city = _clean(city_value)
+
+    checks = {
+        "house_number": requested_house is not None and returned_house == requested_house,
+        "street": bool(expected_street and returned_street and expected_street == returned_street),
+        "city": bool(expected_city and returned_city and expected_city == returned_city),
+    }
+    mismatches = []
+    missing = []
+    for key, actual in (("house_number", returned_house), ("street", returned_street_value), ("city", city_value)):
+        if actual is None:
+            missing.append(key)
+        elif not checks[key]:
+            mismatches.append(key)
+
+    if all(checks.values()):
+        status = "match"
+        reason = "Номер дома, улица и город совпали со структурированным адресом геокодера."
+    elif mismatches:
+        status = "mismatch"
+        reason = "Адрес геокодера расходится с запросом по полям: " + ", ".join(mismatches) + "."
+    else:
+        status = "incomplete"
+        reason = "Геокодер не подтвердил все части адреса: " + ", ".join(missing) + "."
+
+    return {
+        "status": status,
+        "requested": {"house_number": requested_house, "street": requested_street, "city": requested_city},
+        "matched": {"house_number": returned_house, "street": returned_street_value, "city": city_value},
+        "checks": checks,
+        "reason": reason,
+    }
+
+
+def _parse_row(row: dict[str, Any], requested_address: str | None,
+               requested_city: str | None) -> dict[str, Any]:
     try:
         latitude = float(row["lat"])
         longitude = float(row["lon"])
@@ -47,13 +143,24 @@ def parse_nominatim_result(rows: list[dict[str, Any]]) -> dict[str, Any]:
     if not -90 <= latitude <= 90 or not -180 <= longitude <= 180:
         raise ValueError("Nominatim вернул координаты вне допустимого диапазона.")
 
+    structured = row.get("address") if isinstance(row.get("address"), dict) else {}
+    address_match = _address_match(requested_address, requested_city, structured)
     address_type = str(row.get("addresstype") or row.get("type") or "unknown")
-    precision = "building" if address_type in {"house", "building"} else "approximate"
+    is_house = address_type in {"house", "building"}
+    is_exact_address = address_match["status"] == "match"
+    precision = "building" if is_house and is_exact_address else (
+        "needs_review" if address_match["status"] == "mismatch" else "approximate"
+    )
+    if is_house and not is_exact_address:
+        address_match["reason"] = "Тип объекта похож на дом, но адрес не подтверждён полностью. " + address_match["reason"]
+
     return {
         "status": "found",
         "latitude": latitude,
         "longitude": longitude,
         "display_name": row.get("display_name"),
+        "structured_address": structured,
+        "address_match": address_match,
         "osm_type": row.get("osm_type"),
         "osm_id": row.get("osm_id"),
         "place_type": row.get("type"),
@@ -61,14 +168,27 @@ def parse_nominatim_result(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "importance": row.get("importance"),
         "precision": precision,
         "is_approximate": precision != "building",
+        "reason": None if precision == "building" else address_match["reason"],
     }
+
+
+def parse_nominatim_result(rows: list[dict[str, Any]], requested_address: str | None = None,
+                           requested_city: str | None = None) -> dict[str, Any]:
+    if not rows:
+        return {"status": "not_found"}
+
+    parsed = [_parse_row(row, requested_address, requested_city) for row in rows]
+    # Prefer a verified building match, otherwise preserve the best candidate
+    # for transparent diagnostics. Approximate candidates are never promoted.
+    return next((item for item in parsed if item["precision"] == "building"), parsed[0])
 
 
 def _cache_row(connection, query_hash: str) -> dict[str, Any] | None:
     row = connection.execute(
         text("""
-            SELECT status, latitude, longitude, display_name, osm_type, osm_id,
-                   place_type, address_type, importance, coordinate_precision AS precision
+            SELECT status, latitude, longitude, display_name, structured_address,
+                   address_match, osm_type, osm_id, place_type, address_type,
+                   importance, coordinate_precision AS precision
             FROM property_geocoding_cache
             WHERE query_hash = :query_hash AND expires_at > now()
         """),
@@ -128,14 +248,14 @@ def geocode_address(
                 "q": f"{address.strip()}, {city.strip()}, Россия",
                 "format": "jsonv2",
                 "addressdetails": 1,
-                "limit": 1,
+                "limit": 5,
                 "countrycodes": "ru",
             },
             headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
             timeout=(5, 15),
         )
         response.raise_for_status()
-        result = parse_nominatim_result(response.json())
+        result = parse_nominatim_result(response.json(), address, city)
     except (requests.RequestException, ValueError) as exc:
         raise RuntimeError(f"Геокодер временно недоступен: {exc}") from exc
     finally:
@@ -147,12 +267,13 @@ def geocode_address(
         connection.execute(
             text("""
                 INSERT INTO property_geocoding_cache (
-                    query_hash, status, latitude, longitude, display_name, osm_type,
-                    osm_id, place_type, address_type, importance, coordinate_precision,
-                    fetched_at, expires_at
+                    query_hash, status, latitude, longitude, display_name, structured_address,
+                    address_match, osm_type, osm_id, place_type, address_type, importance,
+                    coordinate_precision, fetched_at, expires_at
                 ) VALUES (
-                    :query_hash, :status, :latitude, :longitude, :display_name, :osm_type,
-                    :osm_id, :place_type, :address_type, :importance, :precision,
+                    :query_hash, :status, :latitude, :longitude, :display_name,
+                    CAST(:structured_address AS jsonb), CAST(:address_match AS jsonb),
+                    :osm_type, :osm_id, :place_type, :address_type, :importance, :precision,
                     now(), now() + make_interval(days => :expires_days)
                 )
                 ON CONFLICT (query_hash) DO UPDATE SET
@@ -160,6 +281,8 @@ def geocode_address(
                     latitude = EXCLUDED.latitude,
                     longitude = EXCLUDED.longitude,
                     display_name = EXCLUDED.display_name,
+                    structured_address = EXCLUDED.structured_address,
+                    address_match = EXCLUDED.address_match,
                     osm_type = EXCLUDED.osm_type,
                     osm_id = EXCLUDED.osm_id,
                     place_type = EXCLUDED.place_type,
@@ -175,6 +298,8 @@ def geocode_address(
                 "latitude": result.get("latitude"),
                 "longitude": result.get("longitude"),
                 "display_name": result.get("display_name"),
+                "structured_address": json.dumps(result.get("structured_address") or {}, ensure_ascii=False),
+                "address_match": json.dumps(result.get("address_match") or {}, ensure_ascii=False),
                 "osm_type": result.get("osm_type"),
                 "osm_id": result.get("osm_id"),
                 "place_type": result.get("place_type"),

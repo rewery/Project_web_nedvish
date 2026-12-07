@@ -19,13 +19,12 @@ from typing import Any
 
 import requests
 
-# Публичные глобальные инстансы; основной FOSSGIS оставлен последним
-# из-за периодических 5xx/таймаутов на GitHub-hosted runners.
+# Yoshkar-Ola is east of the Europe/Asia extract boundary used by
+# ovp.dresel.systems. Start with its Asia database, then use global instances.
 OVERPASS_ENDPOINTS = (
-    # Europe extract, updated daily; suitable for the Yoshkar-Ola pilot.
-    "https://ovp.dresel.systems/api/interpreter",
-    "https://overpass.private.coffee/api/interpreter",
+    "https://ovp.dresel.systems/api-as/interpreter",
     "https://maps.vk.com/osm/tools/overpass/api/interpreter",
+    "https://overpass.private.coffee/api/interpreter",
     "https://overpass-api.de/api/interpreter",
 )
 USER_AGENT = "ProjectWebNedvish-GeoProbe/0.1 (MVP research; see repository)"
@@ -132,8 +131,11 @@ def normalize_elements(elements: list[dict[str, Any]], origin_lat: float,
 
 
 def fetch_overpass(query: str, session: requests.Session | None = None) -> dict[str, Any]:
+    """Получает данные, не принимая пустой ответ регионального зеркала за отсутствие POI."""
     client = session or requests.Session()
-    errors = []
+    errors: list[str] = []
+    empty_endpoints: list[str] = []
+    last_empty_payload: dict[str, Any] | None = None
     for endpoint in OVERPASS_ENDPOINTS:
         try:
             response = client.post(endpoint, data={"data": query},
@@ -142,9 +144,22 @@ def fetch_overpass(query: str, session: requests.Session | None = None) -> dict[
             payload = response.json()
             if "elements" not in payload:
                 raise ValueError("Overpass вернул JSON без поля elements")
-            return payload
+            if payload["elements"]:
+                payload["_probe_endpoint"] = endpoint
+                payload["_probe_empty_endpoints"] = empty_endpoints
+                return payload
+            # Некоторые региональные серверы отвечают HTTP 200 + [] на запрос
+            # за пределами своей зоны. Проверяем другие источники, прежде чем
+            # считать пустую выдачу реальным результатом.
+            empty_endpoints.append(endpoint)
+            last_empty_payload = payload
         except (requests.RequestException, ValueError) as exc:
             errors.append(f"{endpoint}: {exc}")
+    if last_empty_payload is not None:
+        last_empty_payload["_probe_endpoint"] = empty_endpoints[-1]
+        last_empty_payload["_probe_empty_endpoints"] = empty_endpoints
+        last_empty_payload["_probe_errors"] = errors
+        return last_empty_payload
     raise RuntimeError("Не удалось получить данные Overpass: " + " | ".join(errors))
 
 
@@ -164,6 +179,14 @@ def run_probe(radius_m: int = 1000, pause_s: float = 1.5) -> dict[str, Any]:
                 "counts": {key: len(value) for key, value in categories.items()},
                 "objects": categories,
                 "osm_base_timestamp": payload.get("osm3s", {}).get("timestamp_osm_base"),
+                "source_endpoint": payload.get("_probe_endpoint"),
+                "empty_response_endpoints": payload.get("_probe_empty_endpoints", []),
+                "endpoint_errors": payload.get("_probe_errors", []),
+                "coverage_warning": (
+                    "Все доступные endpoints вернули пустой результат; это не доказывает "
+                    "отсутствие объектов в реальности или полноту OSM."
+                    if not payload["elements"] else None
+                ),
                 "query_element_count": len(payload["elements"]),
             })
             if index < len(SAMPLE_POINTS) - 1:

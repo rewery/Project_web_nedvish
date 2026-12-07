@@ -88,7 +88,7 @@ def _normalize_street(value: Any) -> str:
 
 def _address_match(requested_address: str | None, requested_city: str | None,
                    structured: dict[str, Any]) -> dict[str, Any]:
-    requested_house = _house_number(requested_address)
+    requested_house = _requested_house_number(requested_address)
     returned_house = _house_number(structured.get("house_number"))
     requested_street = _requested_street(requested_address or "")
     returned_street_value = next((structured.get(key) for key in _STREET_KEYS if structured.get(key)), None)

@@ -19,9 +19,12 @@ from typing import Any
 
 import requests
 
+# Публичные глобальные инстансы; основной FOSSGIS оставлен последним
+# из-за периодических 5xx/таймаутов на GitHub-hosted runners.
 OVERPASS_ENDPOINTS = (
+    "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+    "https://overpass.private.coffee/api/interpreter",
     "https://overpass-api.de/api/interpreter",
-    "https://overpass.kumi.systems/api/interpreter",
 )
 USER_AGENT = "ProjectWebNedvish-GeoProbe/0.1 (MVP research; see repository)"
 

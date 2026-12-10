@@ -441,7 +441,7 @@ def add_apartment():
             school_minutes=data.get("school_minutes"),
             center_km=data.get("center_km"),
             metro_minutes=data.get("metro_minutes"),
-            source="manual",
+            source=metadata.pop("source", "manual"),
             **metadata
         )
 
@@ -504,7 +504,7 @@ def update_apartment(apartment_id):
         }
         metadata_fields = {
             "address", "district", "building_type", "year_built",
-            "description", "photos", "listing_url", "source_id",
+            "description", "photos", "listing_url", "source_id", "source",
             "latitude", "longitude", "listing_status"
         }
 

@@ -25,6 +25,16 @@ app = Flask(
 init_database(app)
 
 
+@app.after_request
+def prevent_stale_market_statistics(response):
+    # The analytics page and market index must always be fetched fresh.
+    if request.path in ("/", "/api/market-stats"):
+        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+        response.headers["Pragma"] = "no-cache"
+        response.headers["Expires"] = "0"
+    return response
+
+
 @app.route('/api/database/check')
 def database_check():
     from sqlalchemy import text

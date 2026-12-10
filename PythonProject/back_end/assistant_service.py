@@ -8,6 +8,7 @@ import re
 from sqlalchemy.exc import SQLAlchemyError
 
 from apartment_model import Apartment
+from property_scoring import estimate_market_price
 
 
 NUMBER_WORDS = {
@@ -142,7 +143,7 @@ def parse_message(message):
                         filters.pop("min_price", None)
 
     # Area: upper/lower bounds, ranges, or an approximate target.
-    area_unit = r"(?:м(?:\s*(?:²|2|кв\.?\s*м))?(?![а-яa-z])|квадрат\w*|кв\.?\s*м)"
+    area_unit = r"(?:м\s*(?:²|2)|кв\.?\s*м|квадрат\w*)"
     range_match = re.search(
         r"(?:площад\w*\s*)?(\d+(?:[.,]\d+)?)\s*(?:-|до|—)\s*(\d+(?:[.,]\d+)?)\s*" + area_unit,
         text,
@@ -471,8 +472,106 @@ def _describe_filters(filters):
     return parts
 
 
+def detect_intent(message):
+    """Identify a small set of explicit conversational intents before parsing search filters."""
+    text = str(message or "").lower().replace("ё", "е").strip()
+    if re.search(r"(?:переоцен|завышенн\w* цен|дорог\w* относительно рынка|выше рынка)", text):
+        return "market_overpriced"
+    if re.search(r"(?:недооцен|заниженн\w* цен|дешевле рынка|ниже рынка)", text):
+        return "market_underpriced"
+    if re.search(r"^(?:сброс|очистить|начать заново|новый поиск)$", text):
+        return "reset"
+    return "apartment_search"
+
+
+def _market_question_result(intent):
+    """Compare catalogue listings only where at least three same-district peers exist."""
+    rows = [item.to_dict() for item in Apartment.query.filter(
+        Apartment.listing_status == "active"
+    ).all()]
+    analyzed = []
+    insufficient = 0
+    for row in rows:
+        analysis = estimate_market_price(row, rows)
+        row["market_analysis"] = analysis
+        if analysis.get("status") != "estimated":
+            insufficient += 1
+            continue
+        deviation = analysis.get("deviation_percent")
+        if intent == "market_overpriced" and deviation > 0:
+            analyzed.append(row)
+        elif intent == "market_underpriced" and deviation < 0:
+            analyzed.append(row)
+    analyzed.sort(
+        key=lambda item: abs(item["market_analysis"]["deviation_percent"]),
+        reverse=True,
+    )
+    label = "с завышенной ценой" if intent == "market_overpriced" else "с ценой ниже оценки"
+    if analyzed:
+        reply = (
+            f"В каталоге FAIR нашёл {len(analyzed)} квартир {label}. "
+            "Оценка рассчитана по медианной цене за м² минимум трёх похожих квартир "
+            "в том же районе. Это предварительный сигнал, а не подтверждение рыночной стоимости."
+        )
+    else:
+        reply = (
+            "Пока не могу достоверно назвать такие квартиры. Для оценки нужны минимум "
+            "три сопоставимых объявления в том же районе для каждой квартиры. "
+            "Сейчас в каталоге недостаточно подходящих аналогов."
+        )
+    if any(item.get("source") == "demo" for item in rows):
+        reply += " Важно: часть каталога является демонстрационными данными, поэтому это не обзор всех актуальных объявлений рынка."
+    return {
+        "intent": intent,
+        "reply": reply,
+        "filters": {},
+        "listings": analyzed[:10],
+        "understood": ["анализ цены относительно аналогов"],
+        "data_limitations": [
+            "Сравнение выполняется только по каталогу FAIR; свежесть и полнота объявлений не гарантируются."
+        ],
+    }
+
+
 def process_message(message, previous_filters=None):
-    """Merge a new turn into the user's search and return matching listings."""
+    """Route market questions separately; merge only messages that actually describe a search."""
+    intent = detect_intent(message)
+    if intent in ("market_overpriced", "market_underpriced"):
+        return _market_question_result(intent)
+    if intent == "reset":
+        return {
+            "intent": "reset",
+            "reply": "Поиск очищен. Расскажи, какую квартиру будем искать.",
+            "filters": {},
+            "listings": [],
+            "understood": [],
+            "data_limitations": [],
+        }
+
+    incoming = parse_message(message)
+    recognized_search = bool(incoming)
+    if not recognized_search:
+        current = _describe_filters(previous_filters or {})
+        if current:
+            return {
+                "intent": "clarification",
+                "reply": "Не совсем понял новый запрос. Сейчас в поиске учтено: "
+                + ", ".join(current)
+                + ". Уточни, хочешь изменить параметры поиска или задать отдельный вопрос о рынке.",
+                "filters": previous_filters or {},
+                "listings": [],
+                "understood": current,
+                "data_limitations": [],
+            }
+        return {
+            "intent": "clarification",
+            "reply": "Пока не понял, что именно нужно сделать. Могу подобрать квартиры по параметрам или проверить цену объявления относительно похожих вариантов в каталоге. Что интересует?",
+            "filters": {},
+            "listings": [],
+            "understood": [],
+            "data_limitations": [],
+        }
+
     filters = dict(previous_filters or {})
     incoming = parse_message(message)
     previous_soft = dict(filters.get("soft_preferences") or {})

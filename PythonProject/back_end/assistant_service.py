@@ -3,7 +3,11 @@
 This is a deterministic parser, not an LLM. It extracts explicit constraints,
 keeps conversational filters between turns and never invents missing listing data.
 """
+import json
+import os
 import re
+import urllib.error
+import urllib.request
 
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -42,6 +46,159 @@ def _first_number(pattern, text):
     match = re.search(pattern, text)
     return _number(match.group(1)) if match else None
 
+
+
+_ALLOWED_FILTERS = {
+    "rooms", "min_price", "max_price", "min_area", "max_area", "target_area",
+    "area_tolerance", "floor", "min_floor", "max_floor", "total_floors",
+    "exclude_first_floor", "exclude_last_floor", "city",
+}
+_ALLOWED_SOFT_FILTERS = {
+    "rooms", "floor", "min_floor", "max_floor", "total_floors",
+    "exclude_first_floor", "exclude_last_floor", "target_area", "min_area",
+    "max_price", "city_center", "school_nearby", "kindergarten_nearby",
+}
+
+
+def _llm_enabled():
+    return bool(os.getenv("FAIR_LLM_API_KEY") and os.getenv("FAIR_LLM_MODEL"))
+
+
+def _validate_llm_interpretation(payload):
+    """Whitelist and type-check model output before it can affect database queries."""
+    if not isinstance(payload, dict):
+        return None
+    intent = payload.get("intent", "search")
+    allowed_intents = {"search", "market_overpriced", "market_underpriced", "question", "reset", "clarification"}
+    if intent not in allowed_intents:
+        intent = "clarification"
+    raw_filters = payload.get("filters", {})
+    if not isinstance(raw_filters, dict):
+        raw_filters = {}
+    filters = {}
+    numeric_limits = {
+        "rooms": (0, 5), "min_price": (100_000, 500_000_000),
+        "max_price": (100_000, 500_000_000), "min_area": (10, 500),
+        "max_area": (10, 500), "target_area": (10, 500),
+        "area_tolerance": (1, 50), "floor": (1, 100),
+        "min_floor": (1, 100), "max_floor": (1, 100),
+        "total_floors": (1, 100),
+    }
+    for key, value in raw_filters.items():
+        if key not in _ALLOWED_FILTERS:
+            continue
+        if key in ("exclude_first_floor", "exclude_last_floor"):
+            if isinstance(value, bool):
+                filters[key] = value
+        elif key == "city":
+            if isinstance(value, str) and 1 <= len(value.strip()) <= 120:
+                filters[key] = value.strip()
+        elif key in numeric_limits:
+            try:
+                number = float(value)
+            except (TypeError, ValueError):
+                continue
+            low, high = numeric_limits[key]
+            if low <= number <= high:
+                filters[key] = int(number) if key in ("rooms", "floor", "min_floor", "max_floor", "total_floors") else number
+    raw_soft = payload.get("soft_preferences", {})
+    if isinstance(raw_soft, dict):
+        soft = {}
+        for key, value in raw_soft.items():
+            if key not in _ALLOWED_SOFT_FILTERS:
+                continue
+            if key in ("city_center", "school_nearby", "kindergarten_nearby", "exclude_first_floor", "exclude_last_floor"):
+                if isinstance(value, bool):
+                    soft[key] = value
+            elif key in numeric_limits:
+                try:
+                    number = float(value)
+                except (TypeError, ValueError):
+                    continue
+                low, high = numeric_limits[key]
+                if low <= number <= high:
+                    soft[key] = int(number) if key in ("rooms", "floor", "min_floor", "max_floor", "total_floors") else number
+        if soft:
+            filters["soft_preferences"] = soft
+    remove = payload.get("remove_filters", [])
+    if not isinstance(remove, list):
+        remove = []
+    remove = [key for key in remove if key in _ALLOWED_FILTERS or key == "soft_preferences"]
+    reply = payload.get("reply", "")
+    if not isinstance(reply, str):
+        reply = ""
+    return {
+        "intent": intent,
+        "filters": filters,
+        "remove_filters": remove,
+        "reply": reply[:1200],
+    }
+
+
+def _interpret_with_llm(message, previous_filters=None, history=None):
+    """Use any OpenAI-compatible chat-completions endpoint when configured; fail closed to rules."""
+    if not _llm_enabled():
+        return None
+    base_url = os.getenv("FAIR_LLM_BASE_URL", "https://api.openai.com/v1").rstrip("/")
+    model = os.getenv("FAIR_LLM_MODEL", "")
+    api_key = os.getenv("FAIR_LLM_API_KEY", "")
+    system_prompt = (
+        "Ты — русскоязычный интеллектуальный помощник сервиса FAIR по подбору квартир. "
+        "Понимай свободную разговорную речь, опечатки, сокращения, разговорные названия "
+        "комнат, косвенные формулировки и уточнения к прошлым сообщениям. "
+        "Отличай цену в рублях/миллионах от площади в м². Не выдумывай характеристики. "
+        "Определи intent: search, market_overpriced, market_underpriced, question, reset или clarification. "
+        "Возвращай только JSON с ключами intent, filters, soft_preferences, remove_filters, reply. "
+        "filters содержит только явно заданные жёсткие параметры: rooms (0=студия), min_price, "
+        "max_price, min_area, max_area, target_area, area_tolerance, floor, min_floor, max_floor, "
+        "total_floors, exclude_first_floor, exclude_last_floor, city. "
+        "soft_preferences содержит желательные критерии: rooms, floor, min_floor, max_floor, "
+        "total_floors, exclude_first_floor, exclude_last_floor, target_area, min_area, max_price, "
+        "city_center, school_nearby, kindergarten_nearby. "
+        "remove_filters — список параметров, которые пользователь просит убрать/сбросить. "
+        "Если вопрос самостоятельный (например, про переоценённые квартиры), не превращай его "
+        "в фильтры поиска. Если не хватает важной информации, intent=clarification и задай "
+        "один короткий уточняющий вопрос в reply. Не придумывай ответ на вопрос о данных каталога."
+    )
+    messages = [{"role": "system", "content": system_prompt}]
+    safe_history = history if isinstance(history, list) else []
+    for item in safe_history[-8:]:
+        if not isinstance(item, dict) or item.get("role") not in ("user", "assistant"):
+            continue
+        content = item.get("content")
+        if isinstance(content, str) and content.strip():
+            messages.append({"role": item["role"], "content": content[:1200]})
+    context = {
+        "current_filters": previous_filters or {},
+        "new_message": message,
+        "required_output": {
+            "intent": "search|market_overpriced|market_underpriced|question|reset|clarification",
+            "filters": {},
+            "soft_preferences": {},
+            "remove_filters": [],
+            "reply": "optional short clarification or empty string",
+        },
+    }
+    messages.append({"role": "user", "content": json.dumps(context, ensure_ascii=False)})
+    body = json.dumps({
+        "model": model,
+        "messages": messages,
+        "temperature": 0.1,
+        "response_format": {"type": "json_object"},
+    }).encode("utf-8")
+    request = urllib.request.Request(
+        base_url + "/chat/completions",
+        data=body,
+        headers={"Authorization": "Bearer " + api_key, "Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=12) as response:
+            result = json.loads(response.read().decode("utf-8"))
+        content = result["choices"][0]["message"]["content"]
+        return _validate_llm_interpretation(json.loads(content))
+    except (urllib.error.URLError, TimeoutError, KeyError, IndexError, TypeError, ValueError, json.JSONDecodeError):
+        return None
 
 def parse_message(message):
     """Extract hard constraints and soft preferences from conversational Russian."""

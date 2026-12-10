@@ -706,13 +706,19 @@ def initialize_database():
             # explicitly synthetic floors so floor filters can be demonstrated safely.
             connection.execute(text("""
                 UPDATE apartments
-                SET total_floors = (ARRAY[5, 9, 10, 12, 16])[((substring(id from 6)::integer - 1) % 5) + 1],
+                SET total_floors = CASE ((substring(id from 6)::integer - 1) % 5)
+                        WHEN 0 THEN 5 WHEN 1 THEN 9 WHEN 2 THEN 10
+                        WHEN 3 THEN 12 ELSE 16 END,
                     floor = 1 + (
                         (substring(id from 6)::integer * 7) %
-                        (ARRAY[5, 9, 10, 12, 16])[((substring(id from 6)::integer - 1) % 5) + 1]
+                        CASE ((substring(id from 6)::integer - 1) % 5)
+                            WHEN 0 THEN 5 WHEN 1 THEN 9 WHEN 2 THEN 10
+                            WHEN 3 THEN 12 ELSE 16 END
                     )
                 WHERE source = 'demo'
-                  AND id ~ '^yola-[0-9]{2}
+                  AND id ~ '^yola-[0-9]{2}$'
+                  AND (floor IS NULL OR total_floors IS NULL)
+            """))
             connection.execute(text("ALTER TABLE apartments ADD COLUMN IF NOT EXISTS district VARCHAR(160)"))
             connection.execute(text("ALTER TABLE apartments ADD COLUMN IF NOT EXISTS building_type VARCHAR(120)"))
             connection.execute(text("ALTER TABLE apartments ADD COLUMN IF NOT EXISTS year_built INTEGER"))

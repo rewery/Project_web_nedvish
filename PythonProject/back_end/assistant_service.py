@@ -117,7 +117,7 @@ def parse_message(message):
                 filters["min_area"] = value
 
     # Floor of the apartment vs total storeys of the building are separate.
-    floor_num = r"(\d+|первом|первый|втором|второй|третьем|третий|четвертом|пятый|пятом)"
+    floor_num = r"(\d+|первом|первый|первого|втором|второй|второго|третьем|третий|третьего|четвертом|четвертый|четвертого|пятый|пятом|пятого)"
     if re.search(r"не\s+(?:на\s+)?перв\w*\s+этаж", text):
         filters["exclude_first_floor"] = True
     if re.search(r"не\s+(?:на\s+)?последн\w*\s+этаж", text):

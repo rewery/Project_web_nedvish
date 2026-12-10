@@ -1170,6 +1170,8 @@ async function runNeighborhoodAnalysis(event){
  finally{button.disabled=false}
 }
 $('#neighborhoodForm')?.addEventListener('submit',runNeighborhoodAnalysis);
+// Load market analytics independently: catalogue/database failure must not hide it.
+renderAnalytics();
 loadLiveData();
 })();
 </script>

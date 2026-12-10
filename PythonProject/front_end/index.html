@@ -909,7 +909,7 @@ function miniCards(list){
   var details=[esc(p.city||''),apiMillion(p.priceRub),p.area==null?'':apiNumber(p.area,1)+' м²',
    p.floor==null?'':('этаж '+p.floor+(p.totalFloors?' из '+p.totalFloors:''))].filter(Boolean).join(' · ');
   var reasons=(p.preferenceReasons||[]).map(esc).join(' · ');
-  return '<div class="mini"><div class="m-art">'+art(p)+'</div><div><b>'+esc(title(p))+'</b><small>'+details+'</small>'+(reasons?'<small class="preference-reasons">Подходит: '+reasons+'</small>':'')+'</div></div>';
+  return '<div class="mini"><div class="m-art">'+art(p)+'</div><div><b>'+esc(title(p))+'</b><small>'+details+'</small>'+(p.preferenceScore!=null?'<small>Совпадение с пожеланиями: '+apiNumber(p.preferenceScore,0)+'/100</small>':'')+(reasons?'<small class="preference-reasons">Подходит: '+reasons+'</small>':'')+'</div></div>';
  }).join('');
 }
 async function ask(q){
@@ -918,7 +918,7 @@ async function ask(q){
  try{var data=await apiRequest('/api/assistant/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:q,filters:assistantFilters})});
   assistantFilters=data.filters||{};loading.textContent=data.reply||'Ответ получен.';
   if(Array.isArray(data.listings)&&data.listings.length){var normalized=data.listings.map(normalizeApartment);loading.insertAdjacentHTML('afterend',miniCards(normalized));}
-  if(Array.isArray(data.data_limitations)&&data.data_limitations.length){var note=document.createElement('div');note.className='assistant-note';note.textContent=data.data_limitations.join(' ');loading.insertAdjacentElement('afterend',note);}
+  if(Array.isArray(data.data_limitations)&&data.data_limitations.length){var note=document.createElement('div');note.className='assistant-note';note.textContent=data.data_limitations.join(' ');note.style.cssText='margin:8px 0;padding:10px 12px;border-radius:12px;background:var(--surface-2,rgba(255,255,255,.05));color:var(--muted);font-size:12px;line-height:1.45';loading.insertAdjacentElement('afterend',note);}
  }catch(error){loading.textContent='Не удалось получить ответ: '+error.message}
  finally{window.fairBusy=false;msgs.scrollTop=msgs.scrollHeight}
 }

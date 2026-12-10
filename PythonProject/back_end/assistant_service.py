@@ -969,6 +969,54 @@ def process_message(message, previous_filters=None, history=None):
     return result
 
 
+def _explicit_budget_split(message):
+    """Return preferred and absolute price ceilings explicitly stated in one message."""
+    text = str(message or "").lower().replace("ё", "е")
+    number = r"(\d+(?:[.,]\d+)?)\s*(млн\w*|миллион\w*|тыс\w*|тысяч\w*)"
+    preferred = re.search(r"(?:желательно|предпочтительно|в идеале)\s*(?:в пределах|до)\s*" + number, text)
+    absolute = re.search(
+        r"(?:могу\s+рассмотреть\s+(?:цену\s+)?до|рассмотреть\s+цену\s+до|допустимый\s+максимум\s*[:—-]?\s*|но\s+до)\s*" + number,
+        text,
+    )
+    def amount(match):
+        if not match:
+            return None
+        value = float(match.group(1).replace(",", "."))
+        unit = match.group(2)
+        return int(value * (1_000_000 if unit.startswith(("млн", "миллион")) else 1_000))
+    return amount(preferred), amount(absolute)
+
+
+def _merge_explicit_message_constraints(incoming, message):
+    """Prevent Gemini from weakening explicit constraints; preserve soft preferences."""
+    parsed = parse_message(message)
+    incoming = dict(incoming) if isinstance(incoming, dict) else {}
+    soft = dict(incoming.get("soft_preferences") or {})
+    parsed_soft = parsed.get("soft_preferences") or {}
+    for key in (
+        "rooms", "min_price", "max_price", "min_area", "max_area", "target_area",
+        "area_tolerance", "floor", "min_floor", "max_floor", "total_floors",
+        "exclude_first_floor", "exclude_last_floor", "city",
+    ):
+        if key in parsed and parsed[key] is not None:
+            incoming[key] = parsed[key]
+    soft.update({key: value for key, value in parsed_soft.items() if value is not None})
+    preferred_budget, absolute_budget = _explicit_budget_split(message)
+    if preferred_budget is not None:
+        soft["max_price"] = preferred_budget
+    if absolute_budget is not None:
+        incoming["max_price"] = absolute_budget
+        incoming.pop("flexible_max_price", None)
+    normalized = str(message or "").lower().replace("ё", "е")
+    if re.search(r"последн\w*\s+этаж\w*.{0,30}(?:нежелател\w*|не\s+желател\w*|лучше\s+не)", normalized):
+        soft["exclude_last_floor"] = True
+        if not parsed.get("exclude_last_floor"):
+            incoming.pop("exclude_last_floor", None)
+    if soft:
+        incoming["soft_preferences"] = soft
+    return incoming
+
+
 def _process_interpreted_message(message, previous_filters=None, history=None, interpretation=None):
     """Apply validated Gemini criteria (or fallback parser criteria) to the catalogue."""
     intent = interpretation["intent"] if interpretation else detect_intent(message)
@@ -1004,6 +1052,7 @@ def _process_interpreted_message(message, previous_filters=None, history=None, i
         }
 
     incoming = interpretation["filters"] if interpretation else parse_message(message)
+    incoming = _merge_explicit_message_constraints(incoming, message)
     # Enforce explicit natural-language prohibitions even if the model misclassifies them.
     normalized_for_safety = str(message or "").lower().replace("ё", "е")
     hard_first_floor_negative = re.search(
@@ -1113,9 +1162,11 @@ def _process_interpreted_message(message, previous_filters=None, history=None, i
         if "rooms" in incoming_soft:
             filters.pop("rooms", None)
         if "max_price" in incoming_soft:
-            filters.pop("max_price", None)
-            filters.pop("min_price", None)
-            filters.pop("flexible_max_price", None)
+            # Keep an explicit absolute ceiling; the soft ceiling only affects ordering.
+            if incoming.get("max_price") is None:
+                filters.pop("max_price", None)
+                filters.pop("min_price", None)
+                filters.pop("flexible_max_price", None)
         if "target_area" in incoming_soft or "min_area" in incoming_soft:
             filters.pop("min_area", None)
             filters.pop("max_area", None)
@@ -1138,10 +1189,16 @@ def _process_interpreted_message(message, previous_filters=None, history=None, i
             filters.pop("soft_preferences")
 
     # Keep the preferred ceiling for ranking while allowing a limited hard-search stretch.
-    if flexible_budget_requested and preferred_budget:
+    preferred_budget_value, explicit_absolute_budget = _explicit_budget_split(message)
+    if flexible_budget_requested and preferred_budget and explicit_absolute_budget is None:
         filters["max_price"] = int(preferred_budget)
         filters["flexible_max_price"] = int(preferred_budget * 1.10)
         filters.setdefault("soft_preferences", {})["max_price"] = int(preferred_budget)
+    elif explicit_absolute_budget is not None:
+        filters["max_price"] = explicit_absolute_budget
+        filters.pop("flexible_max_price", None)
+        if preferred_budget_value is not None:
+            filters.setdefault("soft_preferences", {})["max_price"] = preferred_budget_value
 
     if not filters:
         return {

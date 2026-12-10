@@ -8,6 +8,7 @@ from demo_dataset import parse_apartment_text_content
 from pathlib import Path
 from assistant_service import process_message
 from database import db, init_database
+from neighborhood_service import analyze_neighborhood, NeighborhoodServiceError
 
 from apartment_model import Apartment
 from sqlalchemy.exc import SQLAlchemyError
@@ -99,6 +100,23 @@ def market_stats():
         "loaded_into_fair": True
     })
 
+
+
+@app.route('/api/neighborhood/analyze', methods=['POST'])
+def neighborhood_analyze():
+    """Получает районную аналитику через отдельный Geo-сервис."""
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({"error": "Ожидается JSON-объект."}), 400
+    address = payload.get("address")
+    if not isinstance(address, str) or len(address.strip()) < 4:
+        return jsonify({"error": "Введите полный адрес: город, улица и номер дома."}), 400
+    if len(address) > 300:
+        return jsonify({"error": "Адрес слишком длинный."}), 400
+    try:
+        return jsonify(analyze_neighborhood(address.strip()))
+    except NeighborhoodServiceError as exc:
+        return jsonify({"error": str(exc)}), exc.status_code
 
 
 @app.route('/api/assistant/chat', methods=['POST'])

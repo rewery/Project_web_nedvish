@@ -1,164 +1,895 @@
-<!DOCTYPE html>
-<html>
-	<head>
-        <title>Homes</title>
-		<meta charset="utf-8" />
-		<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
-		<link rel="stylesheet" href="assets/css/main.css" />
-        <link rel="stylesheet" href="assets/css/recommendations.css" />
-        <link rel="stylesheet" href="assets/css/apartments.css" />
-		<noscript><link rel="stylesheet" href="assets/css/noscript.css" /></noscript>
-	</head>
-	<body class="is-preload">
-        <div id="wrapper">
-					<header id="header">
-						<div class="logo">
-							<span class="icon fa-gem"></span>
-						</div>
-						<div class="content">
-							<div class="inner">
-								<h1>Homer</h1>
-								<p>Компания, занимающаяся предоставлением услуг подбора недвижимости в любом уголке страны</p>
-							</div>
-						</div>
-						<nav>
-							<ul>
-								<li><a href="#assistant">Ассистент</a></li>
-								<li><a href="#map">Карта</a></li>
-                                <li><a href="#catalog">Каталог</a></li>
-								<li><a href="#list">Рекомендации</a></li>
-								<li><a href="#about">О нас</a></li>
-								<li><a href="#contact">Контакты</a></li>
-							</ul>
-						</nav>
-					</header>
-					<div id="main">
-						<!-- Assistant -->
-							<article id="assistant">
-								<h2 class="major">ИИ-помошник для подбора</h2>
-								<p class="ai-agent"><iframe src="templates/ai_agent_html.html" width="100%" height="500" style="border: none;"></iframe></p>
-							</article>
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Homer — ИИ-аналитика рынка недвижимости</title>
+<meta name="description" content="Макет: ИИ собирает объявления с площадок, оценивает справедливую цену и подбирает квартиры под ваши приоритеты.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<script>document.documentElement.classList.add('js');try{var t=localStorage.getItem('homer-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<style>
+:root{
+  --bg:#07090D; --bg2:#0C1016; --panel:rgba(255,255,255,.045); --panel2:rgba(255,255,255,.08);
+  --line:rgba(255,255,255,.10); --text:#F2F4F8; --muted:#9AA3B5; --faint:#6B7487;
+  --accent:#7C8CFF; --accent-ink:#0A0D2A; --mint:#5BF0C4; --amber:#FFB454; --rose:#FF6B7A;
+  --glow1:rgba(124,140,255,.28); --glow2:rgba(91,240,196,.16);
+  --shadow:0 30px 80px -30px rgba(0,0,0,.7);
+  --r:22px; --font:'Manrope',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif; --mono:'JetBrains Mono',ui-monospace,Menlo,monospace;
+}
+:root[data-theme="light"]{
+  --bg:#F4F5F9; --bg2:#FFFFFF; --panel:rgba(255,255,255,.8); --panel2:rgba(15,20,40,.05);
+  --line:rgba(15,20,40,.10); --text:#0E1320; --muted:#566074; --faint:#7C8599;
+  --accent:#4A59EE; --accent-ink:#fff; --mint:#0C9F77; --amber:#C77A0C; --rose:#D93A4C;
+  --glow1:rgba(74,89,238,.16); --glow2:rgba(12,159,119,.12);
+  --shadow:0 30px 70px -35px rgba(30,40,90,.35);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{font-family:var(--font);background:var(--bg);color:var(--text);line-height:1.55;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;z-index:-2;background:
+  radial-gradient(900px 600px at 82% -8%,var(--glow1),transparent 60%),
+  radial-gradient(800px 560px at -6% 22%,var(--glow2),transparent 60%),var(--bg)}
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.5;
+  background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+  background-size:64px 64px;-webkit-mask-image:radial-gradient(ellipse 70% 55% at 50% 0%,#000,transparent 75%);mask-image:radial-gradient(ellipse 70% 55% at 50% 0%,#000,transparent 75%)}
+a{color:inherit;text-decoration:none}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:10px}
+.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.wrap{max-width:1240px;margin:0 auto;padding:0 24px}
+.mono{font-family:var(--mono);font-feature-settings:"tnum"}
+.glass{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--mint)}
+.eyebrow::before{content:"";width:18px;height:2px;border-radius:2px;background:currentColor}
+h1,h2,h3{letter-spacing:-.03em;line-height:1.06}
+h2{font-size:clamp(30px,4.4vw,50px);font-weight:800}
+.lead{color:var(--muted);font-size:clamp(16px,1.6vw,19px);max-width:56ch}
+section{padding:96px 0;position:relative}
+.sec-head{display:flex;flex-direction:column;gap:14px;margin-bottom:44px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:46px;padding:0 22px;border-radius:14px;font-weight:700;font-size:15px;transition:transform .2s,box-shadow .2s,background .2s}
+.btn-primary{background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 60%,var(--mint)));color:var(--accent-ink);box-shadow:0 12px 30px -12px var(--accent)}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 18px 36px -12px var(--accent)}
+.btn-ghost{background:var(--panel2);border:1px solid var(--line)}
+.btn-ghost:hover{background:var(--panel);transform:translateY(-2px)}
+.reveal{opacity:1}
+.js .reveal{opacity:0;transform:translateY(22px);transition:opacity .8s cubic-bezier(.2,.7,.2,1),transform .8s cubic-bezier(.2,.7,.2,1)}
+.js .reveal.in{opacity:1;transform:none}
 
-						<!-- Map -->
-							<article id="map">
-								<h2 class="major">Карта Города</h2>
-								<iframe src="templates/map.html" width="100%" height="500" style="border: none;"></iframe>
-							</article>
+/* NAV */
+.nav{position:sticky;top:12px;z-index:50;margin:12px auto 0;max-width:1240px;padding:0 24px}
+.nav-in{display:flex;align-items:center;gap:18px;padding:10px 12px 10px 18px;border-radius:18px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;letter-spacing:-.02em}
+.logo-mark{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent),var(--mint));color:var(--accent-ink)}
+.nav-links{display:flex;gap:4px;margin-left:auto}
+.nav-links a{padding:9px 14px;border-radius:11px;font-size:14px;font-weight:600;color:var(--muted);transition:.2s}
+.nav-links a:hover{color:var(--text);background:var(--panel2)}
+.icon-btn{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:var(--panel2);border:1px solid var(--line)}
+.icon-btn .moon{display:none}
+:root[data-theme="light"] .icon-btn .moon{display:block}
+:root[data-theme="light"] .icon-btn .sun{display:none}
 
-						<!-- List -->
+/* HERO */
+.hero{padding:70px 0 40px}
+.hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:56px;align-items:center}
+.badge{display:inline-flex;align-items:center;gap:10px;padding:7px 14px 7px 8px;border-radius:999px;font-size:13px;font-weight:600;color:var(--muted)}
+.badge b{background:var(--mint);color:#04261C;padding:3px 10px;border-radius:999px;font-size:11px;letter-spacing:.06em}
+.hero h1{font-size:clamp(40px,6.4vw,80px);font-weight:800;margin:22px 0 22px}
+.grad{background:linear-gradient(100deg,var(--accent),var(--mint) 70%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ask{margin-top:34px;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 20px;border-radius:20px;box-shadow:var(--shadow)}
+.ask input{flex:1;min-width:0;background:none;border:0;outline:0;font-size:16px;padding:12px 0}
+.ask input::placeholder{color:var(--faint)}
+.ask:focus-within{border-color:var(--accent)}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.chip{padding:9px 15px;border-radius:999px;font-size:13.5px;font-weight:600;color:var(--muted);background:var(--panel2);border:1px solid var(--line);transition:.2s}
+.chip:hover,.chip[aria-pressed="true"]{color:var(--text);border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.trust{display:flex;gap:30px;margin-top:38px;flex-wrap:wrap}
+.trust div{display:flex;flex-direction:column}
+.trust b{font-size:26px;letter-spacing:-.03em}
+.trust span{font-size:13px;color:var(--muted)}
+.hv{position:relative;min-height:520px}
+.hv-main{position:absolute;inset:20px 0 40px 36px;padding:26px;display:flex;flex-direction:column;gap:18px;box-shadow:var(--shadow)}
+.hv-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.hv-top small{color:var(--muted);font-size:13px}
+.hv-price{font-size:clamp(34px,4.4vw,50px);font-weight:800;letter-spacing:-.04em;line-height:1}
+.tag{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;font-size:12px;font-weight:700}
+.tag.good{background:color-mix(in srgb,var(--mint) 16%,transparent);color:var(--mint)}
+.tag.warn{background:color-mix(in srgb,var(--amber) 18%,transparent);color:var(--amber)}
+.tag.bad{background:color-mix(in srgb,var(--rose) 18%,transparent);color:var(--rose)}
+.tag.neutral{background:var(--panel2);color:var(--muted)}
+.gauge{position:relative;margin-top:auto}
+.gauge svg{width:100%;height:auto;display:block}
+.gauge-val{position:absolute;left:0;right:0;bottom:6px;text-align:center}
+.gauge-val b{font-size:34px;letter-spacing:-.03em}
+.gauge-val span{display:block;font-size:13px;color:var(--muted)}
+.float{position:absolute;padding:14px 16px;border-radius:18px;box-shadow:var(--shadow);animation:bob 7s ease-in-out infinite}
+.float.f1{top:0;right:-4px;animation-delay:-2s}
+.float.f2{bottom:0;left:0;animation-delay:-4s;display:flex;gap:12px;align-items:center}
+.float .dot{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent)}
+.float b{display:block;font-size:15px}
+.float span{font-size:12.5px;color:var(--muted)}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+.note{margin-top:22px;font-size:12.5px;color:var(--faint)}
 
-                            <article id="list">
-                                <div id="recommendations-content">
-                                    <p>Загружаем настройки рекомендаций...</p>
-                                </div>
-                            </article>
+/* HOW */
+.how{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.step{padding:28px;position:relative;overflow:hidden;transition:transform .3s,border-color .3s}
+.step:hover{transform:translateY(-6px);border-color:var(--accent)}
+.step .n{font-family:var(--mono);font-size:13px;color:var(--mint);font-weight:600}
+.step .ic{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;margin:18px 0 20px;background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent)}
+.step h3{font-size:22px;margin-bottom:10px}
+.step p{color:var(--muted);font-size:15px}
+.step::after{content:"";position:absolute;right:-40px;bottom:-40px;width:140px;height:140px;border-radius:50%;background:radial-gradient(circle,var(--glow1),transparent 70%)}
 
-                        <!-- Catalog -->
-                        <article id="catalog">
-                            <div id="catalog-content">
-                                <p>Загружаем каталог квартир...</p>
-                            </div>
-                        </article>
+/* ASSISTANT */
+.split{display:grid;grid-template-columns:.9fr 1.1fr;gap:56px;align-items:center}
+.feat{display:flex;flex-direction:column;gap:18px;margin-top:30px}
+.feat li{list-style:none;display:flex;gap:14px;align-items:flex-start}
+.feat .ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--panel2);border:1px solid var(--line);color:var(--mint);flex:none}
+.feat b{display:block;font-size:16px}
+.feat span{color:var(--muted);font-size:14.5px}
+.chat{display:flex;flex-direction:column;height:580px;box-shadow:var(--shadow);overflow:hidden}
+.chat-head{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line)}
+.avatar{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent),var(--mint));color:var(--accent-ink)}
+.chat-head b{display:block;font-size:15px}
+.chat-head span{font-size:12.5px;color:var(--mint)}
+.msgs{flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:14px;scroll-behavior:smooth}
+.msg{max-width:88%;padding:12px 16px;border-radius:18px;font-size:14.5px;animation:pop .35s ease both}
+.msg.u{align-self:flex-end;background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 65%,var(--mint)));color:var(--accent-ink);border-bottom-right-radius:6px;font-weight:600}
+.msg.a{align-self:flex-start;background:var(--panel2);border:1px solid var(--line);border-bottom-left-radius:6px}
+@keyframes pop{from{opacity:0;transform:translateY(8px) scale(.98)}}
+.mini{display:flex;align-items:center;gap:12px;margin-top:10px;padding:10px 12px;border-radius:14px;background:var(--bg2);border:1px solid var(--line)}
+.mini .m-art{width:46px;height:46px;border-radius:12px;overflow:hidden;flex:none}
+.mini .m-art svg{width:100%;height:100%;display:block}
+.mini b{font-size:14px;display:block}
+.mini small{color:var(--muted);font-size:12.5px}
+.mini .pc{margin-left:auto;font-weight:800;color:var(--mint);font-family:var(--mono)}
+.typing{display:inline-flex;gap:5px;padding:4px 0}
+.typing i{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:blink 1.2s infinite}
+.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,60%,100%{opacity:.25;transform:none}30%{opacity:1;transform:translateY(-4px)}}
+.chat-in{padding:14px;border-top:1px solid var(--line)}
+.chat-in .chips{margin:0 0 12px}
+.chat-in form{display:flex;gap:10px;align-items:center;padding:6px 6px 6px 16px;border-radius:16px;background:var(--panel2);border:1px solid var(--line)}
+.chat-in input{flex:1;min-width:0;background:none;border:0;outline:0;padding:10px 0;font-size:15px}
 
-						<!-- About -->
-							<article id="about">
-								<h2 class="major">О нас</h2>
-								<span class="image main"><img src="images/pic03.jpg" alt="" /></span>
-								<p>Мы верим, что недвижимость — это не просто квадратные метры, а пространство для жизни, работы и планов на будущее. Поэтому подходим к подбору индивидуально: сначала разбираемся в ваших приоритетах — будь то тишина спального района, близость к метро, вид из окна или доходность объекта как инвестиции.</p>
-								<p>
-									Наш подход строится на трёх принципах:<br>
-								<ul>
-									<li>Экспертность. Анализируем рынок и локальные тренды, чтобы предлагать актуальные варианты.</li>
-									<li>Безопасность. Юридическая проверка — обязательный этап: проверяем собственников, обременения, перепланировки и историю объекта.</li>
-									<li>Прозрачность. Никаких скрытых комиссий: условия и стоимость услуг фиксируем в договоре, а ход работы регулярно обсуждаем с клиентом.</li>
-								</ul>
-								</p>
-								<p>С нами вы получаете не просто список адресов, а продуманную стратегию поиска и готовое решение под вашу задачу».</p>
-							</article>
+/* ANALYTICS */
+.dash{display:grid;grid-template-columns:repeat(12,1fr);gap:18px}
+.card{padding:26px}
+.card h3{font-size:19px;letter-spacing:-.02em}
+.card .sub{color:var(--muted);font-size:13.5px;margin-top:4px}
+.c-chart{grid-column:span 8}
+.c-kpi{grid-column:span 4;display:grid;gap:18px}
+.c-bars{grid-column:span 5}
+.c-fair{grid-column:span 7}
+.kpi{padding:22px 24px}
+.kpi small{color:var(--muted);font-size:13px}
+.kpi b{display:block;font-size:34px;letter-spacing:-.04em;margin:4px 0}
+.kpi .tag{font-size:12px}
+.chart-head{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:flex-start;margin-bottom:12px}
+.seg{display:inline-flex;padding:4px;border-radius:13px;background:var(--panel2);border:1px solid var(--line)}
+.seg button{padding:7px 14px;border-radius:10px;font-size:13px;font-weight:700;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--bg2);color:var(--text);box-shadow:0 2px 10px rgba(0,0,0,.25)}
+.chart{position:relative}
+.chart svg{width:100%;height:auto;display:block;overflow:visible}
+.tip{position:absolute;pointer-events:none;padding:8px 12px;border-radius:12px;background:var(--bg2);border:1px solid var(--line);font-size:12.5px;box-shadow:var(--shadow);transform:translate(-50%,-120%);opacity:0;transition:opacity .15s;white-space:nowrap}
+.tip b{display:block;font-family:var(--mono);font-size:14px}
+.bar-row{display:grid;grid-template-columns:78px 1fr auto;gap:12px;align-items:center;margin-top:16px;font-size:14px}
+.bar-row .track{height:12px;border-radius:99px;background:var(--panel2);overflow:hidden}
+.bar-row .fill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--mint));width:0;transition:width 1.1s cubic-bezier(.2,.7,.2,1)}
+.bar-row .mono{color:var(--muted);font-size:13px}
+.fair-top{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:flex-end;margin:18px 0 8px}
+.fair-top .mono{font-size:30px;font-weight:600;letter-spacing:-.03em}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:99px;background:var(--panel2);outline:0;margin:12px 0}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:var(--text);border:5px solid var(--accent);cursor:grab;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--text);border:5px solid var(--accent);cursor:grab}
+.scale{position:relative;height:14px;border-radius:99px;margin-top:26px;background:linear-gradient(90deg,var(--amber) 0%,var(--mint) 28%,var(--mint) 55%,var(--amber) 80%,var(--rose) 100%);opacity:.95}
+.scale i{position:absolute;top:-7px;width:4px;height:28px;border-radius:4px;background:var(--text);box-shadow:0 0 0 3px var(--bg2);transition:left .25s}
+.scale-lab{display:flex;justify-content:space-between;font-size:12px;color:var(--faint);margin-top:8px;font-family:var(--mono)}
+.verdict{margin-top:18px;padding:16px 18px;border-radius:16px;background:var(--panel2);border:1px solid var(--line);display:flex;gap:14px;align-items:center}
+.verdict p{font-size:14px;color:var(--muted)}
+.verdict b{display:block;color:var(--text);font-size:16px;margin-bottom:2px}
 
-						<!-- Contact -->
-							<article id="contact">
-								<h2 class="major">Наши контакты</h2>
-								<p>
-									Наш номер телефона  —  (8902)*****88 <br>
-									Наш тг  —  @**** <br>
-									Наша почта  —  homeragent@gmail.com
-								</p>
-								<ul class="icons">
-									<li><a href="#" class="icon brands fa-instagram"><span class="label">Instagram</span></a></li>
-									<li><a href="https://t.me/Cesium_888" class="icon brands fa-telegram"><span class="label">Telegram</span></a></li>
-								</ul>
-							</article>
+/* MATCH */
+.match{display:grid;grid-template-columns:.95fr 1.05fr;gap:22px;align-items:start}
+.panel{padding:28px}
+.field{margin-bottom:22px}
+.field-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:2px}
+.field-top label,.field-top span.l{font-weight:700;font-size:15px}
+.field-top output{font-family:var(--mono);font-weight:600;color:var(--mint)}
+.crit{display:grid;grid-template-columns:1fr auto;gap:10px 14px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}
+.crit .name{display:flex;gap:12px;align-items:center;font-weight:700;font-size:14.5px}
+.crit .name .i{color:var(--accent)}
+.crit .name small{display:block;font-weight:500;color:var(--faint);font-size:12px}
+.crit[data-off="1"]{opacity:.55}
+.lvl{display:inline-flex;padding:3px;border-radius:11px;background:var(--panel2);border:1px solid var(--line)}
+.lvl button{padding:6px 10px;border-radius:8px;font-size:12px;font-weight:700;color:var(--muted);white-space:nowrap}
+.lvl button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.lvl button:disabled{cursor:not-allowed}
+.results{display:flex;flex-direction:column;gap:14px;position:sticky;top:96px}
+.res-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.res{display:grid;grid-template-columns:auto 84px 1fr auto;gap:16px;align-items:center;padding:14px 18px 14px 14px;border-radius:20px;animation:pop .45s ease both;transition:border-color .25s,transform .25s}
+.res:hover{border-color:var(--accent);transform:translateX(4px)}
+.res .rk{font-family:var(--mono);font-size:13px;color:var(--faint);width:18px}
+.art{border-radius:14px;overflow:hidden;aspect-ratio:1;width:100%}
+.art svg{width:100%;height:100%;display:block}
+.res h4{font-size:16px;letter-spacing:-.02em;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.res h4 small{font-family:var(--mono);font-weight:500;color:var(--faint);font-size:11.5px}
+.res .price{font-family:var(--mono);font-weight:600;font-size:15px;margin:3px 0 8px}
+.mbars{display:flex;gap:4px;height:26px;align-items:flex-end}
+.mbars i{flex:1;border-radius:4px 4px 2px 2px;background:linear-gradient(0deg,var(--accent),var(--mint));min-height:3px;opacity:.9}
+.mbars i.na{background:var(--panel2)}
+.ring{--p:80;width:62px;height:62px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--mint) calc(var(--p)*1%),var(--panel2) 0)}
+.ring span{width:48px;height:48px;border-radius:50%;background:var(--bg2);display:grid;place-items:center;font-family:var(--mono);font-weight:600;font-size:14px}
+.rej{font-size:13px;color:var(--faint)}
 
-					</div>
+/* CATALOG */
+.tools{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:26px}
+.sel{padding:10px 14px;border-radius:13px;background:var(--panel2);border:1px solid var(--line);font-size:14px;font-weight:600}
+.sel option{background:var(--bg2);color:var(--text)}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.prop{overflow:hidden;transition:transform .3s,border-color .3s;display:flex;flex-direction:column}
+.prop:hover{transform:translateY(-6px);border-color:var(--accent)}
+.prop .art{aspect-ratio:16/11;border-radius:0}
+.prop .body{padding:16px 18px 18px;display:flex;flex-direction:column;gap:6px}
+.prop .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.prop .p{font-size:20px;font-weight:800;letter-spacing:-.03em}
+.prop .meta{display:flex;gap:14px;color:var(--muted);font-size:13px;margin-top:4px}
+.prop .meta span{display:inline-flex;gap:5px;align-items:center}
+.prop .meta .i{width:15px;height:15px}
+.prop .pm{font-size:12px;color:var(--faint);font-family:var(--mono)}
 
-				<!-- Footer -->
-					<footer id="footer">
-						<p class="copyright">&copy; Inc. Durys</p>
-					</footer>
-			</div>
+/* MAP */
+.mapbox{display:grid;grid-template-columns:1.6fr .9fr;gap:18px}
+.map{position:relative;overflow:hidden;min-height:540px;padding:0}
+.map svg.m{width:100%;height:100%;display:block;position:absolute;inset:0}
+.map-ui{position:absolute;left:16px;top:16px;z-index:3;display:flex;gap:8px;flex-wrap:wrap}
+.map-ui .chip{backdrop-filter:blur(10px);background:var(--panel)}
+.pin{cursor:pointer}
+.pin rect{transition:.2s}
+.pin text{font-family:var(--mono);font-size:12px;font-weight:600;pointer-events:none}
+.pin:hover rect,.pin.on rect{fill:var(--accent)}
+.pin:hover text,.pin.on text{fill:var(--accent-ink)}
+.side{padding:24px;display:flex;flex-direction:column;gap:16px}
+.side .art{aspect-ratio:16/10;border-radius:16px}
+.side h3{font-size:24px}
+.sc{display:grid;gap:11px}
+.sc div{display:grid;grid-template-columns:96px 1fr 34px;gap:10px;align-items:center;font-size:13px;color:var(--muted)}
+.sc .t{height:8px;border-radius:9px;background:var(--panel2);overflow:hidden}
+.sc .t i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--accent),var(--mint));transition:width .6s}
+.sc em{font-style:normal;font-family:var(--mono);font-size:12px;color:var(--text);text-align:right}
 
-		<!-- BG -->
-			<div id="bg"></div>
+/* CTA */
+.cta{padding:70px 40px;text-align:center;position:relative;overflow:hidden;border-radius:32px}
+.cta::before{content:"";position:absolute;inset:-40% -10% auto;height:120%;background:radial-gradient(closest-side,var(--glow1),transparent);z-index:-1}
+.cta h2{max-width:18ch;margin:0 auto 18px}
+.cta .lead{margin:0 auto 30px}
+.cta .row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+footer{padding:50px 0 60px;border-top:1px solid var(--line);margin-top:70px}
+.foot{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;color:var(--muted);font-size:14px}
+.foot a:hover{color:var(--text)}
+.foot nav{display:flex;gap:22px;flex-wrap:wrap}
 
-		<!-- Scripts -->
-			<script src="assets/js/jquery.min.js"></script>
-			<script src="assets/js/browser.min.js"></script>
-			<script src="assets/js/breakpoints.min.js"></script>
-			<script src="assets/js/util.js"></script>
-			<script src="assets/js/main.js"></script>
+@media (max-width:1100px){.grid{grid-template-columns:repeat(2,1fr)}.nav-links a{padding:9px 10px}}
+@media (max-width:960px){
+  .hero-grid,.split,.match,.mapbox{grid-template-columns:1fr}
+  .hv{min-height:480px}.hv-main{left:0}
+  .how{grid-template-columns:1fr}
+  .c-chart,.c-kpi,.c-bars,.c-fair{grid-column:span 12}
+  .c-kpi{grid-template-columns:repeat(3,1fr)}
+  .results{position:static}
+  .nav-links{display:none}.icon-btn:last-child{margin-left:auto}
+  section{padding:72px 0}
+}
+@media (max-width:640px){
+  .wrap,.nav{padding:0 16px}
+  .grid{grid-template-columns:1fr}
+  .c-kpi{grid-template-columns:1fr}
+  .res{grid-template-columns:64px 1fr auto;gap:12px}.res .rk{display:none}
+  .crit{grid-template-columns:1fr}
+  .lvl{width:100%}.lvl button{flex:1;padding:8px 4px}
+  .hero{padding-top:36px}.ask{flex-wrap:wrap;padding:12px}.ask .btn{width:100%}
+  .cta{padding:48px 22px}.chat{height:540px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}.js .reveal{opacity:1;transform:none}}
 
-            <script>
-            document.addEventListener("DOMContentLoaded", async () => {
-                const container = document.getElementById("recommendations-content");
+.status-line{margin:0 0 18px;color:var(--muted);font-size:13px}
+.empty-state{padding:24px;border:1px dashed var(--line);border-radius:16px;color:var(--muted);text-align:center;grid-column:1/-1}
+.map-empty{position:absolute;inset:0;display:grid;place-items:center;padding:32px;text-align:center;background:linear-gradient(135deg,var(--bg2),var(--panel2))}
+.map-empty-inner{max-width:420px}.map-empty .ic{width:58px;height:58px;margin:0 auto 18px;border-radius:18px;display:grid;place-items:center;background:var(--panel2);color:var(--mint)}
+.map-empty h3{font-size:22px;margin-bottom:10px}.map-empty p{color:var(--muted);font-size:14px}
+.data-list{display:grid;gap:12px}.data-list-item{padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
+.data-list-item strong{display:block}.data-list-item span{font-size:13px;color:var(--muted)}
+#recommendationStatus{color:var(--muted);font-size:13px;margin:10px 0}
+#customDataBox{margin-top:24px;padding:22px;border:1px solid var(--line);border-radius:18px;background:var(--panel2)}
+#customDataBox label{display:flex;flex-direction:column;gap:8px;color:var(--muted);font-size:13px}
+#customDataBox input{max-width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg2)}
+#customDataBox .row{display:flex;gap:12px;flex-wrap:wrap;align-items:end}
+#customDataStatus{margin-top:12px;color:var(--muted);font-size:13px}
+@media(max-width:640px){#customDataBox .row{display:grid}.res{grid-template-columns:58px 1fr}.res .ring{grid-column:2}.res .art{width:58px}}
 
-                if (!container) return;
+</style>
+</head>
+<body>
 
-                try {
-                    const response = await fetch("/templates/recommendations.html");
+<!-- ICON SPRITE -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 17v4M17 19h4"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V4M4 20h16M8 16l4-5 3 3 5-7"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-3-7z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><path d="M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z"/></symbol>
+  <symbol id="i-school" viewBox="0 0 24 24"><path d="M3 9l9-5 9 5-9 5zM7 11.5V16c0 1.5 2.2 3 5 3s5-1.5 5-3v-4.5"/></symbol>
+  <symbol id="i-kid" viewBox="0 0 24 24"><path d="M12 3a9 9 0 100 18 9 9 0 000-18zM8.5 14c1 1.5 2 2 3.5 2s2.5-.5 3.5-2M9 10h.01M15 10h.01"/></symbol>
+  <symbol id="i-building" viewBox="0 0 24 24"><path d="M5 21V4h9v17M14 9h5v12M8 8h3M8 12h3M8 16h3M3 21h18"/></symbol>
+  <symbol id="i-metro" viewBox="0 0 24 24"><path d="M5 18L8 7l4 7 4-7 3 11"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5A7 7 0 005 9.5C5 14.8 12 21 12 21zM12 12a2.5 2.5 0 100-5 2.5 2.5 0 000 5z"/></symbol>
+  <symbol id="i-rub" viewBox="0 0 24 24"><path d="M8 20V4h5.5a4 4 0 010 8H8M6 16h8"/></symbol>
+  <symbol id="i-area" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+  <symbol id="i-center" viewBox="0 0 24 24"><path d="M12 3a9 9 0 100 18 9 9 0 000-18zM12 8a4 4 0 100 8 4 4 0 000-8z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5L15.5 10"/></symbol>
+  <symbol id="i-bed" viewBox="0 0 24 24"><path d="M3 18V6M3 14h18v4M21 14v-2a3 3 0 00-3-3h-7v5M7 11h.01"/></symbol>
+</svg>
 
-                    if (!response.ok) {
-                        throw new Error("Не удалось загрузить раздел рекомендаций.");
-                    }
+<!-- NAV -->
+<header class="nav">
+  <div class="nav-in glass">
+    <a class="logo" href="#top" aria-label="Homer — на главную">
+      <span class="logo-mark"><svg class="i"><use href="#i-home"/></svg></span>Homer
+    </a>
+    <nav class="nav-links" aria-label="Основная навигация">
+      <a href="#assistant">ИИ-ассистент</a>
+      <a href="#analytics">Аналитика</a>
+      <a href="#match">Подбор</a>
+      <a href="#catalog">Каталог</a>
+      <a href="#map">Карта</a>
+    </nav>
+    <button class="icon-btn" id="theme" aria-label="Переключить тему"><svg class="i sun"><use href="#i-sun"/></svg><svg class="i moon"><use href="#i-moon"/></svg></button>
+    <a class="btn btn-primary" href="#match" style="min-height:42px">Начать подбор</a>
+  </div>
+</header>
 
-                    container.innerHTML = await response.text();
+<main id="top">
 
-                    const script = document.createElement("script");
-                    script.src = "/assets/js/recommendations.js";
+<!-- HERO -->
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="badge glass"><b>BETA</b>ИИ-аналитика рынка недвижимости</span>
+      <h1>Узнайте, сколько квартира стоит <span class="grad">на самом деле</span></h1>
+      <p class="lead">Homer помогает анализировать объявления из каталога, проверять доступные характеристики и находить квартиры, которые лучше соответствуют вашим приоритетам.</p>
+      <form class="ask glass" id="heroAsk" autocomplete="off">
+        <svg class="i" style="color:var(--mint)"><use href="#i-spark"/></svg>
+        <input id="heroInput" type="text" aria-label="Спросите ИИ-ассистента" placeholder="Например: двушка до 7 млн рядом со школой">
+        <button class="btn btn-primary" type="submit">Спросить ИИ <svg class="i"><use href="#i-arrow"/></svg></button>
+      </form>
+      <div class="chips" aria-label="Примеры запросов">
+        <button class="chip" data-q="Двушка до 7 млн рядом со школой">Двушка до 7 млн</button>
+        <button class="chip" data-q="Какие квартиры сейчас переоценены?">Что переоценено?</button>
+        <button class="chip" data-q="Лучшая квартира для семьи с ребёнком">Для семьи с ребёнком</button>
+      </div>
+      <div class="trust"><div><b class="mono" id="heroListings">—</b><span>квартир в каталоге</span></div><div><b class="mono" id="heroCities">—</b><span>городов в базе</span></div><div><b class="mono">7</b><span>критериев подбора</span></div></div><p class="note" id="heroDataNote">Показатели обновляются по данным каталога.</p>
+    </div>
 
-                    document.body.appendChild(script);
+    <div class="hv" aria-hidden="true">
+      <div class="hv-main glass">
+        <div class="hv-top">
+          <div><small>Медиана цены за м²</small><div class="hv-price mono" id="heroPrice">—</div></div><span class="tag neutral">Данные каталога</span>
+        </div>
+        <div style="color:var(--muted);font-size:14px" id="heroPropertyInfo">Загружаем сведения из каталога…</div>
+        <div class="gauge">
+          <svg viewBox="0 0 300 160">
+            <defs><linearGradient id="gg" x1="0" x2="1"><stop offset="0" stop-color="#FFB454"/><stop offset=".45" stop-color="#5BF0C4"/><stop offset="1" stop-color="#7C8CFF"/></linearGradient></defs>
+            <path d="M30 150a120 120 0 01240 0" fill="none" stroke="var(--panel2)" stroke-width="18" stroke-linecap="round"/>
+            <path id="gArc" d="M30 150a120 120 0 01240 0" fill="none" stroke="url(#gg)" stroke-width="18" stroke-linecap="round" stroke-dasharray="377" stroke-dashoffset="377"/>
+          </svg>
+          <div class="gauge-val"><b class="mono" id="heroGaugeValue">—</b><span>объявлений в каталоге</span></div>
+        </div>
+      </div>
+      <div class="float f1 glass"><b class="mono" style="color:var(--mint)" id="heroMedian">—</b><span>медианная цена за м²</span></div>
+      <div class="float f2 glass"><div class="dot"><svg class="i"><use href="#i-shield"/></svg></div><div><b>Данные из каталога</b><span>без выдуманных объектов</span></div></div>
+    </div>
+  </div>
+</section>
 
-                } catch (error) {
-                    console.error("Ошибка загрузки рекомендаций:", error);
-                    container.textContent = "Не удалось загрузить раздел рекомендаций.";
-                }
-            });
-            </script>
-            <script>
-            document.addEventListener("DOMContentLoaded", async () => {
-                const container = document.getElementById("catalog-content");
+<!-- HOW -->
+<section id="how">
+  <div class="wrap">
+    <div class="sec-head reveal"><span class="eyebrow">Как это работает</span><h2>От десятков объявлений<br>к одному понятному ответу</h2></div>
+    <div class="how">
+      <article class="step glass reveal"><span class="n">01</span><div class="ic"><svg class="i"><use href="#i-layers"/></svg></div><h3>Собираем рынок</h3><p>Объявления загружаются в каталог и приводятся к общей структуре: цена, площадь, комнаты, состояние дома и доступные расстояния.</p></article>
+      <article class="step glass reveal"><span class="n">02</span><div class="ic"><svg class="i"><use href="#i-chart"/></svg></div><h3>Оцениваем честно</h3><p>Система использует только доступные характеристики. Если сопоставимых данных недостаточно, оценка не подменяется вымышленным числом.</p></article>
+      <article class="step glass reveal"><span class="n">03</span><div class="ic"><svg class="i"><use href="#i-spark"/></svg></div><h3>Подбираем под вас</h3><p>Вы задаёте бюджет, площадь и важность критериев. Homer отправляет профиль в существующий модуль ранжирования и показывает объяснение результата.</p></article>
+    </div>
+  </div>
+</section>
 
-                if (!container) return;
+<!-- ASSISTANT -->
+<section id="assistant">
+  <div class="wrap split">
+    <div class="reveal">
+      <span class="eyebrow">ИИ-ассистент</span>
+      <h2 style="margin:16px 0 18px">Просто спросите, как у знакомого риелтора</h2>
+      <p class="lead">Пишите обычным языком. Ассистент уточнит детали, найдёт варианты и объяснит цифры без жаргона.</p>
+      <ul class="feat">
+        <li><span class="ic"><svg class="i"><use href="#i-spark"/></svg></span><div><b>Понимает запросы целиком</b><span>«Двушка до 7 млн, рядом школа, не первый этаж» превращается в фильтры и приоритеты.</span></div></li>
+        <li><span class="ic"><svg class="i"><use href="#i-shield"/></svg></span><div><b>Предупреждает о рисках</b><span>Цена выше рынка более чем на 40% помечается как возможно завышенная.</span></div></li>
+        <li><span class="ic"><svg class="i"><use href="#i-chart"/></svg></span><div><b>Показывает, откуда цифры</b><span>Для каждой оценки видно аналоги и метод расчёта.</span></div></li>
+      </ul>
+    </div>
+    <div class="chat glass reveal" role="region" aria-label="Диалог с ИИ-ассистентом">
+      <div class="chat-head"><div class="avatar"><svg class="i"><use href="#i-spark"/></svg></div><div><b>Homer AI</b><span>● онлайн · отвечает за пару секунд</span></div></div>
+      <div class="msgs" id="msgs" aria-live="polite"></div>
+      <div class="chat-in">
+        <div class="chips" id="chatChips">
+          <button class="chip" data-q="Двушка до 7 млн рядом со школой">Двушка до 7 млн</button>
+          <button class="chip" data-q="Какие квартиры сейчас переоценены?">Что переоценено?</button>
+          <button class="chip" data-q="Лучшая квартира для семьи с ребёнком">Для семьи</button>
+        </div>
+        <form id="chatForm" autocomplete="off">
+          <input id="chatInput" type="text" aria-label="Сообщение" placeholder="Опишите, какую квартиру ищете…">
+          <button class="btn btn-primary" type="submit" aria-label="Отправить" style="min-height:42px;padding:0 16px"><svg class="i"><use href="#i-send"/></svg></button>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
 
-                try {
-                    const response = await fetch("/templates/catalog.html");
+<!-- ANALYTICS -->
+<section id="analytics">
+  <div class="wrap">
+    <div class="sec-head reveal"><span class="eyebrow">Аналитика рынка</span><h2>Рынок в цифрах,<br>а не в ощущениях</h2><p class="lead">Динамика цен, сравнение районов и проверка конкретного объявления на адекватность.</p></div>
+    <div class="dash">
+      <article class="card glass c-chart reveal">
+        <div class="chart-head">
+          <div><h3>Медианная цена за м²</h3><p class="sub">Средняя цена за м² по комнатности · данные каталога</p></div>
+          <span class="tag neutral">Текущий срез</span>
+        </div>
+        <div class="chart" id="lineChart"><div class="tip" id="tip"></div></div>
+      </article>
+      <div class="c-kpi">
+        <div class="kpi glass reveal"><small>Медиана цены за м²</small><b class="mono" id="kpiMedian">—</b><span class="tag neutral">По текущему каталогу</span></div><div class="kpi glass reveal"><small>Объявлений в базе</small><b class="mono" id="kpiCount">—</b><span class="tag neutral">Из PostgreSQL</span></div><div class="kpi glass reveal"><small>Средняя площадь</small><b class="mono" id="kpiArea">—</b><span class="tag neutral">По заполненным данным</span></div>
+      </div>
+      <article class="card glass c-bars reveal">
+        <h3>Цена по числу комнат</h3><p class="sub">Средняя цена за м², тыс. ₽ · каталог</p>
+        <div id="bars"></div>
+      </article>
+      <article class="card glass c-fair reveal">
+        <h3>Проверьте цену объявления</h3><p class="sub">Сравнение с медианой цены за м² по загруженному каталогу. Это ориентир, а не независимая оценка рынка.</p>
+        <div class="fair-top"><span class="mono" id="fairPrice">—</span><span class="tag neutral" id="fairDev">Нет данных</span></div>
+        <input type="range" id="fairRange" min="1" max="15" step="0.1" value="7.2" aria-label="Цена в объявлении, млн рублей">
+        <div class="scale"><i id="scaleMark" style="left:50%"></i></div>
+        <div class="scale-lab"><span>−50%</span><span>−40%</span><span>рынок</span><span>+40%</span><span>+50%</span></div>
+        <div class="verdict"><svg class="i" id="vIcon" style="color:var(--mint);width:26px;height:26px"><use href="#i-check"/></svg><p><b id="vTitle">Рыночная цена</b><span id="vText">Цена укладывается в диапазон аналогов.</span></p></div>
+      </article>
+    </div>
+  </div>
+</section>
 
-                    if (!response.ok) {
-                        throw new Error("Не удалось загрузить каталог квартир.");
-                    }
+<!-- MATCH -->
+<section id="match">
+  <div class="wrap">
+    <div class="sec-head reveal"><span class="eyebrow">Персональный подбор</span><h2>Что для вас важнее всего?</h2><p class="lead">Укажите бюджет и желаемую площадь, выберите важность критериев. Результат рассчитывается серверным модулем Homer.</p></div>
+    <div class="match">
+      <div class="panel glass reveal">
+        <div class="field">
+          <div class="field-top"><label for="budget">Максимальный бюджет</label><output id="budgetO">8,0 млн ₽</output></div>
+          <input type="range" id="budget" min="3" max="11" step="0.5" value="8">
+        </div>
+        <div class="field">
+          <div class="field-top"><label for="area">Желаемая площадь</label><output id="areaO">50 м²</output></div>
+          <input type="range" id="area" min="25" max="105" step="1" value="50">
+          <p style="font-size:12.5px;color:var(--faint)">В пределах ±5 м² оценка максимальная, дальше минус 5 баллов за каждый м².</p>
+        </div>
+        <div id="crits"></div>
+      </div>
+      <div class="results reveal">
+        <div class="res-head"><h3 style="font-size:22px">Лучшие совпадения</h3><span class="rej" id="rej">Настройте параметры и запустите подбор</span></div><p id="recommendationStatus" aria-live="polite"></p><button class="btn btn-primary" id="runRecommendations" type="button">Рассчитать подбор</button>
+        <div id="resList" style="display:flex;flex-direction:column;gap:14px"></div>
+      </div>
+    </div>
+  </div>
+</section>
 
-                    container.innerHTML = await response.text();
+<!-- CATALOG -->
+<section id="catalog">
+  <div class="wrap">
+    <div class="sec-head reveal"><span class="eyebrow">Каталог</span><h2>Все квартиры<br>с оценкой справедливой цены</h2></div>
+    <div class="tools reveal">
+      <div class="chips" id="roomChips" role="group" aria-label="Количество комнат" style="margin:0">
+        <button class="chip" data-r="0" aria-pressed="true">Все</button>
+        <button class="chip" data-r="1" aria-pressed="false">1 комн.</button>
+        <button class="chip" data-r="2" aria-pressed="false">2 комн.</button>
+        <button class="chip" data-r="3" aria-pressed="false">3+ комн.</button>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center"><span class="tag neutral">Демо-данные</span>
+        <select class="sel" id="sort" aria-label="Сортировка"><option value="dev">Сначала выгодные</option><option value="price">Сначала дешёвые</option><option value="area">Сначала большие</option></select>
+      </div>
+    </div>
+    <p class="status-line" id="catalogStatus" aria-live="polite">Загружаем каталог…</p><div class="grid" id="grid"></div>
+  </div>
+</section>
 
-                    const script = document.createElement("script");
-                    script.src = "/assets/js/apartments.js";
-                    document.body.appendChild(script);
+<!-- MAP -->
+<section id="map">
+  <div class="wrap">
+    <div class="sec-head reveal"><span class="eyebrow">Карта города</span><h2>Цены, школы и сады<br>в одном взгляде</h2></div>
+    <div class="mapbox reveal"><div class="map glass" id="mapCard"><div class="map-empty"><div class="map-empty-inner"><div class="ic"><svg class="i" style="width:28px;height:28px"><use href="#i-map"/></svg></div><h3>Геоданные пока не подключены</h3><p>Текущий API каталога не передаёт координаты квартир и объектов инфраструктуры. Поэтому здесь не показываем условные маркеры, которые могли бы вводить в заблуждение.</p></div></div></div><aside class="side glass" id="side"><h3>Что нужно для карты</h3><p style="color:var(--muted)">Адрес или координаты каждой квартиры. После появления этих данных frontend сможет отобразить реальные объекты без изменений текущей логики подбора.</p></aside></div></div></section>
 
-                } catch (error) {
-                    console.error("Ошибка загрузки каталога:", error);
-                    container.textContent = "Не удалось загрузить каталог квартир.";
-                }
-            });
-            </script>
+<!-- CTA -->
+<section style="padding-top:20px">
+  <div class="wrap">
+    <div class="cta glass reveal">
+      <h2>Увидьте рынок <span class="grad">яснее</span></h2>
+      <p class="lead">Загрузите TXT с объявлениями, чтобы проверить подбор на собственном наборе данных.</p>
+      <div id="customDataBox"><div class="row"><label>Город <input id="customDataCity" type="text" value="Йошкар-Ола" placeholder="Например, Казань"></label><label>Файл объявлений (.txt) <input id="customDataFile" type="file" accept=".txt,text/plain"></label><button class="btn btn-primary" id="customDataUpload" type="button">Загрузить и рассчитать</button></div><p id="customDataStatus" role="status" aria-live="polite">Файл используется только для расчёта текущего подбора.</p></div><div class="row"><a class="btn btn-ghost" href="#match">Настроить подбор</a><a class="btn btn-ghost" href="#assistant">Спросить ИИ</a></div>
+    </div>
+  </div>
+</section>
+</main>
 
-	</body>
+<footer>
+  <div class="wrap foot">
+    <div><a class="logo" href="#top"><span class="logo-mark"><svg class="i"><use href="#i-home"/></svg></span>Homer</a><p style="margin-top:12px;max-width:34ch">ИИ-аналитика рынка недвижимости. Макет, все данные демонстрационные.</p></div>
+    <nav aria-label="Разделы"><a href="#assistant">Ассистент</a><a href="#analytics">Аналитика</a><a href="#match">Подбор</a><a href="#catalog">Каталог</a><a href="#map">Карта</a></nav>
+    <div><p>homeragent@gmail.com</p><p>© Inc. Durys</p></div>
+  </div>
+</footer>
+
+<script>
+(function(){
+'use strict';
+var $=function(s,r){return (r||document).querySelector(s)};
+var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+var fmt=function(n,d){return n.toFixed(d==null?1:d).replace('.',',')};
+var clamp=function(v,a,b){return Math.max(a,Math.min(b,v))};
+
+/* ---------- DATA (демо) ---------- */
+var L=[];
+var CND={'Требует ремонта':25,'Удовлетворительное':50,'Хорошее':75,'После капремонта':95};
+L.forEach(function(p){p.dev=(p.price-p.market)/p.market*100});
+function title(p){return p.rooms+'-комн. · '+p.area+' м²'}
+function devTag(p){
+  var d=p.dev,s=(d>0?'+':'')+Math.round(d)+'% к рынку',c='neutral';
+  if(d<=-10)c='good';else if(d>40||d<-40)c='bad';else if(d>10)c='warn';
+  return '<span class="tag '+c+'">'+(d>40?'Возможно завышена · ':'')+s+'</span>';
+}
+function scores(p,t){
+  var diff=Math.abs(p.area-t);
+  return {
+    price:clamp(50-p.dev*1.25,0,100),
+    area:diff<=5?100:clamp(100-5*(diff-5),0,100),
+    cond:CND[p.cond],
+    metro:null,
+    kin:clamp(100-p.kin*5,0,100),
+    sch:clamp(100-p.sch*3,0,100),
+    ctr:clamp(100-p.ctr*12,0,100)
+  };
+}
+
+/* ---------- ART (генеративные иллюстрации домов) ---------- */
+function art(p){
+  var h=p.hue,s=p.id.charCodeAt(p.id.length-1)%5,b='',i,x=14,w,hh;
+  for(i=0;i<6;i++){
+    w=26+((i*7+s*5)%4)*8;hh=60+((i*23+s*17)%70);
+    b+='<rect x="'+x+'" y="'+(150-hh)+'" width="'+w+'" height="'+hh+'" rx="3" fill="hsl('+h+' 40% '+(22+i*3)+'%)"/>';
+    for(var r=0;r<Math.floor(hh/16);r++)for(var c=0;c<Math.floor(w/12);c++)
+      b+='<rect x="'+(x+5+c*11)+'" y="'+(150-hh+7+r*16)+'" width="5" height="7" rx="1.5" fill="hsl('+h+' 90% '+(((r+c+i+s)%3)?72:30)+'%)" opacity="'+(((r+c+i+s)%3)?.9:.35)+'"/>';
+    x+=w+6;
+  }
+  return '<svg viewBox="0 0 200 150" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="a'+p.id+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="hsl('+h+' 70% 62%)"/><stop offset="1" stop-color="hsl('+((h+40)%360)+' 60% 24%)"/></linearGradient></defs><rect width="200" height="150" fill="url(#a'+p.id+')"/><circle cx="160" cy="34" r="16" fill="hsl('+((h+30)%360)+' 95% 82%)" opacity=".85"/>'+b+'</svg>';
+}
+
+/* ---------- THEME ---------- */
+$('#theme').addEventListener('click',function(){
+  var d=document.documentElement,n=d.dataset.theme==='light'?'dark':'light';d.dataset.theme=n;
+  try{localStorage.setItem('homer-theme',n)}catch(e){}
+});
+
+/* ---------- REVEAL + GAUGE ---------- */
+var io='IntersectionObserver' in window?new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.12}):null;
+$$('.reveal').forEach(function(el){io?io.observe(el):el.classList.add('in')});
+setTimeout(function(){$('#gArc').style.transition='stroke-dashoffset 1.6s cubic-bezier(.2,.7,.2,1)';$('#gArc').style.strokeDashoffset=String(377*(1-.86))},300);
+
+/* ---------- CHAT ---------- */
+var msgs=$('#msgs');
+function addMsg(html,who){var d=document.createElement('div');d.className='msg '+who;d.innerHTML=html;msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;return d}
+function esc(s){return s.replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function miniCards(list){return list.map(function(p){return '<div class="mini"><div class="m-art">'+art(p)+'</div><div><b>'+title(p)+'</b><small>'+fmt(p.price)+' млн ₽ · '+p.cond.toLowerCase()+'</small></div><span class="pc">'+(p.dev>0?'+':'')+Math.round(p.dev)+'%</span></div>'}).join('')}
+function answer(q){
+  var s=q.toLowerCase(),list;
+  if(/переоцен|завыш|дорог/.test(s)){
+    list=L.filter(function(p){return p.dev>10}).sort(function(a,b){return b.dev-a.dev}).slice(0,2);
+    return '<b>Нашёл завышенные цены.</b><br>Эти объявления дороже медианы аналогов. У первого отклонение больше 40%, поэтому оно помечено как возможно завышенное.'+miniCards(list);
+  }
+  if(/семь|ребён|ребен|дет/.test(s)){
+    list=L.filter(function(p){return p.price<=9}).sort(function(a,b){return (b.kin<=7?1:0)+(b.sch<=10?1:0)-(a.kin<=7?1:0)-(a.sch<=10?1:0)||a.dev-b.dev}).slice(0,3);
+    return '<b>Для семьи с ребёнком</b> важны сад и школа в шаговой доступности. Вот три варианта, где всё рядом, а цена не выше рынка.'+miniCards(list);
+  }
+  list=L.filter(function(p){return p.rooms===2&&p.price<=7.5}).slice(0,2);
+  if(!list.length)list=L.slice(0,2);
+  return '<b>Понял запрос.</b> Фильтрую двухкомнатные до 7,5 млн ₽ и сортирую по близости школы и выгодности цены. Нашёл подходящий вариант:'+miniCards(list)+'<div style="margin-top:10px;font-size:13px;color:var(--muted)">Могу уточнить этаж, состояние дома или район.</div>';
+}
+function ask(q){
+  q=q.trim();if(!q)return;
+  addMsg(esc(q),'u');
+  var t=addMsg('<span class="typing"><i></i><i></i><i></i></span>','a');
+  setTimeout(function(){t.innerHTML=answer(q);msgs.scrollTop=msgs.scrollHeight},900);
+}
+addMsg('Привет! Я Homer AI. Расскажите, какую квартиру ищете. Назовите бюджет, район или что важно рядом.','a');
+$('#chatForm').addEventListener('submit',function(e){e.preventDefault();var i=$('#chatInput');ask(i.value);i.value=''});
+$$('#chatChips .chip').forEach(function(c){c.addEventListener('click',function(){ask(c.dataset.q)})});
+$('#heroAsk').addEventListener('submit',function(e){
+  e.preventDefault();var v=$('#heroInput').value||'Двушка до 7 млн рядом со школой';$('#heroInput').value='';
+  document.getElementById('assistant').scrollIntoView({behavior:'smooth'});setTimeout(function(){ask(v)},500);
+});
+$$('.hero .chip').forEach(function(c){c.addEventListener('click',function(){$('#heroInput').value=c.dataset.q;$('#heroInput').focus()})});
+
+/* ---------- LINE CHART ---------- */
+var series=[78,79,81,80,83,85,86,88,87,90,92,94],months=['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
+function drawChart(n){
+  var box=$('#lineChart'),W=640,H=260,pl=40,pr=16,pt=16,pb=30,d=series.slice(-n),m=months.slice(-n);
+  var mn=Math.min.apply(null,d)-3,mx=Math.max.apply(null,d)+3;
+  var X=function(i){return pl+(W-pl-pr)*i/(d.length-1)},Y=function(v){return pt+(H-pt-pb)*(1-(v-mn)/(mx-mn))};
+  var pts=d.map(function(v,i){return [X(i),Y(v)]}),path='M'+pts[0][0]+' '+pts[0][1];
+  for(var i=1;i<pts.length;i++){var cx=(pts[i-1][0]+pts[i][0])/2;path+=' C'+cx+' '+pts[i-1][1]+' '+cx+' '+pts[i][1]+' '+pts[i][0]+' '+pts[i][1]}
+  var area=path+' L'+pts[pts.length-1][0]+' '+(H-pb)+' L'+pts[0][0]+' '+(H-pb)+' Z',g='';
+  for(var k=0;k<4;k++){var gv=mn+(mx-mn)*k/3;g+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+Y(gv)+'" y2="'+Y(gv)+'" stroke="var(--line)"/><text x="'+(pl-8)+'" y="'+(Y(gv)+4)+'" text-anchor="end" fill="var(--faint)" font-size="11" font-family="JetBrains Mono,monospace">'+Math.round(gv)+'</text>'}
+  var xl=m.map(function(t,i){return (d.length<=6||i%2===0)?'<text x="'+X(i)+'" y="'+(H-8)+'" text-anchor="middle" fill="var(--faint)" font-size="11">'+t+'</text>':''}).join('');
+  var old=$('svg',box);if(old)old.remove();
+  box.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="График медианной цены за квадратный метр"><defs><linearGradient id="lg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".35"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient><linearGradient id="ls" x1="0" x2="1"><stop offset="0" stop-color="var(--accent)"/><stop offset="1" stop-color="var(--mint)"/></linearGradient></defs>'+g+xl+'<path d="'+area+'" fill="url(#lg)"/><path id="lp" d="'+path+'" fill="none" stroke="url(#ls)" stroke-width="3.5" stroke-linecap="round"/><line id="cl" y1="'+pt+'" y2="'+(H-pb)+'" stroke="var(--muted)" stroke-dasharray="3 5" opacity="0"/><circle id="cd" r="7" fill="var(--bg2)" stroke="var(--mint)" stroke-width="3" opacity="0"/><rect id="hit" x="'+pl+'" y="0" width="'+(W-pl-pr)+'" height="'+H+'" fill="transparent"/></svg>');
+  var lp=$('#lp'),len=lp.getTotalLength();lp.style.strokeDasharray=len;lp.style.strokeDashoffset=len;
+  requestAnimationFrame(function(){lp.style.transition='stroke-dashoffset 1.4s cubic-bezier(.2,.7,.2,1)';lp.style.strokeDashoffset=0});
+  var tip=$('#tip'),svg=$('svg',box);
+  function move(e){
+    var r=svg.getBoundingClientRect(),cx=(e.touches?e.touches[0].clientX:e.clientX)-r.left,vx=cx/r.width*W;
+    var i=clamp(Math.round((vx-pl)/((W-pl-pr)/(d.length-1))),0,d.length-1);
+    $('#cl').setAttribute('x1',X(i));$('#cl').setAttribute('x2',X(i));$('#cl').setAttribute('opacity',1);
+    $('#cd').setAttribute('cx',X(i));$('#cd').setAttribute('cy',Y(d[i]));$('#cd').setAttribute('opacity',1);
+    tip.innerHTML='<b>'+d[i]+' тыс. ₽/м²</b>'+m[i];tip.style.left=(X(i)/W*r.width)+'px';tip.style.top=(Y(d[i])/H*r.height)+'px';tip.style.opacity=1;
+  }
+  function out(){tip.style.opacity=0;$('#cl').setAttribute('opacity',0);$('#cd').setAttribute('opacity',0)}
+  var hit=$('#hit');hit.addEventListener('mousemove',move);hit.addEventListener('touchmove',move,{passive:true});hit.addEventListener('mouseleave',out);hit.addEventListener('touchend',out);
+}
+drawChart(12);
+$$('.seg button').forEach(function(b){b.addEventListener('click',function(){$$('.seg button').forEach(function(x){x.setAttribute('aria-pressed',x===b)});drawChart(+b.dataset.n)})});
+
+/* ---------- DISTRICT BARS ---------- */
+var D=[['Центр',118],['Север',96],['Запад',91],['Юг',84],['Восток',76]],bars=$('#bars');
+bars.innerHTML=D.map(function(r){return '<div class="bar-row"><span>'+r[0]+'</span><div class="track"><div class="fill" data-w="'+(r[1]/125*100)+'"></div></div><span class="mono">'+r[1]+'</span></div>'}).join('');
+var bo='IntersectionObserver' in window?new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){$$('.fill',bars).forEach(function(f){f.style.width=f.dataset.w+'%'});bo.disconnect()}})},{threshold:.3}):null;
+bo?bo.observe(bars):$$('.fill',bars).forEach(function(f){f.style.width=f.dataset.w+'%'});
+
+/* ---------- FAIR PRICE ---------- */
+var MK=7.2;
+function fair(){
+  var p=+$('#fairRange').value,d=(p-MK)/MK*100,tag=$('#fairDev'),t,x,c,ic;
+  $('#fairPrice').textContent=fmt(p)+' млн ₽';
+  tag.textContent=(d>0?'+':'')+Math.round(d)+'% к рынку';
+  if(d<-40){t='Подозрительно низкая цена';x='Сильно ниже аналогов. Проверьте документы и причину скидки.';c='bad';ic='i-shield'}
+  else if(d<-10){t='Выгодная цена';x='Заметно ниже медианы аналогов. Хороший повод посмотреть квартиру.';c='good';ic='i-check'}
+  else if(d<=10){t='Рыночная цена';x='Цена укладывается в диапазон аналогов того же района.';c='good';ic='i-check'}
+  else if(d<=40){t='Дороговато';x='Выше аналогов. Есть пространство для торга.';c='warn';ic='i-shield'}
+  else{t='Возможно завышенная цена';x='Отклонение больше 40%. Объект не исключается, но помечается предупреждением.';c='bad';ic='i-shield'}
+  tag.className='tag '+c;$('#vTitle').textContent=t;$('#vText').textContent=x;
+  $('#vIcon').style.color=c==='good'?'var(--mint)':c==='warn'?'var(--amber)':'var(--rose)';$('#vIcon').innerHTML='<use href="#'+ic+'"/>';
+  $('#scaleMark').style.left='calc('+clamp((d+50)/100*100,0,100)+'% - 2px)';
+}
+$('#fairRange').addEventListener('input',fair);fair();
+
+/* ---------- MATCH ---------- */
+var CR=[
+ {k:'price',n:'Стоимость',s:'Цена к рынку',i:'i-rub'},
+ {k:'area',n:'Площадь',s:'Близость к целевой',i:'i-area'},
+ {k:'cond',n:'Состояние дома',s:'Дом и подъезд',i:'i-building'},
+ {k:'metro',n:'Метро',s:'В городе нет метро',i:'i-metro',off:1},
+ {k:'kin',n:'Детские сады',s:'Минут пешком',i:'i-kid'},
+ {k:'sch',n:'Школы',s:'Минут пешком',i:'i-school'},
+ {k:'ctr',n:'Близость к центру',s:'Километры',i:'i-center'}
+];
+var LV=[['Не важно',0],['Невысокий',1],['Средний',2],['Очень важен',3]];
+var W={price:3,area:2,cond:2,metro:0,kin:1,sch:1,ctr:2};
+$('#crits').innerHTML=CR.map(function(c){
+  return '<div class="crit" data-k="'+c.k+'" '+(c.off?'data-off="1"':'')+'><div class="name"><svg class="i"><use href="#'+c.i+'"/></svg><div>'+c.n+'<small>'+c.s+'</small></div></div><div class="lvl" role="group" aria-label="Важность: '+c.n+'">'+LV.map(function(l){return '<button type="button" data-v="'+l[1]+'" aria-pressed="'+(W[c.k]===l[1])+'" '+(c.off?'disabled':'')+'>'+l[0]+'</button>'}).join('')+'</div></div>';
+}).join('');
+$$('.crit').forEach(function(row){$$('button',row).forEach(function(b){b.addEventListener('click',function(){
+  W[row.dataset.k]=+b.dataset.v;$$('button',row).forEach(function(x){x.setAttribute('aria-pressed',x===b)});render();
+})})});
+function render(){
+  var bud=+$('#budget').value,ta=+$('#area').value;
+  $('#budgetO').textContent=fmt(bud)+' млн ₽';$('#areaO').textContent=ta+' м²';
+  var ok=[],rej=0;
+  L.forEach(function(p){
+    if(p.price>bud){rej++;return}
+    var sc=scores(p,ta),ws=0,sum=0;
+    CR.forEach(function(c){var v=sc[c.k];if(v==null||!W[c.k])return;ws+=W[c.k];sum+=W[c.k]*v});
+    ok.push({p:p,sc:sc,m:ws?Math.round(sum/ws):0});
+  });
+  ok.sort(function(a,b){return b.m-a.m});
+  $('#rej').textContent=rej?'Отсеяно по бюджету: '+rej:'Все объекты в бюджете';
+  $('#resList').innerHTML=ok.slice(0,5).map(function(r,i){
+    var p=r.p;
+    return '<article class="res glass" style="animation-delay:'+(i*60)+'ms"><span class="rk mono">'+(i+1)+'</span><div class="art">'+art(p)+'</div><div><h4>'+title(p)+' <small>'+p.id+'</small></h4><div class="price">'+fmt(p.price)+' млн ₽ &nbsp;'+devTag(p)+'</div><div class="mbars" title="Оценки по критериям">'+CR.map(function(c){var v=r.sc[c.k];return v==null?'<i class="na" style="height:30%"></i>':'<i style="height:'+Math.max(8,v)+'%;opacity:'+(W[c.k]?1:.3)+'"></i>'}).join('')+'</div></div><div class="ring" style="--p:'+r.m+'" aria-label="Совпадение '+r.m+'%"><span>'+r.m+'%</span></div></article>';
+  }).join('')||'<div class="glass" style="padding:28px;color:var(--muted)">В этом бюджете ничего не нашлось. Увеличьте максимальную цену.</div>';
+}
+$('#budget').addEventListener('input',render);$('#area').addEventListener('input',render);render();
+
+/* ---------- CATALOG ---------- */
+var roomF=0;
+function renderGrid(){
+  var s=$('#sort').value,list=L.filter(function(p){return !roomF||(roomF===3?p.rooms>=3:p.rooms===roomF)});
+  list.sort(function(a,b){return s==='price'?a.price-b.price:s==='area'?b.area-a.area:a.dev-b.dev});
+  $('#grid').innerHTML=list.map(function(p){
+    return '<article class="prop glass"><div class="art">'+art(p)+'</div><div class="body"><div class="row"><span class="p">'+fmt(p.price)+' млн</span>'+devTag(p)+'</div><div style="font-weight:700">'+title(p)+'</div><div class="meta"><span><svg class="i"><use href="#i-kid"/></svg>'+p.kin+' мин</span><span><svg class="i"><use href="#i-school"/></svg>'+p.sch+' мин</span><span><svg class="i"><use href="#i-center"/></svg>'+fmt(p.ctr)+' км</span></div><div class="pm">'+p.id+' · '+p.cond+' · рынок '+fmt(p.market)+' млн</div></div></article>';
+  }).join('');
+}
+$$('#roomChips .chip').forEach(function(c){c.addEventListener('click',function(){roomF=+c.dataset.r;$$('#roomChips .chip').forEach(function(x){x.setAttribute('aria-pressed',x===c)});renderGrid()})});
+$('#sort').addEventListener('change',renderGrid);renderGrid();
+
+/* ---------- MAP ---------- */
+var svg=$('#mapSvg'),layer='heat',sel=L[3];
+var schools=[[180,250],[300,200],[430,320],[560,260],[360,400],[610,420]],kids=[[240,360],[350,330],[500,230],[420,150],[600,300],[170,150],[520,400]];
+function drawMap(){
+  var s='<defs><pattern id="bl" width="46" height="38" patternUnits="userSpaceOnUse"><rect x="3" y="3" width="40" height="32" rx="6" fill="var(--panel2)"/></pattern>'+
+   '<radialGradient id="hg"><stop offset="0" stop-color="var(--accent)" stop-opacity=".55"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></radialGradient></defs>'+
+   '<rect width="800" height="540" fill="var(--bg2)"/><rect width="800" height="540" fill="url(#bl)"/>'+
+   '<path d="M-20 440C120 400 200 470 320 430S520 330 600 380 760 470 840 430V560H-20Z" fill="color-mix(in srgb,var(--accent) 22%,transparent)"/>'+
+   '<path d="M-20 440C120 400 200 470 320 430S520 330 600 380 760 470 840 430" fill="none" stroke="var(--accent)" stroke-opacity=".5" stroke-width="2"/>'+
+   '<ellipse cx="540" cy="110" rx="90" ry="46" fill="color-mix(in srgb,var(--mint) 22%,transparent)"/><ellipse cx="130" cy="300" rx="64" ry="38" fill="color-mix(in srgb,var(--mint) 20%,transparent)"/>'+
+   '<g stroke="var(--line)" stroke-width="9" fill="none" stroke-linecap="round"><path d="M-10 250C160 230 300 290 460 250S700 200 820 240"/><path d="M360 -10C340 150 420 300 380 450"/><path d="M110 -10C150 120 90 300 140 440"/><path d="M620 -10C600 130 660 280 620 430"/></g>'+
+   '<g stroke="var(--muted)" stroke-opacity=".35" stroke-width="2" fill="none"><path d="M-10 250C160 230 300 290 460 250S700 200 820 240"/><path d="M360 -10C340 150 420 300 380 450"/></g>';
+  if(layer==='heat')L.forEach(function(p){s+='<circle cx="'+p.x+'" cy="'+p.y+'" r="'+(60+p.price*7)+'" fill="url(#hg)" opacity="'+clamp(.35+p.price/16,0,1)+'"/>'});
+  if(layer==='school')schools.forEach(function(q){s+='<g transform="translate('+(q[0]-13)+' '+(q[1]-13)+')"><circle cx="13" cy="13" r="18" fill="color-mix(in srgb,var(--amber) 22%,transparent)"/><circle cx="13" cy="13" r="12" fill="var(--amber)"/><path d="M5 11l8-4 8 4-8 4zM8.5 13.5V17c0 1 2 2 4.5 2s4.5-1 4.5-2v-3.5" fill="none" stroke="#2a1900" stroke-width="1.6" stroke-linejoin="round" transform="translate(0 -1)"/></g>'});
+  if(layer==='kid')kids.forEach(function(q){s+='<g transform="translate('+(q[0]-13)+' '+(q[1]-13)+')"><circle cx="13" cy="13" r="18" fill="color-mix(in srgb,var(--mint) 22%,transparent)"/><circle cx="13" cy="13" r="12" fill="var(--mint)"/><circle cx="13" cy="13" r="6" fill="none" stroke="#04261C" stroke-width="1.6"/><path d="M10.5 15c.8 1 1.5 1.3 2.5 1.3s1.7-.3 2.5-1.3" stroke="#04261C" stroke-width="1.4" fill="none" stroke-linecap="round"/></g>'});
+  L.forEach(function(p){
+    var t=fmt(p.price)+' млн',w=t.length*8+22;
+    s+='<g class="pin'+(p===sel?' on':'')+'" data-id="'+p.id+'" tabindex="0" role="button" aria-label="'+title(p)+', '+t+'" transform="translate('+p.x+' '+p.y+')"><rect x="'+(-w/2)+'" y="-30" width="'+w+'" height="26" rx="13" fill="var(--bg2)" stroke="var(--line)"/><path d="M-6 -5L0 3 6 -5Z" fill="var(--bg2)" stroke="var(--line)"/><rect x="-7" y="-6" width="14" height="4" fill="var(--bg2)"/><text x="0" y="-12" text-anchor="middle" fill="var(--text)">'+t+'</text></g>';
+  });
+  svg.innerHTML=s;
+  $$('.pin',svg).forEach(function(g){
+    var go=function(){sel=L.filter(function(p){return p.id===g.dataset.id})[0];drawMap();side()};
+    g.addEventListener('click',go);g.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}});
+  });
+}
+function side(){
+  var p=sel,sc=scores(p,p.area),rows=[['Цена к рынку',sc.price],['Состояние',sc.cond],['Детсад',sc.kin],['Школа',sc.sch],['Центр',sc.ctr]];
+  $('#side').innerHTML='<div class="art">'+art(p)+'</div><div><span class="tag neutral" style="margin-bottom:10px">'+p.id+'</span><h3>'+title(p)+'</h3></div><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="mono" style="font-size:24px;font-weight:600">'+fmt(p.price)+' млн ₽</span>'+devTag(p)+'</div><div class="sc">'+rows.map(function(r){return '<div><span>'+r[0]+'</span><span class="t"><i style="width:'+Math.round(r[1])+'%"></i></span><em>'+Math.round(r[1])+'</em></div>'}).join('')+'</div><a class="btn btn-ghost" href="#match">В подбор <svg class="i"><use href="#i-arrow"/></svg></a>';
+}
+$$('.map-ui .chip').forEach(function(c){c.addEventListener('click',function(){layer=c.dataset.l;$$('.map-ui .chip').forEach(function(x){x.setAttribute('aria-pressed',x===c)});drawMap()})});
+drawMap();side();
+
+/* ---------- LIVE BACKEND INTEGRATION: frontend only ---------- */
+var A=[],catalogMedian=null,assistantFilters={};
+function safeNum(v){var n=Number(v);return Number.isFinite(n)?n:null}
+function apiNumber(v,d){return v==null?'—':Number(v).toLocaleString('ru-RU',{maximumFractionDigits:d||0,minimumFractionDigits:d||0})}
+function apiMoney(v){return v==null?'—':apiNumber(v)+' ₽'}
+function apiMillion(v){return v==null?'—':apiNumber(Number(v)/1000000,1)+' млн ₽'}
+function medianOf(values){var a=values.filter(function(v){return Number.isFinite(v)&&v>0}).sort(function(x,y){return x-y});if(!a.length)return null;var m=Math.floor(a.length/2);return a.length%2?a[m]:(a[m-1]+a[m])/2}
+function apiRequest(url,options){return fetch(url,options||{}).then(function(r){return r.json().catch(function(){return {}}).then(function(data){if(!r.ok)throw new Error(data.error||data.message||('Ошибка '+r.status));return data})})}
+function setText(id,value){var el=document.getElementById(id);if(el)el.textContent=value}
+function statusText(id,value,error){var el=document.getElementById(id);if(el){el.textContent=value;el.style.color=error?'var(--rose)':''}}
+function normalizeApartment(p){
+ return {id:p.id,rooms:p.rooms,price:Number(p.price||0)/1000000,priceRub:Number(p.price||0),area:p.area,cond:p.building_condition||'не указано',
+ kin:p.kindergarten_minutes,sch:p.school_minutes,ctr:p.center_km,metro:p.metro_minutes,city:p.city||'',source:p.source||'demo',
+ market:null,dev:null,hue:(String(p.id||'x').charCodeAt(0)*17)%360};
+}
+function render(){
+ var bud=Number($('#budget').value),ta=Number($('#area').value);
+ setText('budgetO',bud.toFixed(1).replace('.',',')+' млн ₽');setText('areaO',ta+' м²');
+}
+function renderGrid(){
+ var roomFilter=Number($('#roomChips .chip[aria-pressed="true"]')?.dataset.r||0),sort=$('#sort')?.value||'dev';
+ var rows=A.filter(function(p){return !roomFilter||(roomFilter===3?Number(p.rooms)>=3:Number(p.rooms)===roomFilter)});
+ rows.sort(function(a,b){return sort==='price'?a.priceRub-b.priceRub:sort==='area'?Number(b.area||0)-Number(a.area||0):String(a.city).localeCompare(String(b.city),'ru')});
+ setText('catalogStatus','Всего квартир в каталоге: '+A.length+(rows.length!==A.length?' · показано: '+rows.length:''));
+ $('#grid').innerHTML=rows.length?rows.map(function(p){
+  return '<article class="prop glass"><div class="art">'+art(p)+'</div><div class="body"><div class="row"><span class="p">'+apiMillion(p.priceRub)+'</span><span class="tag neutral">'+(p.source==='demo'?'Демо-запись':'Добавлена вручную')+'</span></div><div style="font-weight:700">'+(p.rooms==null?'Комнатность не указана':(p.rooms===0?'Студия':p.rooms+'-комн.'))+' · '+apiNumber(p.area,1)+' м²</div><div class="meta"><span><svg class="i"><use href="#i-kid"/></svg>'+apiNumber(p.kin)+' мин</span><span><svg class="i"><use href="#i-school"/></svg>'+apiNumber(p.sch)+' мин</span><span><svg class="i"><use href="#i-center"/></svg>'+apiNumber(p.ctr,1)+' км</span></div><div class="pm">'+p.city+' · '+p.cond+'</div></div></article>';
+ }).join(''):'<div class="empty-state">По выбранному фильтру квартир нет.</div>';
+}
+function drawChart(){
+ var groups={};A.forEach(function(p){if(p.priceRub>0&&p.area>0){var k=p.rooms==null?'Не указано':(p.rooms===0?'Студия':p.rooms+' комн.');(groups[k]||(groups[k]=[])).push(p.priceRub/p.area)}});
+ var values=Object.keys(groups).map(function(k){return {name:k,value:medianOf(groups[k])}}).filter(function(x){return x.value!=null});
+ $('#lineChart').innerHTML=values.length?values.map(function(x){var max=Math.max.apply(null,values.map(function(y){return y.value}));return '<div class="bar-row"><span>'+x.name+'</span><div class="track"><div class="fill" style="width:'+Math.max(3,x.value/max*100)+'%"></div></div><span class="mono">'+apiNumber(x.value/1000,1)+'</span></div>'}).join(''):'<div class="empty-state">Недостаточно данных для расчёта цены за м².</div>';
+}
+function fair(){
+ var input=$('#fairRange');if(!input||input.disabled||!catalogMedian)return;
+ var reference=catalogMedian*54/1000000,price=Number(input.value),deviation=(price-reference)/reference*100;
+ setText('fairPrice',apiNumber(price,1)+' млн ₽');
+ var tag=$('#fairDev'),title=$('#vTitle'),description=$('#vText'),icon=$('#vIcon'),kind='good',heading='Близко к ориентиру',message='Цена находится рядом с медианой текущего каталога.',symbol='i-check';
+ if(deviation < -40){kind='bad';heading='Заметно ниже ориентира';message='Сильное отклонение вниз. Проверьте полноту характеристик и документы.';symbol='i-shield'}
+ else if(deviation < -10){heading='Ниже ориентира';message='Цена ниже медианы текущего каталога.'}
+ else if(deviation > 40){kind='bad';heading='Заметно выше ориентира';message='Сильное отклонение вверх относительно текущего каталога.';symbol='i-shield'}
+ else if(deviation > 10){kind='warn';heading='Выше ориентира';message='Цена выше медианы текущего каталога.';symbol='i-shield'}
+ tag.className='tag '+kind;tag.textContent=(deviation>0?'+':'')+Math.round(deviation)+'% к каталогу';
+ title.textContent=heading;description.textContent=message;icon.style.color=kind==='good'?'var(--mint)':kind==='warn'?'var(--amber)':'var(--rose)';icon.innerHTML='<use href="#'+symbol+'"/>';
+ $('#scaleMark').style.left='calc('+Math.max(0,Math.min(100,deviation+50))+'% - 2px)';
+}
+function renderAnalytics(){
+ var valid=A.filter(function(p){return p.priceRub>0&&p.area>0}),per=valid.map(function(p){return p.priceRub/p.area});
+ catalogMedian=medianOf(per);var areas=A.filter(function(p){return p.area>0}),avg=areas.reduce(function(s,p){return s+Number(p.area)},0)/(areas.length||1);
+ var cities={};A.forEach(function(p){if(p.city)cities[p.city]=true});
+ setText('heroListings',String(A.length));setText('heroCities',String(Object.keys(cities).length));setText('heroGaugeValue',String(A.length));
+ setText('heroPrice',catalogMedian==null?'—':apiNumber(catalogMedian/1000,1)+' тыс. ₽/м²');
+ setText('heroMedian',catalogMedian==null?'—':apiNumber(catalogMedian/1000,1)+' тыс. ₽');
+ setText('heroPropertyInfo',A.length?'В базе '+A.length+' записей · '+Object.keys(cities).length+' городов':'Каталог пока пуст. Добавьте квартиры или загрузите TXT.');
+ setText('heroDataNote',A.length?'Показатели рассчитаны по текущим записям каталога.':'Для аналитики сначала добавьте квартиры в каталог.');
+ setText('kpiMedian',catalogMedian==null?'—':apiNumber(catalogMedian/1000,1)+' тыс. ₽');setText('kpiCount',String(A.length));setText('kpiArea',areas.length?apiNumber(avg,1)+' м²':'—');
+ var counts={};A.forEach(function(p){var k=p.rooms==null?'Не указано':(p.rooms===0?'Студия':p.rooms+' комн.');counts[k]=(counts[k]||0)+1});
+ var keys=Object.keys(counts),max=keys.length?Math.max.apply(null,keys.map(function(k){return counts[k]})):1;
+ $('#bars').innerHTML=keys.length?keys.map(function(k){return '<div class="bar-row"><span>'+k+'</span><div class="track"><div class="fill" style="width:'+Math.max(3,counts[k]/max*100)+'%"></div></div><span class="mono">'+counts[k]+'</span></div>'}).join(''):'<div class="empty-state">Пока нет объявлений.</div>';
+ var slider=$('#fairRange');
+ if(catalogMedian){var ref=catalogMedian*54/1000000;slider.disabled=false;slider.min=String(Math.max(.1,ref*.5));slider.max=String(ref*1.5);slider.step='.1';slider.value=String(ref);fair()}
+ else{slider.disabled=true;setText('fairPrice','—');setText('fairDev','Нет данных');setText('vTitle','Недостаточно данных');setText('vText','Загрузите квартиры с заполненными ценой и площадью.')}
+ drawChart();
+}
+function drawMap(){
+ $('#mapCard').innerHTML='<div class="map-empty"><div class="map-empty-inner"><div class="ic"><svg class="i" style="width:28px;height:28px"><use href="#i-map"/></svg></div><h3>Геоданные пока не подключены</h3><p>API каталога не передаёт координаты квартир и объектов инфраструктуры. Мы не показываем условные маркеры, которые могли бы вводить в заблуждение.</p></div></div>';
+}
+function side(){
+ $('#side').innerHTML='<h3>Что нужно для карты</h3><p style="color:var(--muted)">Для отображения реальной карты API должен передавать адрес или координаты каждой квартиры. Текущий frontend не меняет серверные контракты.</p><div class="tag neutral">'+A.length+' квартир в каталоге</div>';
+}
+function renderServerResults(data,target){
+ target=target||$('#resList');var rows=Array.isArray(data.results)?data.results:[];
+ setText('rej','Найдено: '+(data.count==null?rows.length:data.count)+' · исключено по бюджету: '+(data.rejected_by_budget||0));
+ if(!rows.length){target.innerHTML='<div class="empty-state">По этим параметрам квартир не найдено. Измените бюджет или приоритеты.</div>';return}
+ target.innerHTML=rows.slice(0,10).map(function(row,index){
+  var rating=row.rating,market=row.market_analysis||{},warning=market.warning&&market.warning.label;
+  var details=(row.criterion_details||[]).map(function(d){return '<div class="data-list-item"><strong>'+d.label+'</strong><span>'+apiNumber(d.score,1)+'/100 · вес '+d.weight+'</span></div>'}).join('');
+  var missing=(row.missing_criteria||[]).length?'<p class="rej">Нет данных: '+row.missing_criteria.join(', ')+'</p>':'';
+  var marketText=market.status==='estimated'?'Ориентир '+apiMoney(market.market_price)+' · отклонение '+(market.deviation_percent>0?'+':'')+apiNumber(market.deviation_percent,1)+'%':(market.reason||'Рыночная оценка недоступна');
+  var p={id:row.id,hue:(String(row.id||'x').charCodeAt(0)*17)%360};
+  return '<article class="res glass"><span class="rk mono">'+(index+1)+'</span><div class="art">'+art(p)+'</div><div><h4>'+row.title+' <small>'+row.id+'</small></h4><div class="price">'+apiMillion(row.price)+'</div><div class="rej">'+(row.rooms==null?'Комнатность не указана':row.rooms+' комн.')+' · '+apiNumber(row.area,1)+' м²</div>'+(warning?'<p class="tag warn" style="margin-top:8px">'+warning+'</p>':'')+'<p class="rej" style="margin-top:7px">'+marketText+'</p><p class="rej" style="margin-top:7px">'+(row.explanation||'Оценка рассчитана по доступным данным.')+'</p>'+missing+(details?'<details style="margin-top:9px"><summary style="cursor:pointer;color:var(--muted);font-size:13px">Разбивка по критериям</summary><div class="data-list" style="margin-top:10px">'+details+'</div></details>':'')+'</div><div class="ring" style="--p:'+(rating==null?0:Math.max(0,Math.min(100,rating)))+'"><span>'+(rating==null?'—':apiNumber(rating))+'</span></div></article>';
+ }).join('');
+}
+function buildBackendProfile(){
+ var map={price:'price',area:'area',cond:'building_condition',metro:'metro',kin:'kindergarten',sch:'school',ctr:'city_center'},priorities={};
+ CR.forEach(function(c){var w=W[c.k]||0,level=w===0?'not_important':w===1?'low':w===2?'medium':'high';priorities[map[c.k]]={level:level,weight:w}});
+ return {schema_version:2,priorities:priorities,budget:{mode:'max_price',max_price:Math.round(Number($('#budget').value)*1000000)},target_area:Number($('#area').value)};
+}
+async function runRecommendations(){
+ statusText('recommendationStatus','Рассчитываем подбор на сервере…');$('#resList').innerHTML='';
+ try{var data=await apiRequest('/api/recommendations/evaluate-demo',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({profile:buildBackendProfile()})});
+  renderServerResults(data);statusText('recommendationStatus','Подбор завершён. Использованы данные демонстрационной базы PostgreSQL.');
+ }catch(error){statusText('recommendationStatus','Не удалось рассчитать подбор: '+error.message,true);$('#resList').innerHTML='<div class="empty-state">Проверьте доступность backend и базы данных.</div>'}
+}
+$('#runRecommendations')?.addEventListener('click',runRecommendations);
+async function ask(q){
+ q=String(q||'').trim();if(!q||window.homerBusy)return;window.homerBusy=true;addMsg(esc(q),'u');
+ var loading=addMsg('Обрабатываю запрос…','a');
+ try{var data=await apiRequest('/api/assistant/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:q,filters:assistantFilters})});
+  assistantFilters=data.filters||{};loading.textContent=data.reply||'Ответ получен.';
+  if(Array.isArray(data.listings)&&data.listings.length){var normalized=data.listings.map(normalizeApartment);loading.insertAdjacentHTML('afterend',miniCards(normalized));}
+ }catch(error){loading.textContent='Не удалось получить ответ: '+error.message}
+ finally{window.homerBusy=false;messages.scrollTop=messages.scrollHeight}
+}
+async function uploadCustomFile(){
+ var file=$('#customDataFile').files[0],city=$('#customDataCity').value.trim()||'Не указан';
+ if(!file){statusText('customDataStatus','Сначала выберите TXT-файл.',true);return}
+ if(file.size>2*1024*1024){statusText('customDataStatus','Файл больше допустимых 2 МБ.',true);return}
+ var button=$('#customDataUpload');button.disabled=true;statusText('customDataStatus','Распознаём объявления из файла…');
+ try{var imported=await apiRequest('/api/recommendations/import-text',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:await file.text(),city:city})});
+  statusText('customDataStatus','Распознано объявлений: '+imported.count+'. Рассчитываем рейтинг…');
+  var evaluated=await apiRequest('/api/recommendations/evaluate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({profile:buildBackendProfile(),properties:imported.results})});
+  renderServerResults(evaluated);statusText('customDataStatus','Готово: '+imported.count+' объявлений распознано, '+evaluated.count+' попало в подбор.');
+  $('#match').scrollIntoView({behavior:'smooth'});
+ }catch(error){statusText('customDataStatus','Не удалось обработать файл: '+error.message,true)}
+ finally{button.disabled=false}
+}
+$('#customDataUpload')?.addEventListener('click',uploadCustomFile);
+async function loadLiveData(){
+ statusText('catalogStatus','Загружаем каталог из базы данных…');
+ try{var data=await apiRequest('/api/apartments');A=(data.apartments||[]).map(normalizeApartment);L=A;renderGrid();renderAnalytics();renderCriteria();side();statusText('catalogStatus','Всего квартир в каталоге: '+A.length)}
+ catch(error){statusText('catalogStatus','Не удалось загрузить каталог: '+error.message,true);$('#grid').innerHTML='<div class="empty-state">Каталог недоступен. Проверьте backend и подключение базы данных.</div>';setText('heroDataNote','Не удалось получить данные с сервера.')}
+}
+
+})();
+</script>
+</body>
 </html>

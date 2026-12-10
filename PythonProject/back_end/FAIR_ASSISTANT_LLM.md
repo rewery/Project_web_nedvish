@@ -2,8 +2,8 @@
 
 The chat supports two modes:
 
-- **Rules mode** works without credentials. It recognizes a limited set of explicit Russian apartment-search phrases and keeps structured filters between turns.
-- **LLM mode** uses Google Gemini API on its free tier by default, through the OpenAI-compatible Chat Completions endpoint to understand paraphrases, typos, conversational follow-ups, independent questions and requests to change/remove criteria. The model only interprets the request; apartment search, price analysis and ranking remain on the FAIR backend.
+- **Gemini mode** is the primary mode whenever `FAIR_LLM_API_KEY` is configured. Gemini interprets free-form Russian requests, context, negations, hard constraints and soft preferences into validated structured criteria. The backend applies those criteria to the catalogue, calculates matches and ranks results.
+- **Rules fallback** is retained only as a degraded mode when Gemini is not configured or a Gemini request/response fails validation. The API response now reports the actual `assistant_engine` (`gemini`, `rules_fallback`, or `rules`), plus `gemini_configured` and `gemini_used`. When fallback happens despite a configured key, `engine_notice` warns the client instead of silently pretending Gemini handled the request.
 
 ## Render environment variables
 
@@ -27,7 +27,7 @@ Do not commit the API key to GitHub or put it in frontend JavaScript. Configure 
 
 ## Safety and data handling
 
-The model is asked to return JSON, not SQL or executable code. The backend whitelists supported filter names and validates numeric ranges before any query is built. The model cannot directly execute database queries or change listing data. If the provider is unavailable, times out, returns malformed JSON, or is not configured, FAIR falls back to the deterministic parser.
+The model is asked to return JSON, not SQL or executable code. The backend whitelists supported filter names and validates numeric ranges before any query is built. The model cannot directly execute database queries or change listing data. If Gemini fails, FAIR may use the deterministic parser as a fallback, but the response explicitly identifies that fallback. Strong natural-language prohibitions such as “первый этаж категорически не подходит” are also enforced by a backend safety check so they cannot be demoted to soft preferences by the model.
 
 The model receives the current search filters, the current user message, and up to the last eight chat messages. Do not send sensitive personal data in apartment-search messages.
 

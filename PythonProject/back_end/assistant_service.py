@@ -43,9 +43,27 @@ def _first_number(pattern, text):
 
 
 def parse_message(message):
-    """Extract explicit apartment constraints from conversational Russian."""
+    """Extract hard constraints and soft preferences from conversational Russian."""
     text = str(message or "").lower().replace("ё", "е")
     filters = {}
+    soft_cues = (
+        "желательно", "лучше", "предпочтительно", "было бы хорошо",
+        "хотелось бы", "в идеале", "по возможности"
+    )
+    has_soft_cue = any(cue in text for cue in soft_cues)
+    relaxes_budget = bool(re.search(
+        r"(?:можно|готов\w*|допустимо|не страшно).{0,30}(?:чуть|немного|слегка)?\s*(?:дороже|выше бюджета|выйти за бюджет)|"
+        r"(?:чуть|немного)\s+дороже",
+        text
+    ))
+    if re.search(r"(?:не обязательно|не критично|не принципиально).{0,25}(?:центр|площад|цен|бюджет)", text):
+        filters.setdefault("soft_preferences", {})
+        if re.search(r"(?:центр)", text):
+            filters["soft_preferences"]["city_center"] = None
+        if re.search(r"(?:площад)", text):
+            filters["soft_preferences"]["target_area"] = None
+        if re.search(r"(?:цен|бюджет)", text):
+            filters["soft_preferences"]["max_price"] = None
 
     # Rooms: "двушка", "двухкомнатная", "3 комнаты", "студия".
     room_patterns = [
@@ -159,6 +177,25 @@ def parse_message(message):
     if re.search(r"(?:комнат\w*|двушк\w*|однушк\w*).{0,20}(?:неважно|не важно|убери|сними)", text):
         filters["rooms"] = None
 
+    # Convert preferences to ranking hints instead of strict SQL filters.
+    soft = filters.setdefault("soft_preferences", {})
+    if has_soft_cue:
+        if "target_area" in filters:
+            soft["target_area"] = filters.pop("target_area")
+            soft["area_tolerance"] = filters.pop("area_tolerance", 5)
+        elif "min_area" in filters and re.search(r"(?:желательно|лучше|предпочтительно|хотелось бы|в идеале).{0,25}(?:от|больше|площад)", text):
+            soft["min_area"] = filters.pop("min_area")
+        if "max_price" in filters and re.search(r"(?:желательно|лучше|предпочтительно|хотелось бы|в идеале).{0,35}(?:до|не дороже|бюджет)", text):
+            soft["max_price"] = filters.pop("max_price")
+        if re.search(r"(?:ближе к центру|поближе к центру|в центре|не на окраине)", text):
+            soft["city_center"] = True
+
+    if relaxes_budget and filters.get("max_price"):
+        filters["flexible_max_price"] = int(filters["max_price"] * 1.10)
+
+    if not soft:
+        filters.pop("soft_preferences", None)
+
     # City is recognized only when the user explicitly names it.
     if "йошкар" in text:
         filters["city"] = "Йошкар-Ола"
@@ -173,10 +210,11 @@ def _has_floor_constraints(filters):
 
 
 def search_apartments(filters):
-    """Query PostgreSQL with supported structured constraints."""
+    """Query PostgreSQL with hard constraints; soft preferences only rank results."""
     query = Apartment.query
-    if filters.get("max_price") is not None:
-        query = query.filter(Apartment.price <= filters["max_price"])
+    price_ceiling = filters.get("flexible_max_price") or filters.get("max_price")
+    if price_ceiling is not None:
+        query = query.filter(Apartment.price <= price_ceiling)
     if filters.get("min_price") is not None:
         query = query.filter(Apartment.price >= filters["min_price"])
     if filters.get("rooms") is not None:
@@ -207,10 +245,44 @@ def search_apartments(filters):
     if filters.get("exclude_last_floor"):
         query = query.filter(Apartment.floor < Apartment.total_floors)
 
-    return [
-        apartment.to_dict()
-        for apartment in query.order_by(Apartment.price.asc()).limit(10).all()
-    ]
+    rows = [apartment.to_dict() for apartment in query.all()]
+    preferences = filters.get("soft_preferences") or {}
+    for row in rows:
+        score = 0.0
+        reasons = []
+        if preferences.get("target_area") is not None:
+            target = float(preferences["target_area"])
+            tolerance = float(preferences.get("area_tolerance", 5))
+            difference = abs(float(row.get("area") or 0) - target)
+            area_points = max(0.0, 100.0 - max(0.0, difference - tolerance) * 5.0)
+            score += area_points * 0.45
+            if area_points >= 90:
+                reasons.append("площадь близка к желаемой")
+        if preferences.get("min_area") is not None:
+            actual = float(row.get("area") or 0)
+            score += (100.0 if actual >= float(preferences["min_area"]) else max(0.0, actual / float(preferences["min_area"]) * 100.0)) * 0.35
+        preferred_max = preferences.get("max_price")
+        if preferred_max:
+            price = float(row.get("price") or 0)
+            price_points = 100.0 if price <= preferred_max else max(0.0, 100.0 - (price - preferred_max) / preferred_max * 100.0)
+            score += price_points * 0.35
+            if price <= preferred_max:
+                reasons.append("в желаемом бюджете")
+        if preferences.get("city_center"):
+            center_km = row.get("center_km")
+            if center_km is not None:
+                center_points = max(0.0, 100.0 - float(center_km) * 10.0)
+                score += center_points * 0.30
+                if float(center_km) <= 3:
+                    reasons.append("относительно близко к центру")
+        if filters.get("flexible_max_price") and row.get("price") is not None:
+            if row["price"] > filters.get("max_price", filters["flexible_max_price"]):
+                score -= 20.0
+                reasons.append("немного выше исходного бюджета")
+        row["preference_score"] = round(score, 1)
+        row["preference_reasons"] = reasons
+    rows.sort(key=lambda row: (-row.get("preference_score", 0), row.get("price") or float("inf")))
+    return rows[:10]
 
 
 def _describe_filters(filters):
@@ -219,6 +291,17 @@ def _describe_filters(filters):
         parts.append("студия" if filters["rooms"] == 0 else str(filters["rooms"]) + "-комнатная")
     if filters.get("max_price") is not None:
         parts.append("до " + format(filters["max_price"] / 1_000_000, ".2f").rstrip("0").rstrip(".") + " млн ₽")
+    if filters.get("flexible_max_price") is not None:
+        parts.append("возможен небольшой выход за бюджет до " + format(filters["flexible_max_price"] / 1_000_000, ".2f").rstrip("0").rstrip(".") + " млн ₽")
+    soft = filters.get("soft_preferences") or {}
+    if soft.get("target_area") is not None:
+        parts.append("желательно около " + f"{soft['target_area']:g}" + " м²")
+    if soft.get("min_area") is not None:
+        parts.append("желательно от " + f"{soft['min_area']:g}" + " м²")
+    if soft.get("max_price") is not None:
+        parts.append("желательно в пределах " + format(soft["max_price"] / 1_000_000, ".2f").rstrip("0").rstrip(".") + " млн ₽")
+    if soft.get("city_center"):
+        parts.append("желательно ближе к центру")
     if filters.get("min_price") is not None:
         parts.append("от " + format(filters["min_price"] / 1_000_000, ".2f").rstrip("0").rstrip(".") + " млн ₽")
     if filters.get("min_area") is not None and filters.get("max_area") is not None:
@@ -243,8 +326,21 @@ def _describe_filters(filters):
 def process_message(message, previous_filters=None):
     """Merge a new turn into the user's search and return matching listings."""
     filters = dict(previous_filters or {})
-    filters.update(parse_message(message))
+    incoming = parse_message(message)
+    previous_soft = dict(filters.get("soft_preferences") or {})
+    incoming_soft = incoming.pop("soft_preferences", None)
+    filters.update(incoming)
+    if incoming_soft is not None:
+        previous_soft.update(incoming_soft)
+        filters["soft_preferences"] = previous_soft
     filters = {key: value for key, value in filters.items() if value is not None}
+    if isinstance(filters.get("soft_preferences"), dict):
+        filters["soft_preferences"] = {
+            key: value for key, value in filters["soft_preferences"].items()
+            if value is not None
+        }
+        if not filters["soft_preferences"]:
+            filters.pop("soft_preferences")
 
     if not filters:
         return {

@@ -693,7 +693,7 @@ def delete_apartment(apartment_id):
 
 
 def initialize_database():
-    """Create missing tables and seed demo records only when the catalog is empty."""
+    """Create schema and synchronize the explicitly synthetic demo catalogue."""
     from sqlalchemy import text
 
     with app.app_context():
@@ -702,23 +702,6 @@ def initialize_database():
         with db.engine.begin() as connection:
             connection.execute(text("ALTER TABLE apartments ADD COLUMN IF NOT EXISTS floor INTEGER"))
             connection.execute(text("ALTER TABLE apartments ADD COLUMN IF NOT EXISTS total_floors INTEGER"))
-            # The 50 yola-* records are synthetic demo listings. Assign deterministic,
-            # explicitly synthetic floors so floor filters can be demonstrated safely.
-            connection.execute(text("""
-                UPDATE apartments
-                SET total_floors = CASE ((substring(id from 6)::integer - 1) % 5)
-                        WHEN 0 THEN 5 WHEN 1 THEN 9 WHEN 2 THEN 10
-                        WHEN 3 THEN 12 ELSE 16 END,
-                    floor = 1 + (
-                        (substring(id from 6)::integer * 7) %
-                        CASE ((substring(id from 6)::integer - 1) % 5)
-                            WHEN 0 THEN 5 WHEN 1 THEN 9 WHEN 2 THEN 10
-                            WHEN 3 THEN 12 ELSE 16 END
-                    )
-                WHERE source = 'demo'
-                  AND id ~ '^yola-[0-9]{2}$'
-                  AND (floor IS NULL OR total_floors IS NULL)
-            """))
             connection.execute(text("ALTER TABLE apartments ADD COLUMN IF NOT EXISTS district VARCHAR(160)"))
             connection.execute(text("ALTER TABLE apartments ADD COLUMN IF NOT EXISTS building_type VARCHAR(120)"))
             connection.execute(text("ALTER TABLE apartments ADD COLUMN IF NOT EXISTS year_built INTEGER"))
@@ -731,13 +714,21 @@ def initialize_database():
             connection.execute(text("ALTER TABLE apartments ADD COLUMN IF NOT EXISTS listing_status VARCHAR(30) NOT NULL DEFAULT 'active'"))
             connection.execute(text("ALTER TABLE apartments ADD COLUMN IF NOT EXISTS source_updated_at TIMESTAMPTZ"))
             connection.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS uq_apartments_source_external_id ON apartments (source, source_id) WHERE source_id IS NOT NULL"))
-        # Serialize first-run seeding so multiple Gunicorn workers do not insert
-        # the same demo records concurrently.
+        # Serialize idempotent demo upserts across Gunicorn workers. This refreshes
+        # existing demo rows too, so newly added floor fields reach an already-seeded DB.
         with db.engine.begin() as connection:
             connection.execute(text("SELECT pg_advisory_xact_lock(20261210)"))
-            if db.session.query(Apartment.id).first() is None:
-                from import_demo_data import import_apartments
-                import_apartments()
+            from import_demo_data import import_apartments
+            import_apartments()
+            total = db.session.query(Apartment).count()
+            complete_floor_data = db.session.query(Apartment).filter(
+                Apartment.floor.isnot(None),
+                Apartment.total_floors.isnot(None),
+            ).count()
+            app.logger.info(
+                "FAIR catalogue initialized: apartments=%s complete_floor_data=%s",
+                total, complete_floor_data,
+            )
 
 
 initialize_database()

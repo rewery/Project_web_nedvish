@@ -129,7 +129,7 @@ def parse_message(message):
                         filters.pop("min_price", None)
 
     # Area: upper/lower bounds, ranges, or an approximate target.
-    area_unit = r"(?:м\s*(?:²|2|кв\.?\s*м)?|квадрат\w*|кв\.?\s*м)"
+    area_unit = r"(?:м(?:\s*(?:²|2|кв\.?\s*м))?(?![а-яa-z])|квадрат\w*|кв\.?\s*м)"
     range_match = re.search(
         r"(?:площад\w*\s*)?(\d+(?:[.,]\d+)?)\s*(?:-|до|—)\s*(\d+(?:[.,]\d+)?)\s*" + area_unit,
         text,

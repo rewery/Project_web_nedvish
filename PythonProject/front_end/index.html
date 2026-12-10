@@ -730,30 +730,33 @@ chatRoots.forEach(function(root){
   });
  });
 });
-$('#heroAsk').addEventListener('submit',function(e){
- e.preventDefault();
- var input=$('#heroInput'),value=input&&input.value.trim();
+function submitHeroSearch(e){
+ if(e)e.preventDefault();
+ var input=document.getElementById('heroInput');
+ var value=input&&input.value.trim();
  if(!value)return;
  var assistant=document.getElementById('assistant');
  var chat=assistant&&assistant.querySelector('.chat');
  var chatInput=chat&&chat.querySelector('#chatInput');
  if(!assistant||!chat)return;
 
- // Trigger a real in-page anchor navigation. Unlike relying only on a
- // scripted scroll, the browser's native anchor action moves the document.
- var navLink=document.querySelector('.nav-links a[href="#assistant"]');
- if(window.location.hash==='#assistant')history.replaceState(null,'',window.location.pathname+window.location.search);
- if(navLink)navLink.click();
- else { window.location.hash='assistant'; }
- // Fallback for layouts/browsers where the anchor click does not move viewport.
- requestAnimationFrame(function(){
-  var y=assistant.getBoundingClientRect().top+window.pageYOffset-84;
-  if(Math.abs(window.pageYOffset-y)>24)window.scrollTo(0,Math.max(0,y));
- });
+ // Navigate immediately, before starting the asynchronous assistant request.
+ window.location.hash='assistant';
+ assistant.scrollIntoView({behavior:'smooth',block:'start'});
+ var targetY=assistant.getBoundingClientRect().top+(window.pageYOffset||document.documentElement.scrollTop||0)-84;
+ window.scrollTo({top:Math.max(0,targetY),left:0,behavior:'smooth'});
+
  if(chatInput)chatInput.value=value;
  input.value='';
  if(!window.fairBusy)ask(value,chat);
  if(chatInput)chatInput.focus({preventScroll:true});
+}
+var heroForm=document.getElementById('heroAsk');
+var heroButton=heroForm&&heroForm.querySelector('button[type="submit"]');
+if(heroForm)heroForm.addEventListener('submit',submitHeroSearch);
+if(heroButton)heroButton.addEventListener('click',function(e){
+ // Direct button handler guarantees the navigation even if form submission is intercepted.
+ submitHeroSearch(e);
 });
 $('.hero .chip').forEach(function(c){
  c.addEventListener('click',function(){$('#heroInput').value=c.dataset.q;$('#heroInput').focus()});

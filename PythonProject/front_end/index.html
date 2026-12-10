@@ -1038,8 +1038,9 @@ async function ask(q){
   var data=await apiRequest('/api/assistant/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:q,filters:assistantFilters,history:historyForRequest})});
   assistantFilters=data.filters||{};
   var chatStatus=$('#chatStatus');
-  if(chatStatus)chatStatus.textContent=data.assistant_engine==='llm'?'● интеллектуальная модель подключена':'● базовый режим · модель не подключена';
+  if(chatStatus)chatStatus.textContent=data.assistant_engine==='gemini'?'● Gemini активна':data.assistant_engine==='rules_fallback'?'● Gemini не ответила · резервный режим':'● базовый режим · Gemini не настроена';
   loading.textContent=data.reply||'Ответ получен.';
+  if(data.engine_notice)loading.textContent+=' '+data.engine_notice;
   assistantHistory.push({role:'assistant',content:data.reply||'Ответ получен.'});
   assistantHistory=assistantHistory.slice(-12);
   if(Array.isArray(data.understood)&&data.understood.length){

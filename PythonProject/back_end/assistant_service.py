@@ -89,7 +89,7 @@ def parse_message(message):
     money_unit = r"(?:млн\w*|миллион\w*|тыс\w*|тысяч\w*|руб\w*|₽)"
     budget_range = re.search(
         r"(?:от\s*)?(?P<low>\d+(?:[.,]\d+)?)\s*(?P<low_unit>" + money_unit + r")?\s*(?:до|[-–—])\s*"
-        r"(?P<high>\d+(?:[.,]\d+)?)\s*(?P<high_unit>" + money_unit + r")",
+        r"(?P<high>\d+(?:[.,]\d+)?)\s*(?P<high_unit>" + money_unit + r")?",
         text,
     )
     if budget_range:

@@ -12,6 +12,20 @@ class AssistantParserTests(unittest.TestCase):
         self.assertEqual(parsed.get("max_floor"), 5)
         self.assertNotIn("floor", parsed)
 
+    def test_budget_in_millions_is_not_parsed_as_area(self):
+        parsed = parse_message("Какие варианты до 7 млн ₽?")
+        self.assertEqual(parsed.get("max_price"), 7_000_000)
+        self.assertNotIn("max_area", parsed)
+        self.assertNotIn("min_area", parsed)
+
+    def test_market_question_is_a_separate_intent(self):
+        from assistant_service import detect_intent
+        self.assertEqual(detect_intent("Какие квартиры сейчас переоценены?"), "market_overpriced")
+
+    def test_generic_question_does_not_create_search_filters(self):
+        parsed = parse_message("Какие квартиры сейчас переоценены?")
+        self.assertEqual(parsed, {})
+
     def test_area_range_is_not_mistaken_for_budget_range(self):
         parsed = parse_message("Квартира площадью от 40 до 50 м²")
         self.assertEqual(parsed.get("min_area"), 40)

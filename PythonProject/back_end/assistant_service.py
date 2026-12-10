@@ -86,10 +86,10 @@ def parse_message(message):
             filters["rooms"] = int(match.group(1))
 
     # Budget supports upper/lower bounds and ranges, with million/thousand shorthand.
-    money_unit = r"(?:млн\\w*|миллион\\w*|тыс\\w*|тысяч\\w*|руб\\w*|₽)"
+    money_unit = r"(?:млн\w*|миллион\w*|тыс\w*|тысяч\w*|руб\w*|₽)"
     budget_range = re.search(
-        r"(?:от\\s*)?(?P<low>\\d+(?:[.,]\\d+)?)\\s*(?P<low_unit>" + money_unit + r")?\\s*(?:до|[-–—])\\s*"
-        r"(?P<high>\\d+(?:[.,]\\d+)?)\\s*(?P<high_unit>" + money_unit + r")",
+        r"(?:от\s*)?(?P<low>\d+(?:[.,]\d+)?)\s*(?P<low_unit>" + money_unit + r")?\s*(?:до|[-–—])\s*"
+        r"(?P<high>\d+(?:[.,]\d+)?)\s*(?P<high_unit>" + money_unit + r")",
         text,
     )
     if budget_range:
@@ -108,8 +108,8 @@ def parse_message(message):
             filters["max_price"] = _money_amount(high, high_unit)
     else:
         budget_match = re.search(
-            r"(?P<op>до|не дороже|максимум|не более|от|начиная с|дороже)\\s*"
-            r"(?P<num>\\d[\\d\\s.,]*)\\s*(?P<unit>" + money_unit + r")",
+            r"(?P<op>до|не дороже|максимум|не более|от|начиная с|дороже)\s*"
+            r"(?P<num>\d[\d\s.,]*)\s*(?P<unit>" + money_unit + r")",
             text,
         )
         if budget_match:

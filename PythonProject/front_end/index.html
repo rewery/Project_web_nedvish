@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script>document.documentElement.classList.add('js');try{var t=localStorage.getItem('fair-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>
 :root{
@@ -326,6 +327,34 @@ footer{padding:50px 0 60px;border-top:1px solid var(--line);margin-top:70px}
 .property-dialog-foot{display:flex;justify-content:flex-end;gap:10px;padding:0 26px 24px}
 @media(max-width:640px){.property-modal{padding:10px;align-items:end}.property-dialog{max-height:92vh;border-radius:22px 22px 14px 14px}.property-dialog-head,.property-dialog-body{padding:18px}.property-dialog-body{grid-template-columns:1fr}.property-analysis{grid-column:auto}.property-dialog-foot{padding:0 18px 18px}.property-visual,.property-visual .art{min-height:180px}}
 
+/* NEIGHBORHOOD GEO ANALYSIS */
+.neighborhood-panel{padding:26px;border-radius:var(--r);border:1px solid var(--line);box-shadow:var(--shadow)}
+.neighborhood-form label{display:block;font-weight:700;font-size:14px;margin-bottom:9px}
+.neighborhood-input-row{display:grid;grid-template-columns:1fr auto;gap:12px}
+.neighborhood-input-row input{width:100%;min-width:0;border:1px solid var(--line);background:var(--bg2);border-radius:14px;padding:14px 16px;outline:none}
+.neighborhood-input-row input:focus{border-color:var(--accent)}
+.neighborhood-status{color:var(--muted);font-size:13px;margin-top:12px}
+.neighborhood-stats{display:flex;flex-wrap:wrap;gap:9px;margin:22px 0}
+.neighborhood-stat{padding:10px 13px;border:1px solid var(--line);background:var(--panel2);border-radius:13px;font-size:13px}
+.neighborhood-stat b{font-family:var(--mono);font-size:16px;margin-right:5px}
+.neighborhood-layout{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(280px,.8fr);gap:16px;align-items:stretch}
+.neighborhood-map-wrap{min-width:0;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:var(--bg2)}
+#fairGeoMap{height:460px;width:100%;z-index:1}
+.neighborhood-map-caption{padding:10px 13px;color:var(--muted);font-size:11px;border-top:1px solid var(--line)}
+.neighborhood-places{min-width:0;max-height:500px;overflow:auto;border:1px solid var(--line);border-radius:18px;padding:16px;background:var(--bg2)}
+.neighborhood-places-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:10px}
+.neighborhood-places-head h3{font-size:16px}
+.neighborhood-places-head span{font-size:12px;color:var(--muted)}
+.neighborhood-category{margin:14px 0 7px;color:var(--accent);font-size:11px;text-transform:uppercase;letter-spacing:.08em;font-weight:800}
+.neighborhood-place{padding:10px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;font-size:13px}
+.neighborhood-place:last-child{border-bottom:0}
+.neighborhood-place strong{display:block;font-size:13px}
+.neighborhood-place small{display:block;color:var(--muted);margin-top:3px;font-size:11px}
+.neighborhood-place-distance{white-space:nowrap;color:var(--mint);font-family:var(--mono);font-size:11px}
+.neighborhood-disclaimer{margin-top:13px;color:var(--faint);font-size:11px;line-height:1.55}
+@media(max-width:850px){.neighborhood-layout{grid-template-columns:1fr}.neighborhood-places{max-height:420px}}
+@media(max-width:600px){.neighborhood-panel{padding:16px}.neighborhood-input-row{grid-template-columns:1fr}.neighborhood-input-row .btn{width:100%}#fairGeoMap{height:340px}.neighborhood-stats{gap:6px}.neighborhood-stat{padding:8px 10px}}
+
 </style>
 </head>
 <body>
@@ -536,8 +565,24 @@ footer{padding:50px 0 60px;border-top:1px solid var(--line);margin-top:70px}
 <!-- MAP -->
 <section id="map">
   <div class="wrap">
-    <div class="sec-head reveal"><span class="eyebrow">Карта города</span><h2>Геоданные для карты<br>и инфраструктуры</h2></div>
-    <div class="mapbox reveal"><div class="map glass" id="mapCard"><div class="map-empty"><div class="map-empty-inner"><div class="ic"><svg class="i" style="width:28px;height:28px"><use href="#i-map"/></svg></div><h3>Геоданные пока не подключены</h3><p>Текущий API каталога не передаёт координаты квартир и объектов инфраструктуры. Поэтому здесь не показываем условные маркеры, которые могли бы вводить в заблуждение.</p></div></div></div><aside class="side glass" id="side"><h3>Что нужно для карты</h3><p style="color:var(--muted)">Адрес или координаты каждой квартиры. После появления этих данных frontend сможет отобразить реальные объекты без изменений текущей логики подбора.</p></aside></div></div></section>
+    <div class="sec-head reveal"><span class="eyebrow">Геоаналитика района</span><h2>Посмотрите, что<br>находится рядом</h2><p class="lead">Укажите адрес дома. FAIR подключится к нашему Geo-сервису, найдёт координаты и покажет нанесённые на OpenStreetMap объекты в радиусе 500 метров.</p></div>
+    <div class="neighborhood-panel glass reveal">
+      <form id="neighborhoodForm" class="neighborhood-form">
+        <label for="neighborhoodAddress">Адрес дома</label>
+        <div class="neighborhood-input-row"><input id="neighborhoodAddress" type="text" autocomplete="street-address" placeholder="Йошкар-Ола, Ленинский проспект, 24" required><button class="btn btn-primary" id="neighborhoodSubmit" type="submit">Анализировать район <span aria-hidden="true">↗</span></button></div>
+      </form>
+      <p class="neighborhood-status" id="neighborhoodStatus" role="status" aria-live="polite">Пока анализируется адрес вручную. После подключения реальных квартир адрес будет подставляться из карточки объекта.</p>
+      <div id="neighborhoodResult" hidden>
+        <div class="neighborhood-stats" id="neighborhoodStats"></div>
+        <div class="neighborhood-layout">
+          <div class="neighborhood-map-wrap"><div id="fairGeoMap" aria-label="Карта объектов рядом с домом"></div><p class="neighborhood-map-caption">Центральная метка — выбранный дом. Расстояния рассчитаны по прямой.</p></div>
+          <aside class="neighborhood-places"><div class="neighborhood-places-head"><h3>Объекты рядом</h3><span id="neighborhoodPlacesCount"></span></div><div id="neighborhoodPlacesList"></div></aside>
+        </div>
+        <p class="neighborhood-disclaimer" id="neighborhoodDisclaimer"></p>
+      </div>
+    </div>
+  </div>
+</section>
 
 <!-- CTA -->
 <section style="padding-top:20px">
@@ -568,6 +613,7 @@ footer{padding:50px 0 60px;border-top:1px solid var(--line);margin-top:70px}
   </div>
 </footer>
 
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 (function(){
 'use strict';
@@ -955,6 +1001,59 @@ async function loadLiveData(){
  try{var data=await apiRequest('/api/apartments');A=(data.apartments||[]).map(normalizeApartment);L=A;renderGrid();renderAnalytics();renderCriteria();side();statusText('catalogStatus','Демо-каталог: '+A.length+' учебных записей. Не реальные объявления.')}
  catch(error){statusText('catalogStatus','Не удалось загрузить каталог: '+error.message,true);$('#grid').innerHTML='<div class="empty-state">Каталог недоступен. Проверьте backend и подключение базы данных.</div>';setText('heroDataNote','Не удалось получить данные с сервера.')}
 }
+var fairGeoMap=null,fairGeoLayer=null;
+function renderNeighborhood(data){
+ var location=data.location||{},places=Array.isArray(data.places)?data.places:[];
+ $('#neighborhoodResult').hidden=false;
+ var counts=data.counts||{};
+ var statItems=[['Всего объектов',data.total||places.length],['Радиус',((data.radius_m||500)/1000).toLocaleString('ru-RU')+' км']];
+ Object.keys(counts).sort().forEach(function(category){statItems.push([category,counts[category]])});
+ $('#neighborhoodStats').innerHTML=statItems.map(function(item){return '<div class="neighborhood-stat"><b>'+esc(String(item[1]))+'</b>'+esc(String(item[0]))+'</div>'}).join('');
+ $('#neighborhoodPlacesCount').textContent=places.length+' найдено';
+ var grouped={};places.forEach(function(place){var key=place.category||'Другие объекты';(grouped[key]||(grouped[key]=[])).push(place)});
+ var categoryNames=Object.keys(grouped).sort(function(a,b){return a.localeCompare(b,'ru')});
+ $('#neighborhoodPlacesList').innerHTML=categoryNames.length?categoryNames.map(function(category){
+  var rows=grouped[category].slice().sort(function(a,b){return Number(a.distance_m||0)-Number(b.distance_m||0)});
+  return '<div class="neighborhood-category">'+esc(category)+' · '+rows.length+'</div>'+rows.map(function(place){
+   var address=place.address?'<small>'+esc(String(place.address))+'</small>':'';
+   var link=place.osm_url?'<a href="'+esc(String(place.osm_url))+'" target="_blank" rel="noopener" aria-label="Открыть объект на OpenStreetMap">↗</a>':'';
+   return '<div class="neighborhood-place"><div><strong>'+esc(String(place.name||'Объект без названия'))+'</strong>'+address+link+'</div><span class="neighborhood-place-distance">'+esc(String(place.distance_m||0))+' м</span></div>';
+  }).join('');
+ }).join(''):'<p class="neighborhood-status">В радиусе поиска объекты не найдены. Это не означает, что их нет на местности.</p>';
+ $('#neighborhoodDisclaimer').textContent='Источник: OpenStreetMap contributors. '+(data.methodology&&data.methodology.distance||'Расстояние по прямой.')+' '+(data.methodology&&data.methodology.coverage||'Полнота данных зависит от карты.')+' '+(data.methodology&&data.methodology.buildings||'');
+ if(!window.L)return;
+ var lat=Number(location.lat),lon=Number(location.lon);
+ if(!Number.isFinite(lat)||!Number.isFinite(lon))return;
+ if(!fairGeoMap){
+  fairGeoMap=window.L.map('fairGeoMap',{scrollWheelZoom:false});
+  window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(fairGeoMap);
+  fairGeoLayer=window.L.layerGroup().addTo(fairGeoMap);
+ }
+ fairGeoLayer.clearLayers();
+ fairGeoMap.setView([lat,lon],16);
+ window.L.circle([lat,lon],{radius:Number(data.radius_m||500),color:'#7C8CFF',weight:1,fillColor:'#7C8CFF',fillOpacity:.08}).addTo(fairGeoLayer);
+ window.L.circleMarker([lat,lon],{radius:9,color:'#fff',weight:3,fillColor:'#7C8CFF',fillOpacity:1}).bindPopup('<b>Выбранный дом</b><br>'+esc(String(location.display_name||''))).addTo(fairGeoLayer);
+ places.forEach(function(place){
+  var pLat=Number(place.lat),pLon=Number(place.lon);
+  if(!Number.isFinite(pLat)||!Number.isFinite(pLon))return;
+  window.L.circleMarker([pLat,pLon],{radius:5,color:'#fff',weight:1,fillColor:'#5BF0C4',fillOpacity:.9})
+   .bindPopup('<b>'+esc(String(place.name||'Объект'))+'</b><br>'+esc(String(place.category||''))+' · '+esc(String(place.distance_m||0))+' м').addTo(fairGeoLayer);
+ });
+ requestAnimationFrame(function(){fairGeoMap.invalidateSize()});
+}
+async function runNeighborhoodAnalysis(event){
+ if(event)event.preventDefault();
+ var address=$('#neighborhoodAddress').value.trim(),button=$('#neighborhoodSubmit');
+ if(address.length<4){statusText('neighborhoodStatus','Введите город, улицу и номер дома.',true);return}
+ button.disabled=true;statusText('neighborhoodStatus','Определяем координаты и ищем объекты на OpenStreetMap…');
+ try{
+  var data=await apiRequest('/api/neighborhood/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({address:address})});
+  renderNeighborhood(data);statusText('neighborhoodStatus','Найден адрес: '+(data.location.display_name||address)+'. Объектов: '+(data.total||0)+'.');
+  $('#neighborhoodResult').scrollIntoView({behavior:'smooth',block:'nearest'});
+ }catch(error){statusText('neighborhoodStatus','Не удалось проанализировать район: '+error.message,true)}
+ finally{button.disabled=false}
+}
+$('#neighborhoodForm')?.addEventListener('submit',runNeighborhoodAnalysis);
 loadLiveData();
 })();
 </script>

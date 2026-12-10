@@ -358,9 +358,12 @@ def _interpret_with_llm(message, previous_filters=None, history=None):
         # a separately configured Gemini fallback model. Both remain Gemini inference.
         if status == 503:
             fallback_model = os.getenv("FAIR_LLM_FALLBACK_MODEL", "gemini-3.5-flash-lite").strip()
-            candidate_models = [model]
+            # Prefer the known-good secondary model first: production logs show
+            # gemini-3.1-flash-lite frequently returns 503 while 3.5 succeeds.
+            candidate_models = []
             if fallback_model and fallback_model != model:
                 candidate_models.append(fallback_model)
+            candidate_models.append(model)
             validated, successful_model = _try_native_gemini_models(
                 candidate_models, api_key, messages
             )

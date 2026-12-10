@@ -183,6 +183,14 @@ def parse_message(message):
     # Convert preferences to ranking hints instead of strict SQL filters.
     soft = filters.setdefault("soft_preferences", {})
     if has_soft_cue or re.search(r"(?:ближе к центру|поближе к центру|в центре|не на окраине)", text):
+        if "rooms" in filters:
+            soft["rooms"] = filters.pop("rooms")
+        for floor_key in (
+            "floor", "min_floor", "max_floor", "exclude_first_floor",
+            "exclude_last_floor", "total_floors"
+        ):
+            if floor_key in filters:
+                soft[floor_key] = filters.pop(floor_key)
         if "target_area" in filters:
             soft["target_area"] = filters.pop("target_area")
             soft["area_tolerance"] = filters.pop("area_tolerance", 5)
@@ -254,6 +262,30 @@ def search_apartments(filters):
         weighted_total = 0.0
         weight_total = 0.0
         reasons = []
+        if preferences.get("rooms") is not None:
+            room_points = 100.0 if row.get("rooms") == preferences["rooms"] else 0.0
+            weighted_total += room_points * 0.40
+            weight_total += 0.40
+            if room_points:
+                reasons.append("подходящая комнатность")
+        if preferences.get("floor") is not None and row.get("floor") is not None:
+            floor_points = max(0.0, 100.0 - abs(float(row["floor"]) - float(preferences["floor"])) * 20.0)
+            weighted_total += floor_points * 0.30
+            weight_total += 0.30
+            if floor_points >= 80:
+                reasons.append("подходящий этаж")
+        if preferences.get("exclude_first_floor") and row.get("floor") is not None:
+            floor_points = 100.0 if int(row["floor"]) > 1 else 0.0
+            weighted_total += floor_points * 0.30
+            weight_total += 0.30
+            if floor_points:
+                reasons.append("не первый этаж")
+        if preferences.get("exclude_last_floor") and row.get("floor") is not None and row.get("total_floors") is not None:
+            floor_points = 100.0 if int(row["floor"]) < int(row["total_floors"]) else 0.0
+            weighted_total += floor_points * 0.30
+            weight_total += 0.30
+            if floor_points:
+                reasons.append("не последний этаж")
         if preferences.get("target_area") is not None:
             target = float(preferences["target_area"])
             tolerance = float(preferences.get("area_tolerance", 5))
@@ -305,6 +337,14 @@ def _describe_filters(filters):
     if filters.get("flexible_max_price") is not None:
         parts.append("возможен небольшой выход за бюджет до " + format(filters["flexible_max_price"] / 1_000_000, ".2f").rstrip("0").rstrip(".") + " млн ₽")
     soft = filters.get("soft_preferences") or {}
+    if soft.get("rooms") is not None:
+        parts.append("желательно " + ("студия" if soft["rooms"] == 0 else str(soft["rooms"]) + "-комнатная"))
+    if soft.get("floor") is not None:
+        parts.append("желательно " + str(soft["floor"]) + " этаж")
+    if soft.get("exclude_first_floor"):
+        parts.append("желательно не первый этаж")
+    if soft.get("exclude_last_floor"):
+        parts.append("желательно не последний этаж")
     if soft.get("target_area") is not None:
         parts.append("желательно около " + f"{soft['target_area']:g}" + " м²")
     if soft.get("min_area") is not None:
@@ -384,6 +424,16 @@ def process_message(message, previous_filters=None):
                 search_filters.pop(key, None)
 
     soft_preferences = filters.get("soft_preferences") or {}
+    soft_floor_keys = (
+        "floor", "exclude_first_floor", "exclude_last_floor", "total_floors"
+    )
+    if any(soft_preferences.get(key) is not None for key in soft_floor_keys):
+        soft_floor_count = Apartment.query.filter(Apartment.floor.isnot(None)).count()
+        if soft_floor_count == 0:
+            limitations.append(
+                "В каталоге пока нет заполненных этажей. Этажные пожелания сохранены, "
+                "но пока не влияют на ранжирование."
+            )
     if soft_preferences.get("city_center"):
         center_data_count = Apartment.query.filter(
             Apartment.center_km.isnot(None)

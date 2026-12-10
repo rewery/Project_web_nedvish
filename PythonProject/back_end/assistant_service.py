@@ -190,8 +190,8 @@ def parse_message(message):
         if value is not None:
             filters["floor"] = int(value)
     else:
-        higher = re.search(r"(?:выше|начиная с|не ниже)\s*" + floor_num + r"\s*(?:-го\s*)?(?:этажа|этаж\w*)", text)
-        lower = re.search(r"(?:ниже|не выше|максимум)\s*" + floor_num + r"\s*(?:-го\s*)?(?:этажа|этаж\w*)", text)
+        higher = re.search(r"(?:(?<!не )выше|начиная с|не ниже)\s*" + floor_num + r"\s*(?:-го\s*)?(?:этажа|этаж\w*)", text)
+        lower = re.search(r"(?:(?<!не )ниже|не выше|максимум)\s*" + floor_num + r"\s*(?:-го\s*)?(?:этажа|этаж\w*)", text)
         if higher:
             value = _number(higher.group(1))
             if value is not None:

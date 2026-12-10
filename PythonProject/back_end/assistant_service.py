@@ -544,8 +544,8 @@ def parse_message(message):
 
     # A desired lower area bound can coexist with an approximate target area.
     soft_min_area = re.search(
-        r"(?:желательно|предпочтительно|в идеале|по возможности)\\s*"
-        r"(?:не\\s+меньше|от)\\s*(\\d+(?:[.,]\\d+)?)\\s*" + area_unit,
+        r"(?:желательно|предпочтительно|в идеале|по возможности)\s*"
+        r"(?:не\s+меньше|от)\s*(\d+(?:[.,]\d+)?)\s*" + area_unit,
         text,
     )
     if soft_min_area:
@@ -652,7 +652,7 @@ def parse_message(message):
         soft["max_price"] = filters.pop("max_price")
     # Explicitly undesirable last floor is a ranking preference, not a hard exclusion.
     if re.search(
-        r"последн\\w*\\s+этаж\\w*.{0,30}(?:нежелател\\w*|не\\s+желател\\w*|лучше\\s+не)",
+        r"последн\w*\s+этаж\w*.{0,30}(?:нежелател\w*|не\s+желател\w*|лучше\s+не)",
         text,
     ):
         soft["exclude_last_floor"] = True

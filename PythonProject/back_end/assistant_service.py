@@ -381,6 +381,12 @@ def process_message(message, previous_filters=None):
     previous_soft = dict(filters.get("soft_preferences") or {})
     incoming_soft = incoming.pop("soft_preferences", None)
     filters.update(incoming)
+    normalized_message = str(message or "").lower().replace("ё", "е")
+    if re.search(r"\bстрого\b|\bни рублем\b|\bни копейкой\b", normalized_message):
+        filters.pop("flexible_max_price", None)
+    elif re.search(r"(?:можно|готов\w*|допустимо|не страшно).{0,30}(?:чуть|немного|слегка)?\s*(?:дороже|выше бюджета|выйти за бюджет)|(?:чуть|немного)\s+дороже", normalized_message):
+        if filters.get("max_price"):
+            filters["flexible_max_price"] = int(filters["max_price"] * 1.10)
     if incoming_soft is not None:
         previous_soft.update(incoming_soft)
         filters["soft_preferences"] = previous_soft
@@ -458,6 +464,10 @@ def process_message(message, previous_filters=None):
     understood = _describe_filters(filters)
     if apartments:
         reply = "Понял запрос" + (": " + ", ".join(understood) if understood else "") + f". Нашёл вариантов: {len(apartments)}."
+        if filters.get("soft_preferences"):
+            reply += " Желательные параметры влияют на порядок рекомендаций, но не исключают подходящие квартиры автоматически."
+        if filters.get("flexible_max_price"):
+            reply += " Небольшой выход за исходный бюджет допускается только в пределах 10%."
         if limitations:
             reply += " " + " ".join(limitations)
     elif limitations:

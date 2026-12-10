@@ -92,7 +92,7 @@ def parse_message(message):
         r"(?P<high>\d+(?:[.,]\d+)?)\s*(?P<high_unit>" + money_unit + r")?",
         text,
     )
-    if budget_range:
+    if budget_range and (budget_range.group("low_unit") or budget_range.group("high_unit")):
         low = _number(budget_range.group("low"))
         high = _number(budget_range.group("high"))
         low_unit = budget_range.group("low_unit") or budget_range.group("high_unit")

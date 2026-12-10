@@ -23,3 +23,5 @@ jobs:
         run: pip install -r requirements.txt
       - name: Run assistant parser regression tests
         run: python -m unittest discover -s tests -v
+      - name: Check frontend inline JavaScript syntax
+        run: python tests/check_frontend_syntax.py

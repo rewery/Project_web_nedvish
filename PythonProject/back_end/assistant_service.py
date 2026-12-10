@@ -975,9 +975,13 @@ def _explicit_budget_split(message):
     number = r"(\d+(?:[.,]\d+)?)\s*(млн\w*|миллион\w*|тыс\w*|тысяч\w*)"
     preferred = re.search(r"(?:желательно|предпочтительно|в идеале)\s*(?:в пределах|до)\s*" + number, text)
     absolute = re.search(
-        r"(?:могу\s+рассмотреть\s+(?:цену\s+)?до|рассмотреть\s+цену\s+до|допустимый\s+максимум\s*[:—-]?\s*|но\s+до)\s*" + number,
+        r"(?:могу\s+рассмотреть\s+(?:цену\s+)?до|рассмотреть\s+цену\s+до|допустимый\s+максимум\s*[:—-]?\s*)\s*" + number,
         text,
     )
+    if not absolute:
+        # Fallback: use the last explicit "до N млн" after a concession marker.
+        concession = re.search(r"(?:но|однако|при этом).{0,100}(?:могу|готов|допускаю).{0,80}?до\s*" + number, text)
+        absolute = concession
     def amount(match):
         if not match:
             return None
@@ -1004,14 +1008,16 @@ def _merge_explicit_message_constraints(incoming, message):
     preferred_budget, absolute_budget = _explicit_budget_split(message)
     if preferred_budget is not None:
         soft["max_price"] = preferred_budget
+    # A strict first-floor exclusion must never remain duplicated as a soft preference.
+    if parsed.get("exclude_first_floor") is True or incoming.get("exclude_first_floor") is True:
+        soft.pop("exclude_first_floor", None)
     if absolute_budget is not None:
         incoming["max_price"] = absolute_budget
         incoming.pop("flexible_max_price", None)
     normalized = str(message or "").lower().replace("ё", "е")
     if re.search(r"последн\w*\s+этаж\w*.{0,30}(?:нежелател\w*|не\s+желател\w*|лучше\s+не)", normalized):
         soft["exclude_last_floor"] = True
-        if not parsed.get("exclude_last_floor"):
-            incoming.pop("exclude_last_floor", None)
+        incoming.pop("exclude_last_floor", None)
     if soft:
         incoming["soft_preferences"] = soft
     return incoming

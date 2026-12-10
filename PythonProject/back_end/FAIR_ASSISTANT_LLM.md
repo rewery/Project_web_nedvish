@@ -3,7 +3,7 @@
 The chat supports two modes:
 
 - **Rules mode** works without credentials. It recognizes a limited set of explicit Russian apartment-search phrases and keeps structured filters between turns.
-- **LLM mode** uses a configurable OpenAI-compatible Chat Completions endpoint to understand paraphrases, typos, conversational follow-ups, independent questions and requests to change/remove criteria. The model only interprets the request; apartment search, price analysis and ranking remain on the FAIR backend.
+- **LLM mode** uses Google Gemini API on its free tier by default, through the OpenAI-compatible Chat Completions endpoint to understand paraphrases, typos, conversational follow-ups, independent questions and requests to change/remove criteria. The model only interprets the request; apartment search, price analysis and ranking remain on the FAIR backend.
 
 ## Render environment variables
 
@@ -11,15 +11,15 @@ Set these variables on the `Project_web_nedvish-3` web service:
 
 | Variable | Required | Meaning |
 |---|---:|---|
-| `FAIR_LLM_API_KEY` | yes | Secret API key for the chosen provider |
-| `FAIR_LLM_MODEL` | yes | Exact model identifier supported by that provider |
-| `FAIR_LLM_BASE_URL` | no | API root ending before `/chat/completions`; defaults to `https://api.openai.com/v1` |
+| `FAIR_LLM_API_KEY` | yes | Gemini API key from Google AI Studio |
+| `FAIR_LLM_MODEL` | no | Defaults to `gemini-3.1-flash-lite` |
+| `FAIR_LLM_BASE_URL` | no | Defaults to `https://generativelanguage.googleapis.com/v1beta/openai` |
 
 Example shape (replace the values with the provider's actual credentials and model):
 
 ```text
-FAIR_LLM_BASE_URL=https://api.provider.example/v1
-FAIR_LLM_MODEL=provider-model-id
+FAIR_LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai
+FAIR_LLM_MODEL=gemini-3.1-flash-lite
 FAIR_LLM_API_KEY=<secret>
 ```
 
@@ -33,4 +33,4 @@ The model receives the current search filters, the current user message, and up 
 
 ## Current limitations
 
-The LLM does not make up listing facts. Questions about market overpricing are answered only from comparable records already in the FAIR catalogue. With demo listings, such results are not a statement about the whole Yoshkar-Ola market. A model key and model identifier are required to enable free-form language understanding; without them the UI explicitly shows rules mode.
+The LLM does not make up listing facts. Questions about market overpricing are answered only from comparable records already in the FAIR catalogue. With demo listings, such results are not a statement about the whole Yoshkar-Ola market. Only the Gemini API key is required to enable free-form language understanding; model and endpoint defaults are already configured. The free tier has usage limits and may be unavailable in some Google AI Studio projects.

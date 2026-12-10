@@ -15,7 +15,7 @@ NUMBER_WORDS = {
     "два": 2, "две": 2, "двушку": 2, "второй": 2, "втором": 2,
     "три": 3, "трех": 3, "трёх": 3, "третьем": 3, "третий": 3,
     "четыре": 4, "четырех": 4, "четырёх": 4, "четвертом": 4,
-    "пять": 5, "пяти": 5, "пятый": 5, "пятом": 5,
+    "пять": 5, "пяти": 5, "пятый": 5, "пятом": 5, "пятого": 5, "пятому": 5, "четвертого": 4,
     "шесть": 6, "шести": 6, "семь": 7, "семи": 7,
     "восемь": 8, "восьми": 8, "девять": 9, "девяти": 9,
     "десять": 10, "десяти": 10, "одиннадцать": 11,
@@ -74,7 +74,7 @@ def parse_message(message):
         value = _number(budget_match.group("num"))
         unit = budget_match.group("unit") or ""
         if value is not None:
-            if unit.startswith(("млн", "миллион")) or (value < 1000 and "руб" not in unit and "₽" not in unit and value < 100):
+            if unit.startswith(("млн", "миллион")):
                 value *= 1_000_000
             elif unit.startswith(("тыс", "тысяч")):
                 value *= 1_000
@@ -102,7 +102,7 @@ def parse_message(message):
             text,
         )
         if area_match:
-            value = float(area_match.group("num").replace(",", "."))
+            value = _number(area_match.group("num"))
             op = area_match.group("op") or ""
             if op in ("от", "больше", "выше", "не меньше"):
                 filters["min_area"] = value
@@ -123,7 +123,7 @@ def parse_message(message):
     if re.search(r"не\s+(?:на\s+)?последн\w*\s+этаж", text):
         filters["exclude_last_floor"] = True
     exact_floor = re.search(r"(?:на\s+)?(?:\bэтаж\s*)?" + floor_num + r"\s*(?:-м\s*)?этаж(?:е)?\b", text)
-    if exact_floor:
+    if exact_floor and not filters.get("exclude_first_floor") and not filters.get("exclude_last_floor"):
         value = _number(exact_floor.group(1))
         if value is not None:
             filters["floor"] = int(value)
@@ -144,7 +144,7 @@ def parse_message(message):
         text,
     )
     if building:
-        value = _number(building.group(1))
+        value = _number(building.group(1) or building.group(2))
         if value is not None:
             filters["total_floors"] = int(value)
 

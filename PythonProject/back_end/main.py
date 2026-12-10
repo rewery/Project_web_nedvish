@@ -131,6 +131,7 @@ def assistant_chat():
 
     message = payload.get("message")
     filters = payload.get("filters", {})
+    history = payload.get("history", [])
 
     if not isinstance(message, str) or not message.strip():
         return jsonify({"error": "Введите сообщение."}), 400
@@ -140,9 +141,18 @@ def assistant_chat():
 
     if not isinstance(filters, dict):
         return jsonify({"error": "Некорректные параметры поиска."}), 400
+    if not isinstance(history, list) or len(history) > 12:
+        return jsonify({"error": "Некорректная история диалога."}), 400
+    safe_history = [
+        {"role": item.get("role"), "content": item.get("content", "")[:1200]}
+        for item in history
+        if isinstance(item, dict)
+        and item.get("role") in ("user", "assistant")
+        and isinstance(item.get("content"), str)
+    ]
 
     try:
-        result = process_message(message, filters)
+        result = process_message(message, filters, safe_history)
         return jsonify(result)
 
     except (TypeError, ValueError) as exc:

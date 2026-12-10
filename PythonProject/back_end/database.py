@@ -1,7 +1,7 @@
 import os
 
 from flask_sqlalchemy import SQLAlchemy
-from sqlalchemy import URL, text
+from sqlalchemy import URL
 from sqlalchemy.engine import make_url
 
 db = SQLAlchemy()
@@ -37,13 +37,3 @@ def init_database(app):
 
     db.init_app(app)
 
-    # Безопасное расширение существующей таблицы: данные квартир не удаляются.
-    # Значения этажей для старых записей остаются неизвестными (NULL).
-    with app.app_context():
-        with db.engine.begin() as connection:
-            connection.execute(text(
-                "ALTER TABLE apartments ADD COLUMN IF NOT EXISTS floor INTEGER"
-            ))
-            connection.execute(text(
-                "ALTER TABLE apartments ADD COLUMN IF NOT EXISTS total_floors INTEGER"
-            ))

@@ -602,6 +602,10 @@ def initialize_database():
 
     with app.app_context():
         db.create_all()
+        # Additive migration for apartment floor data; existing records stay NULL.
+        with db.engine.begin() as connection:
+            connection.execute(text("ALTER TABLE apartments ADD COLUMN IF NOT EXISTS floor INTEGER"))
+            connection.execute(text("ALTER TABLE apartments ADD COLUMN IF NOT EXISTS total_floors INTEGER"))
         # Serialize first-run seeding so multiple Gunicorn workers do not insert
         # the same demo records concurrently.
         with db.engine.begin() as connection:

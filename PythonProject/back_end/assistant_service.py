@@ -51,11 +51,14 @@ def parse_message(message):
         "хотелось бы", "в идеале", "по возможности"
     )
     has_soft_cue = any(cue in text for cue in soft_cues)
-    relaxes_budget = bool(re.search(
-        r"(?:можно|готов\w*|допустимо|не страшно).{0,30}(?:чуть|немного|слегка)?\s*(?:дороже|выше бюджета|выйти за бюджет)|"
-        r"(?:чуть|немного)\s+дороже",
-        text
-    ))
+    relaxes_budget = (
+        not re.search(r"\bстрого\b|\bни рублем\b|\bни копейкой\b", text)
+        and bool(re.search(
+            r"(?:можно|готов\w*|допустимо|не страшно).{0,30}(?:чуть|немного|слегка)?\s*(?:дороже|выше бюджета|выйти за бюджет)|"
+            r"(?:чуть|немного)\s+дороже",
+            text
+        ))
+    )
     if re.search(r"(?:не обязательно|не критично|не принципиально).{0,25}(?:центр|площад|цен|бюджет)", text):
         filters.setdefault("soft_preferences", {})
         if re.search(r"(?:центр)", text):
@@ -248,33 +251,41 @@ def search_apartments(filters):
     rows = [apartment.to_dict() for apartment in query.all()]
     preferences = filters.get("soft_preferences") or {}
     for row in rows:
-        score = 0.0
+        weighted_total = 0.0
+        weight_total = 0.0
         reasons = []
         if preferences.get("target_area") is not None:
             target = float(preferences["target_area"])
             tolerance = float(preferences.get("area_tolerance", 5))
             difference = abs(float(row.get("area") or 0) - target)
             area_points = max(0.0, 100.0 - max(0.0, difference - tolerance) * 5.0)
-            score += area_points * 0.45
+            weighted_total += area_points * 0.45
+            weight_total += 0.45
             if area_points >= 90:
                 reasons.append("площадь близка к желаемой")
         if preferences.get("min_area") is not None:
             actual = float(row.get("area") or 0)
-            score += (100.0 if actual >= float(preferences["min_area"]) else max(0.0, actual / float(preferences["min_area"]) * 100.0)) * 0.35
+            area_points = 100.0 if actual >= float(preferences["min_area"]) else max(0.0, actual / float(preferences["min_area"]) * 100.0)
+            weighted_total += area_points * 0.35
+            weight_total += 0.35
+            if actual >= float(preferences["min_area"]):
+                reasons.append("площадь соответствует пожеланию")
         preferred_max = preferences.get("max_price")
         if preferred_max:
             price = float(row.get("price") or 0)
             price_points = 100.0 if price <= preferred_max else max(0.0, 100.0 - (price - preferred_max) / preferred_max * 100.0)
-            score += price_points * 0.35
+            weighted_total += price_points * 0.35
+            weight_total += 0.35
             if price <= preferred_max:
                 reasons.append("в желаемом бюджете")
-        if preferences.get("city_center"):
-            center_km = row.get("center_km")
-            if center_km is not None:
-                center_points = max(0.0, 100.0 - float(center_km) * 10.0)
-                score += center_points * 0.30
-                if float(center_km) <= 3:
-                    reasons.append("относительно близко к центру")
+        if preferences.get("city_center") and row.get("center_km") is not None:
+            center_km = float(row["center_km"])
+            center_points = max(0.0, 100.0 - center_km * 10.0)
+            weighted_total += center_points * 0.30
+            weight_total += 0.30
+            if center_km <= 3:
+                reasons.append("относительно близко к центру")
+        score = weighted_total / weight_total if weight_total else 0.0
         if filters.get("flexible_max_price") and row.get("price") is not None:
             if row["price"] > filters.get("max_price", filters["flexible_max_price"]):
                 score -= 20.0

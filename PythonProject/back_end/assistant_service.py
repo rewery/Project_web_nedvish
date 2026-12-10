@@ -259,8 +259,25 @@ def process_message(message, previous_filters=None):
             "data_limitations": [],
         }
 
+    limitations = []
+    search_filters = dict(filters)
+    if _has_floor_constraints(filters):
+        floor_data_count = Apartment.query.filter(
+            Apartment.floor.isnot(None)
+        ).count()
+        if floor_data_count == 0:
+            limitations.append(
+                "В текущем каталоге пока нет заполненных данных об этажах и этажности домов. "
+                "Показываю совпадения по остальным параметрам, но этаж проверить нельзя."
+            )
+            for key in (
+                "floor", "min_floor", "max_floor", "total_floors",
+                "exclude_first_floor", "exclude_last_floor"
+            ):
+                search_filters.pop(key, None)
+
     try:
-        apartments = search_apartments(filters)
+        apartments = search_apartments(search_filters)
     except SQLAlchemyError:
         return {
             "reply": "Не удалось загрузить каталог из PostgreSQL. Попробуй позже.",
@@ -271,11 +288,6 @@ def process_message(message, previous_filters=None):
         }
 
     understood = _describe_filters(filters)
-    limitations = []
-    if _has_floor_constraints(filters):
-        floor_data_count = Apartment.query.filter(Apartment.floor.isnot(None)).count()
-        if floor_data_count == 0:
-            limitations.append("В текущем каталоге пока нет заполненных данных об этажах и этажности домов. Я сохранил это пожелание, но не могу достоверно отфильтровать квартиры по этажу.")
     if apartments:
         reply = "Понял запрос" + (": " + ", ".join(understood) if understood else "") + f". Нашёл вариантов: {len(apartments)}."
     elif limitations:

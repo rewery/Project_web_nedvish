@@ -85,27 +85,48 @@ def parse_message(message):
         if match:
             filters["rooms"] = int(match.group(1))
 
-    # Budget supports max/min/range and million/thousand shorthand.
-    budget_match = re.search(
-        r"(?P<op>до|не дороже|максимум|не более|от|начиная с|дороже)\s*"
-        r"(?P<num>\d[\d\s.,]*)\s*(?P<unit>млн\w*|миллион\w*|тыс\w*|тысяч\w*|руб\w*|₽)",
+    # Budget supports upper/lower bounds and ranges, with million/thousand shorthand.
+    money_unit = r"(?:млн\\w*|миллион\\w*|тыс\\w*|тысяч\\w*|руб\\w*|₽)"
+    budget_range = re.search(
+        r"(?:от\\s*)?(?P<low>\\d+(?:[.,]\\d+)?)\\s*(?P<low_unit>" + money_unit + r")?\\s*(?:до|[-–—])\\s*"
+        r"(?P<high>\\d+(?:[.,]\\d+)?)\\s*(?P<high_unit>" + money_unit + r")",
         text,
     )
-    if budget_match:
-        value = _number(budget_match.group("num"))
-        unit = budget_match.group("unit") or ""
-        if value is not None:
+    if budget_range:
+        low = _number(budget_range.group("low"))
+        high = _number(budget_range.group("high"))
+        low_unit = budget_range.group("low_unit") or budget_range.group("high_unit")
+        high_unit = budget_range.group("high_unit") or low_unit
+        def _money_amount(amount, unit):
             if unit.startswith(("млн", "миллион")):
-                value *= 1_000_000
-            elif unit.startswith(("тыс", "тысяч")):
-                value *= 1_000
-            if value > 0:
-                if budget_match.group("op") in ("от", "начиная с", "дороже"):
-                    filters["min_price"] = int(value)
-                    filters.pop("max_price", None)
-                else:
-                    filters["max_price"] = int(value)
-                    filters.pop("min_price", None)
+                return int(amount * 1_000_000)
+            if unit.startswith(("тыс", "тысяч")):
+                return int(amount * 1_000)
+            return int(amount)
+        if low is not None and high is not None and low_unit and high_unit:
+            filters["min_price"] = _money_amount(low, low_unit)
+            filters["max_price"] = _money_amount(high, high_unit)
+    else:
+        budget_match = re.search(
+            r"(?P<op>до|не дороже|максимум|не более|от|начиная с|дороже)\\s*"
+            r"(?P<num>\\d[\\d\\s.,]*)\\s*(?P<unit>" + money_unit + r")",
+            text,
+        )
+        if budget_match:
+            value = _number(budget_match.group("num"))
+            unit = budget_match.group("unit") or ""
+            if value is not None:
+                if unit.startswith(("млн", "миллион")):
+                    value *= 1_000_000
+                elif unit.startswith(("тыс", "тысяч")):
+                    value *= 1_000
+                if value > 0:
+                    if budget_match.group("op") in ("от", "начиная с", "дороже"):
+                        filters["min_price"] = int(value)
+                        filters.pop("max_price", None)
+                    else:
+                        filters["max_price"] = int(value)
+                        filters.pop("min_price", None)
 
     # Area: upper/lower bounds, ranges, or an approximate target.
     area_unit = r"(?:м\s*(?:²|2|кв\.?\s*м)?|квадрат\w*|кв\.?\s*м)"
@@ -415,10 +436,13 @@ def process_message(message, previous_filters=None):
         filters.pop("max_area", None)
     if "max_area" in incoming and "min_area" not in incoming:
         filters.pop("min_area", None)
-    if "target_area" in incoming:
+    if "target_area" in incoming or ("min_area" in incoming and "max_area" in incoming):
         filters.pop("min_area", None)
         filters.pop("max_area", None)
+        filters.pop("target_area", None)
     filters.update(incoming)
+    if "rooms" in incoming and incoming.get("rooms") is not None and isinstance(filters.get("soft_preferences"), dict):
+        filters["soft_preferences"].pop("rooms", None)
     normalized_message = str(message or "").lower().replace("ё", "е")
     if re.search(r"\bстрого\b|\bни рублем\b|\bни копейкой\b", normalized_message):
         filters.pop("flexible_max_price", None)

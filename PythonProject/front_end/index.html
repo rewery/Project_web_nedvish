@@ -802,8 +802,8 @@ function statusText(id,value,error){var el=document.getElementById(id);if(el){el
 function title(p){return p.rooms==null?'Комнатность не указана · '+(p.area==null?'площадь не указана':p.area+' м²'):(p.rooms===0?'Студия':p.rooms+'-комн.')+' · '+(p.area==null?'площадь не указана':p.area+' м²');}
 function normalizeApartment(p){
  return {id:String(p.id||'listing'),rooms:p.rooms,price:Number(p.price||0)/1000000,priceRub:Number(p.price||0),area:p.area,cond:p.building_condition||'не указано',
- kin:p.kindergarten_minutes,sch:p.school_minutes,ctr:p.center_km,metro:p.metro_minutes,city:p.city||'',source:p.source||'demo',
- market:null,dev:null,hue:(String(p.id||'x').charCodeAt(0)*17)%360};
+ kin:p.kindergarten_minutes,sch:p.school_minutes,ctr:p.center_km,metro:p.metro_minutes,floor:p.floor,totalFloors:p.total_floors,city:p.city||'',source:p.source||'demo',
+ market:null,dev:null,preferenceScore:p.preference_score,preferenceReasons:p.preference_reasons||[],hue:(String(p.id||'x').charCodeAt(0)*17)%360};
 }
 function render(){
  var bud=Number($('#budget').value),ta=Number($('#area').value);
@@ -905,7 +905,12 @@ async function runRecommendations(){
 }
 $('#runRecommendations')?.addEventListener('click',runRecommendations);
 function miniCards(list){
- return list.map(function(p){return '<div class="mini"><div class="m-art">'+art(p)+'</div><div><b>'+esc(title(p))+'</b><small>'+esc(p.city||'')+' · '+apiMillion(p.priceRub)+'</small></div></div>'}).join('');
+ return list.map(function(p){
+  var details=[esc(p.city||''),apiMillion(p.priceRub),p.area==null?'':apiNumber(p.area,1)+' м²',
+   p.floor==null?'':('этаж '+p.floor+(p.totalFloors?' из '+p.totalFloors:''))].filter(Boolean).join(' · ');
+  var reasons=(p.preferenceReasons||[]).map(esc).join(' · ');
+  return '<div class="mini"><div class="m-art">'+art(p)+'</div><div><b>'+esc(title(p))+'</b><small>'+details+'</small>'+(reasons?'<small class="preference-reasons">Подходит: '+reasons+'</small>':'')+'</div></div>';
+ }).join('');
 }
 async function ask(q){
  q=String(q||'').trim();if(!q||window.fairBusy)return;window.fairBusy=true;addMsg(esc(q),'u');
@@ -913,6 +918,7 @@ async function ask(q){
  try{var data=await apiRequest('/api/assistant/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:q,filters:assistantFilters})});
   assistantFilters=data.filters||{};loading.textContent=data.reply||'Ответ получен.';
   if(Array.isArray(data.listings)&&data.listings.length){var normalized=data.listings.map(normalizeApartment);loading.insertAdjacentHTML('afterend',miniCards(normalized));}
+  if(Array.isArray(data.data_limitations)&&data.data_limitations.length){var note=document.createElement('div');note.className='assistant-note';note.textContent=data.data_limitations.join(' ');loading.insertAdjacentElement('afterend',note);}
  }catch(error){loading.textContent='Не удалось получить ответ: '+error.message}
  finally{window.fairBusy=false;msgs.scrollTop=msgs.scrollHeight}
 }

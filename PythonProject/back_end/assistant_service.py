@@ -61,7 +61,8 @@ _ALLOWED_SOFT_FILTERS = {
 
 
 def _llm_enabled():
-    return bool(os.getenv("FAIR_LLM_API_KEY") and os.getenv("FAIR_LLM_MODEL"))
+    # Gemini API free tier: only the user's API key is required.
+    return bool(os.getenv("FAIR_LLM_API_KEY"))
 
 
 def _validate_llm_interpretation(payload):
@@ -140,8 +141,8 @@ def _interpret_with_llm(message, previous_filters=None, history=None):
     """Use any OpenAI-compatible chat-completions endpoint when configured; fail closed to rules."""
     if not _llm_enabled():
         return None
-    base_url = os.getenv("FAIR_LLM_BASE_URL", "https://api.openai.com/v1").rstrip("/")
-    model = os.getenv("FAIR_LLM_MODEL", "")
+    base_url = os.getenv("FAIR_LLM_BASE_URL", "https://generativelanguage.googleapis.com/v1beta/openai").rstrip("/")
+    model = os.getenv("FAIR_LLM_MODEL", "gemini-3.1-flash-lite")
     api_key = os.getenv("FAIR_LLM_API_KEY", "")
     system_prompt = (
         "Ты — русскоязычный интеллектуальный помощник сервиса FAIR по подбору квартир. "

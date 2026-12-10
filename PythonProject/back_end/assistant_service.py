@@ -484,7 +484,7 @@ def detect_intent(message):
     return "apartment_search"
 
 
-def _market_question_result(intent):
+def _market_question_result(intent, previous_filters=None):
     """Compare catalogue listings only where at least three same-district peers exist."""
     rows = [item.to_dict() for item in Apartment.query.filter(
         Apartment.listing_status == "active"
@@ -498,9 +498,10 @@ def _market_question_result(intent):
             insufficient += 1
             continue
         deviation = analysis.get("deviation_percent")
-        if intent == "market_overpriced" and deviation > 0:
+        warning = (analysis.get("warning") or {}).get("code")
+        if intent == "market_overpriced" and warning == "possibly_overpriced":
             analyzed.append(row)
-        elif intent == "market_underpriced" and deviation < 0:
+        elif intent == "market_underpriced" and warning == "possibly_underpriced":
             analyzed.append(row)
     analyzed.sort(
         key=lambda item: abs(item["market_analysis"]["deviation_percent"]),
@@ -524,7 +525,7 @@ def _market_question_result(intent):
     return {
         "intent": intent,
         "reply": reply,
-        "filters": {},
+        "filters": dict(previous_filters or {}),
         "listings": analyzed[:10],
         "understood": ["анализ цены относительно аналогов"],
         "data_limitations": [
@@ -537,7 +538,7 @@ def process_message(message, previous_filters=None):
     """Route market questions separately; merge only messages that actually describe a search."""
     intent = detect_intent(message)
     if intent in ("market_overpriced", "market_underpriced"):
-        return _market_question_result(intent)
+        return _market_question_result(intent, previous_filters)
     if intent == "reset":
         return {
             "intent": "reset",

@@ -397,7 +397,7 @@ footer{padding:50px 0 60px;border-top:1px solid var(--line);margin-top:70px}
     <div class="hv" aria-hidden="true">
       <div class="hv-main glass">
         <div class="hv-top">
-          <div><small>Средняя цена за м² · вторичный рынок</small><div class="hv-price mono" id="heroPrice">—</div></div><span class="tag neutral">Росстат · Марий Эл</span>
+          <div><small>Средняя цена за м² · вторичный рынок</small><div class="hv-price mono" id="heroPrice">—</div></div><span class="tag neutral">Restate · Йошкар-Ола</span>
         </div>
         <div style="color:var(--muted);font-size:14px" id="heroPropertyInfo">Загружаем сведения из каталога…</div>
         <div class="gauge">
@@ -409,7 +409,7 @@ footer{padding:50px 0 60px;border-top:1px solid var(--line);margin-top:70px}
           <div class="gauge-val"><b class="mono" id="heroGaugeValue">—</b><span>учебных записей в базе</span></div>
         </div>
       </div>
-      <div class="float f1 glass"><b class="mono" style="color:var(--mint)" id="heroMedian">—</b><span>первичный рынок · Росстат</span></div>
+      <div class="float f1 glass"><b class="mono" style="color:var(--mint)" id="heroMedian">—</b><span>новостройки · Restate</span></div>
       <div class="float f2 glass"><div class="dot"><svg class="i"><use href="#i-shield"/></svg></div><div><b>Данные из каталога</b><span>без выдуманных объектов</span></div></div>
     </div>
   </div>
@@ -461,17 +461,17 @@ footer{padding:50px 0 60px;border-top:1px solid var(--line);margin-top:70px}
 <!-- ANALYTICS -->
 <section id="analytics">
   <div class="wrap">
-    <div class="sec-head reveal"><span class="eyebrow">Аналитика рынка</span><h2>Рынок в цифрах,<br>а не в ощущениях</h2><p class="lead">Официальный региональный ориентир Росстата за I квартал 2026 года. Это средние цены по Республике Марий Эл, а не оценка конкретной квартиры в Йошкар-Оле.</p></div>
+    <div class="sec-head reveal"><span class="eyebrow">Аналитика рынка</span><h2>Рынок в цифрах,<br>а не в ощущениях</h2><p class="lead">Срез цен предложения по объявлениям Йошкар-Олы за ноябрь 2026 года. Это не цены закрытых сделок.</p></div>
     <div class="dash">
       <article class="card glass c-chart reveal">
         <div class="chart-head">
-          <div><h3>Вторичный рынок: динамика цены за м²</h3><p class="sub">Республика Марий Эл · Росстат · I кв. 2025 → I кв. 2026</p></div>
-          <span class="tag neutral">Официальная статистика</span>
+          <div><h3>Вторичный рынок: динамика цены за м²</h3><p class="sub">Йошкар-Ола · Restate · 3–18 ноября 2026</p></div>
+          <span class="tag neutral">Цены предложений</span>
         </div>
         <div class="chart" id="lineChart"><div class="tip" id="tip"></div></div>
       </article>
       <div class="c-kpi">
-        <div class="kpi glass reveal"><small>Вторичный рынок · ₽/м²</small><b class="mono" id="kpiMedian">—</b><span class="tag neutral">Марий Эл · I кв. 2026</span></div><div class="kpi glass reveal"><small>Первичный рынок · ₽/м²</small><b class="mono" id="kpiCount">—</b><span class="tag neutral">Марий Эл · I кв. 2026</span></div><div class="kpi glass reveal"><small>Период статистики</small><b class="mono" id="kpiArea">I кв. 2026</b><span class="tag neutral">Опубликовано 05.05.2026</span></div>
+        <div class="kpi glass reveal"><small>Вторичный рынок · ₽/м²</small><b class="mono" id="kpiMedian">—</b><span class="tag neutral">Йошкар-Ола · 18.11.2026</span></div><div class="kpi glass reveal"><small>Первичный рынок · ₽/м²</small><b class="mono" id="kpiCount">—</b><span class="tag neutral">Йошкар-Ола · 18.11.2026</span></div><div class="kpi glass reveal"><small>Период статистики</small><b class="mono" id="kpiArea">I кв. 2026</b><span class="tag neutral">Срез на 18.11.2026</span></div>
       </div>
       <article class="card glass c-bars reveal">
         <h3>Важно о данных</h3><p class="sub">Как отличать рыночную статистику от учебного набора</p>
@@ -658,7 +658,7 @@ $('#heroAsk').addEventListener('submit',function(e){
 $$('.hero .chip').forEach(function(c){c.addEventListener('click',function(){$('#heroInput').value=c.dataset.q;$('#heroInput').focus()})});
 
 /* ---------- LINE CHART ---------- */
-var series=[84.8,91.906],months=['I кв. 2025','I кв. 2026'];
+var series=[131.4627,131.6074],months=['3 ноя','18 ноя'];
 function drawChart(n){
   var box=$('#lineChart'),W=640,H=260,pl=40,pr=16,pt=16,pb=30,d=series.slice(-n),m=months.slice(-n);
   var mn=Math.min.apply(null,d)-3,mx=Math.max.apply(null,d)+3;
@@ -669,7 +669,7 @@ function drawChart(n){
   for(var k=0;k<4;k++){var gv=mn+(mx-mn)*k/3;g+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+Y(gv)+'" y2="'+Y(gv)+'" stroke="var(--line)"/><text x="'+(pl-8)+'" y="'+(Y(gv)+4)+'" text-anchor="end" fill="var(--faint)" font-size="11" font-family="JetBrains Mono,monospace">'+Math.round(gv)+'</text>'}
   var xl=m.map(function(t,i){return (d.length<=6||i%2===0)?'<text x="'+X(i)+'" y="'+(H-8)+'" text-anchor="middle" fill="var(--faint)" font-size="11">'+t+'</text>':''}).join('');
   var old=$('svg',box);if(old)old.remove();
-  box.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Динамика средней цены квадратного метра на вторичном рынке Марий Эл по данным Росстата"><defs><linearGradient id="lg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".35"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient><linearGradient id="ls" x1="0" x2="1"><stop offset="0" stop-color="var(--accent)"/><stop offset="1" stop-color="var(--mint)"/></linearGradient></defs>'+g+xl+'<path d="'+area+'" fill="url(#lg)"/><path id="lp" d="'+path+'" fill="none" stroke="url(#ls)" stroke-width="3.5" stroke-linecap="round"/><line id="cl" y1="'+pt+'" y2="'+(H-pb)+'" stroke="var(--muted)" stroke-dasharray="3 5" opacity="0"/><circle id="cd" r="7" fill="var(--bg2)" stroke="var(--mint)" stroke-width="3" opacity="0"/><rect id="hit" x="'+pl+'" y="0" width="'+(W-pl-pr)+'" height="'+H+'" fill="transparent"/></svg>');
+  box.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Изменение цены предложения за квадратный метр на вторичном рынке Йошкар-Олы по данным Restate"><defs><linearGradient id="lg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".35"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient><linearGradient id="ls" x1="0" x2="1"><stop offset="0" stop-color="var(--accent)"/><stop offset="1" stop-color="var(--mint)"/></linearGradient></defs>'+g+xl+'<path d="'+area+'" fill="url(#lg)"/><path id="lp" d="'+path+'" fill="none" stroke="url(#ls)" stroke-width="3.5" stroke-linecap="round"/><line id="cl" y1="'+pt+'" y2="'+(H-pb)+'" stroke="var(--muted)" stroke-dasharray="3 5" opacity="0"/><circle id="cd" r="7" fill="var(--bg2)" stroke="var(--mint)" stroke-width="3" opacity="0"/><rect id="hit" x="'+pl+'" y="0" width="'+(W-pl-pr)+'" height="'+H+'" fill="transparent"/></svg>');
   var lp=$('#lp'),len=lp.getTotalLength();lp.style.strokeDasharray=len;lp.style.strokeDashoffset=len;
   requestAnimationFrame(function(){lp.style.transition='stroke-dashoffset 1.4s cubic-bezier(.2,.7,.2,1)';lp.style.strokeDashoffset=0});
   var tip=$('#tip'),svg=$('svg',box);
@@ -841,13 +841,13 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closePropert
 $('#propertyToMatch')?.addEventListener('click',closePropertyDetails);
 
 function drawMarketBenchmarks(){
- var values=[{name:'Вторичный рынок',value:91906},{name:'Первичный рынок',value:113879}],max=113879;
+ var values=[{name:'Вторичный рынок',value:131607.4},{name:'Новостройки',value:143907.1}],max=143907.1;
  $('#bars').innerHTML=values.map(function(x){return '<div class="bar-row"><span>'+x.name+'</span><div class="track"><div class="fill" style="width:'+Math.max(3,x.value/max*100)+'%"></div></div><span class="mono">'+apiNumber(x.value/1000,1)+' тыс.</span></div>'}).join('');
- $('#bars').insertAdjacentHTML('beforeend','<p class="property-muted" style="margin-top:12px">Средние цены Росстата по Республике Марий Эл. Демо-каталог FAIR содержит учебные синтетические записи и не используется для рыночной статистики.</p><p style="margin-top:8px"><a href="https://12.rosstat.gov.ru/storage/mediabank/88%20exprj%201%20%D0%BA%D0%B2%202026.pdf" target="_blank" rel="noopener" style="color:var(--accent);text-decoration:underline">Источник: Росстат, I кв. 2026</a></p>');
+ $('#bars').insertAdjacentHTML('beforeend','<p class="property-muted" style="margin-top:12px">Цены предложения в объявлениях Йошкар-Олы. Это не статистика закрытых сделок. Демо-каталог FAIR не участвует в расчёте этих показателей.</p><p style="margin-top:8px"><a href="https://yoshkar-ola.restate.ru/graph/" target="_blank" rel="noopener" style="color:var(--accent);text-decoration:underline">Источник: Restate, индекс рынка недвижимости Йошкар-Олы</a></p><p class="property-muted" style="margin-top:8px">Доступны два среза: 3 и 18 ноября 2026 года; источник обновляет индекс раз в две недели.</p>');
 }
 function fair(){
  var input=$('#fairRange');if(!input||input.disabled||!catalogMedian)return;
- var reference=91906*54/1000000,price=Number(input.value),deviation=(price-reference)/reference*100;
+ var reference=catalogMedian*54/1000000,price=Number(input.value),deviation=(price-reference)/reference*100;
  setText('fairPrice',apiNumber(price,1)+' млн ₽');
  var tag=$('#fairDev'),title=$('#vTitle'),description=$('#vText'),icon=$('#vIcon'),kind='good',heading='Близко к ориентиру',message='Цена находится рядом со средним региональным ориентиром вторичного рынка.',symbol='i-check';
  if(deviation < -40){kind='bad';heading='Заметно ниже ориентира';message='Сильное отклонение вниз. Проверьте полноту характеристик и документы.';symbol='i-shield'}
@@ -859,19 +859,32 @@ function fair(){
  $('#scaleMark').style.left='calc('+Math.max(0,Math.min(100,deviation+50))+'% - 2px)';
 }
 function renderAnalytics(){
- var areas=A.filter(function(p){return p.area>0}),cities={};
- A.forEach(function(p){if(p.city)cities[p.city]=true});
- catalogMedian=91906;
+ var cities={};A.forEach(function(p){if(p.city)cities[p.city]=true});
  setText('heroListings',String(A.length));setText('heroCities',String(Object.keys(cities).length));setText('heroGaugeValue',String(A.length));
- setText('heroPrice','91,9 тыс. ₽/м²');setText('heroMedian','113,9 тыс. ₽/м²');
- setText('heroPropertyInfo','Официальная средняя цена вторичного рынка по Республике Марий Эл · I квартал 2026.');
- setText('heroDataNote','В каталоге '+A.length+' учебных записей. Рыночные ориентиры — отдельная официальная статистика Росстата.');
- setText('kpiMedian','91 906 ₽');setText('kpiCount','113 879 ₽');
- var slider=$('#fairRange');if(slider){var ref=91906*54/1000000;slider.disabled=false;slider.min=String(Math.max(.1,ref*.5));slider.max=String(ref*1.5);slider.step='.1';slider.value=String(ref);fair()}
- setText('bars','');
- $('#bars').innerHTML='<p class="property-muted">Каталог FAIR содержит '+A.length+' учебных записей, созданных для тестирования. Они не являются реальными объявлениями и не используются для расчёта рыночных средних.</p><p style="margin-top:10px"><a href="https://12.rosstat.gov.ru/storage/mediabank/88%20exprj%201%20%D0%BA%D0%B2%202026.pdf" target="_blank" rel="noopener" style="color:var(--accent);text-decoration:underline">Источник: Росстат, средние цены и индексы цен на рынке жилья, I кв. 2026</a></p>';
- drawChart(2);
- drawMarketBenchmarks();
+ setText('heroDataNote','В каталоге '+A.length+' учебных записей. Рыночные показатели ниже получены из отдельного внешнего источника.');
+ apiRequest('/api/market-stats').then(function(data){
+  if(!data||!Array.isArray(data.observations)||!data.latest)throw new Error('Некорректный формат статистики');
+  var latest=data.latest,observations=data.observations;
+  catalogMedian=Number(latest.secondary_price_per_sqm);
+  series=observations.map(function(row){return Number(row.secondary_price_per_sqm)/1000});
+  months=observations.map(function(row){return new Date(row.date+'T00:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'short'})});
+  setText('heroPrice',apiNumber(catalogMedian/1000,1)+' тыс. ₽/м²');
+  setText('heroMedian',apiNumber(Number(latest.new_buildings_price_per_sqm)/1000,1)+' тыс. ₽/м²');
+  setText('heroPropertyInfo','Цена предложения на вторичном рынке Йошкар-Олы · '+data.period+'. Не цена сделки.');
+  setText('kpiMedian',apiNumber(catalogMedian)+' ₽');
+  setText('kpiCount',apiNumber(Number(latest.new_buildings_price_per_sqm))+' ₽');
+  var slider=$('#fairRange');
+  if(slider){var ref=catalogMedian*54/1000000;slider.disabled=false;slider.min=String(Math.max(.1,ref*.5));slider.max=String(ref*1.5);slider.step='.1';slider.value=String(ref);fair()}
+  drawChart(observations.length);drawMarketBenchmarks();
+  var change=data.change_from_first_observation_percent||{};
+  setText('heroDataNote','Изменение 3–18 ноября: вторичный рынок '+(change.secondary>0?'+':'')+apiNumber(change.secondary,2)+'%; новостройки '+(change.new_buildings>0?'+':'')+apiNumber(change.new_buildings,2)+'%. В каталоге '+A.length+' учебных записей.');
+ }).catch(function(error){
+  catalogMedian=null;setText('heroPrice','Нет данных');setText('heroMedian','Нет данных');
+  setText('heroPropertyInfo','Не удалось загрузить внешний источник статистики.');
+  setText('kpiMedian','—');setText('kpiCount','—');
+  $('#bars').innerHTML='<p class="property-muted">Статистика временно недоступна. Каталог FAIR содержит только учебные записи.</p>';
+  var slider=$('#fairRange');if(slider)slider.disabled=true;
+ });
 }
 function drawMap(){
  $('#mapCard').innerHTML='<div class="map-empty"><div class="map-empty-inner"><div class="ic"><svg class="i" style="width:28px;height:28px"><use href="#i-map"/></svg></div><h3>Геоданные пока не подключены</h3><p>API каталога не передаёт координаты квартир и объектов инфраструктуры. Мы не показываем условные маркеры, которые могли бы вводить в заблуждение.</p></div></div>';

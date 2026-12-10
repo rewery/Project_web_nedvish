@@ -378,7 +378,7 @@ footer{padding:50px 0 60px;border-top:1px solid var(--line);margin-top:70px}
 <section class="hero">
   <div class="wrap hero-grid">
     <div>
-      <span class="badge glass"><b>BETA</b>ИИ-аналитика рынка недвижимости</span>
+      <span class="badge glass"><b>BETA</b>Аналитика и подбор недвижимости</span>
       <h1>Узнайте, сколько квартира стоит <span class="grad">на самом деле</span></h1>
       <p class="lead">FAIR — Fair Appraisal & Insight for Real Estate — помогает анализировать объявления из каталога, проверять доступные характеристики и находить квартиры под ваши приоритеты.</p>
       <form class="ask glass" id="heroAsk" autocomplete="off">
@@ -391,13 +391,13 @@ footer{padding:50px 0 60px;border-top:1px solid var(--line);margin-top:70px}
         <button class="chip" data-q="Какие квартиры сейчас переоценены?">Что переоценено?</button>
         <button class="chip" data-q="Лучшая квартира для семьи с ребёнком">Для семьи с ребёнком</button>
       </div>
-      <div class="trust"><div><b class="mono" id="heroListings">—</b><span>квартир в каталоге</span></div><div><b class="mono" id="heroCities">—</b><span>городов в базе</span></div><div><b class="mono">7</b><span>критериев подбора</span></div></div><p class="note" id="heroDataNote">Показатели обновляются по данным каталога.</p>
+      <div class="trust"><div><b class="mono" id="heroListings">—</b><span>демо-записей</span></div><div><b class="mono" id="heroCities">—</b><span>городов в демо-наборе</span></div><div><b class="mono">7</b><span>критериев подбора</span></div></div><p class="note" id="heroDataNote">Показатели обновляются по данным каталога.</p>
     </div>
 
     <div class="hv" aria-hidden="true">
       <div class="hv-main glass">
         <div class="hv-top">
-          <div><small>Медиана цены за м²</small><div class="hv-price mono" id="heroPrice">—</div></div><span class="tag neutral">Данные каталога</span>
+          <div><small>Средняя цена за м² · вторичный рынок</small><div class="hv-price mono" id="heroPrice">—</div></div><span class="tag neutral">Росстат · Марий Эл</span>
         </div>
         <div style="color:var(--muted);font-size:14px" id="heroPropertyInfo">Загружаем сведения из каталога…</div>
         <div class="gauge">
@@ -406,7 +406,7 @@ footer{padding:50px 0 60px;border-top:1px solid var(--line);margin-top:70px}
             <path d="M30 150a120 120 0 01240 0" fill="none" stroke="var(--panel2)" stroke-width="18" stroke-linecap="round"/>
             <path id="gArc" d="M30 150a120 120 0 01240 0" fill="none" stroke="url(#gg)" stroke-width="18" stroke-linecap="round" stroke-dasharray="377" stroke-dashoffset="377"/>
           </svg>
-          <div class="gauge-val"><b class="mono" id="heroGaugeValue">—</b><span>объявлений в каталоге</span></div>
+          <div class="gauge-val"><b class="mono" id="heroGaugeValue">—</b><span>учебных записей в базе</span></div>
         </div>
       </div>
       <div class="float f1 glass"><b class="mono" style="color:var(--mint)" id="heroMedian">—</b><span>медианная цена за м²</span></div>
@@ -418,9 +418,9 @@ footer{padding:50px 0 60px;border-top:1px solid var(--line);margin-top:70px}
 <!-- HOW -->
 <section id="how">
   <div class="wrap">
-    <div class="sec-head reveal"><span class="eyebrow">Как это работает</span><h2>От десятков объявлений<br>к одному понятному ответу</h2></div>
+    <div class="sec-head reveal"><span class="eyebrow">Как это работает</span><h2>От параметров запроса<br>к подходящим объектам</h2></div>
     <div class="how">
-      <article class="step glass reveal"><span class="n">01</span><div class="ic"><svg class="i"><use href="#i-layers"/></svg></div><h3>Собираем рынок</h3><p>Объявления загружаются в каталог и приводятся к общей структуре: цена, площадь, комнаты, состояние дома и доступные расстояния.</p></article>
+      <article class="step glass reveal"><span class="n">01</span><div class="ic"><svg class="i"><use href="#i-layers"/></svg></div><h3>Загружаем каталог</h3><p>Объявления загружаются в каталог и приводятся к общей структуре: цена, площадь, комнаты, состояние дома и доступные расстояния.</p></article>
       <article class="step glass reveal"><span class="n">02</span><div class="ic"><svg class="i"><use href="#i-chart"/></svg></div><h3>Оцениваем честно</h3><p>Система использует только доступные характеристики. Если сопоставимых данных недостаточно, оценка не подменяется вымышленным числом.</p></article>
       <article class="step glass reveal"><span class="n">03</span><div class="ic"><svg class="i"><use href="#i-spark"/></svg></div><h3>Подбираем под вас</h3><p>Вы задаёте бюджет, площадь и важность критериев. FAIR отправляет профиль в модуль ранжирования и показывает объяснение результата.</p></article>
     </div>
@@ -431,17 +431,17 @@ footer{padding:50px 0 60px;border-top:1px solid var(--line);margin-top:70px}
 <section id="assistant">
   <div class="wrap split">
     <div class="reveal">
-      <span class="eyebrow">ИИ-ассистент</span>
-      <h2 style="margin:16px 0 18px">Просто спросите, как у знакомого риелтора</h2>
-      <p class="lead">Пишите обычным языком. Ассистент уточнит детали, найдёт варианты и объяснит цифры без жаргона.</p>
+      <span class="eyebrow">Помощник FAIR</span>
+      <h2 style="margin:16px 0 18px">Помощник по поиску квартир</h2>
+      <p class="lead">Опишите бюджет, площадь и важные условия. Помощник извлечёт параметры запроса, найдёт совпадения в каталоге и передаст профиль модулю ранжирования. Это пока алгоритмический помощник, не языковая модель.</p>
       <ul class="feat">
         <li><span class="ic"><svg class="i"><use href="#i-spark"/></svg></span><div><b>Понимает запросы целиком</b><span>«Двушка до 7 млн, рядом школа, не первый этаж» превращается в фильтры и приоритеты.</span></div></li>
         <li><span class="ic"><svg class="i"><use href="#i-shield"/></svg></span><div><b>Предупреждает о рисках</b><span>Цена выше рынка более чем на 40% помечается как возможно завышенная.</span></div></li>
-        <li><span class="ic"><svg class="i"><use href="#i-chart"/></svg></span><div><b>Показывает, откуда цифры</b><span>Для каждой оценки видно аналоги и метод расчёта.</span></div></li>
+        <li><span class="ic"><svg class="i"><use href="#i-chart"/></svg></span><div><b>Объясняет расчёт</b><span>Показывает доступные критерии и причины ранжирования; пока без независимой рыночной оценки.</span></div></li>
       </ul>
     </div>
     <div class="chat glass reveal" role="region" aria-label="Диалог с ИИ-ассистентом">
-      <div class="chat-head"><div class="avatar"><svg class="i"><use href="#i-spark"/></svg></div><div><b>FAIR AI</b><span>● онлайн · отвечает за пару секунд</span></div></div>
+      <div class="chat-head"><div class="avatar"><svg class="i"><use href="#i-spark"/></svg></div><div><b>FAIR · помощник</b><span>● бета · поиск по текущему каталогу</span></div></div>
       <div class="msgs" id="msgs" aria-live="polite"></div>
       <div class="chat-in">
         <div class="chips" id="chatChips">
@@ -461,24 +461,24 @@ footer{padding:50px 0 60px;border-top:1px solid var(--line);margin-top:70px}
 <!-- ANALYTICS -->
 <section id="analytics">
   <div class="wrap">
-    <div class="sec-head reveal"><span class="eyebrow">Аналитика рынка</span><h2>Рынок в цифрах,<br>а не в ощущениях</h2><p class="lead">Срез текущего каталога: медиана цены за м², количество объявлений и средняя площадь. Историческая динамика пока не собирается.</p></div>
+    <div class="sec-head reveal"><span class="eyebrow">Аналитика рынка</span><h2>Рынок в цифрах,<br>а не в ощущениях</h2><p class="lead">Официальный региональный ориентир Росстата за I квартал 2026 года. Это средние цены по Республике Марий Эл, а не оценка конкретной квартиры в Йошкар-Оле.</p></div>
     <div class="dash">
       <article class="card glass c-chart reveal">
         <div class="chart-head">
-          <div><h3>Медианная цена за м²</h3><p class="sub">Средняя цена за м² по комнатности · данные каталога</p></div>
-          <span class="tag neutral">Текущий срез</span>
+          <div><h3>Средняя цена за м²</h3><p class="sub">Республика Марий Эл · Росстат · I кв. 2026</p></div>
+          <span class="tag neutral">Официальная статистика</span>
         </div>
         <div class="chart" id="lineChart"><div class="tip" id="tip"></div></div>
       </article>
       <div class="c-kpi">
-        <div class="kpi glass reveal"><small>Медиана цены за м²</small><b class="mono" id="kpiMedian">—</b><span class="tag neutral">По текущему каталогу</span></div><div class="kpi glass reveal"><small>Объявлений в базе</small><b class="mono" id="kpiCount">—</b><span class="tag neutral">Из PostgreSQL</span></div><div class="kpi glass reveal"><small>Средняя площадь</small><b class="mono" id="kpiArea">—</b><span class="tag neutral">По заполненным данным</span></div>
+        <div class="kpi glass reveal"><small>Вторичный рынок · ₽/м²</small><b class="mono" id="kpiMedian">—</b><span class="tag neutral">Марий Эл · I кв. 2026</span></div><div class="kpi glass reveal"><small>Первичный рынок · ₽/м²</small><b class="mono" id="kpiCount">—</b><span class="tag neutral">Марий Эл · I кв. 2026</span></div><div class="kpi glass reveal"><small>Период статистики</small><b class="mono" id="kpiArea">I кв. 2026</b><span class="tag neutral">Опубликовано 05.05.2026</span></div>
       </div>
       <article class="card glass c-bars reveal">
-        <h3>Цена по числу комнат</h3><p class="sub">Средняя цена за м², тыс. ₽ · каталог</p>
+        <h3>Важно о данных</h3><p class="sub">Как отличать рыночную статистику от учебного набора</p>
         <div id="bars"></div>
       </article>
       <article class="card glass c-fair reveal">
-        <h3>Проверьте цену объявления</h3><p class="sub">Сравнение с медианой цены за м² по загруженному каталогу. Это ориентир, а не независимая оценка рынка.</p>
+        <h3>Региональный ориентир</h3><p class="sub">Сравнение цены объявления со средней ценой вторичного рынка по Марий Эл. Не является оценкой конкретной квартиры.</p>
         <div class="fair-top"><span class="mono" id="fairPrice">—</span><span class="tag neutral" id="fairDev">Нет данных</span></div>
         <input type="range" id="fairRange" min="1" max="15" step="0.1" value="7.2" aria-label="Цена в объявлении, млн рублей">
         <div class="scale"><i id="scaleMark" style="left:50%"></i></div>
@@ -646,9 +646,9 @@ function ask(q){
   q=q.trim();if(!q)return;
   addMsg(esc(q),'u');
   var t=addMsg('<span class="typing"><i></i><i></i><i></i></span>','a');
-  setTimeout(function(){t.innerHTML=answer(q);msgs.scrollTop=msgs.scrollHeight},900);
+  setTimeout(function(){t.textContent='Демо-режим помощника. Для реального поиска и подбора используйте форму персонального подбора ниже: она обращается к backend и базе PostgreSQL. Подключение языковой модели пока не настроено.';msgs.scrollTop=msgs.scrollHeight},400);
 }
-addMsg('Привет! Я FAIR AI. Расскажите, какую квартиру ищете. Назовите бюджет, район или что важно рядом.','a');
+addMsg('Привет! Я FAIR · помощник. Расскажите, какую квартиру ищете. Назовите бюджет, район или что важно рядом.','a');
 $('#chatForm').addEventListener('submit',function(e){e.preventDefault();var i=$('#chatInput');ask(i.value);i.value=''});
 $$('#chatChips .chip').forEach(function(c){c.addEventListener('click',function(){ask(c.dataset.q)})});
 $('#heroAsk').addEventListener('submit',function(e){
@@ -824,9 +824,9 @@ function openPropertyDetails(id){
  var p=A.filter(function(x){return String(x.id)===String(id)})[0];if(!p)return;
  var titleText=p.rooms==null?'Квартира':(p.rooms===0?'Студия':p.rooms+'-комнатная квартира');
  var pricePer=p.priceRub>0&&p.area>0?p.priceRub/p.area:null;
- var reference=typeof catalogMedian==='number'&&p.area>0?catalogMedian*p.area:null;
+ var reference=null;
  var deviation=reference&&p.priceRub>0?(p.priceRub-reference)/reference*100:null;
- var verdict='Недостаточно данных для сравнения',kind='neutral',explain='Для сравнения нужны сопоставимые объекты с заполненными ценой и площадью.';
+ var verdict='Нет независимой оценки',kind='neutral',explain='В демо-каталоге нет реальных сопоставимых объявлений. Для контекста: средняя цена вторичного рынка по Марий Эл — 91 906 ₽/м² (Росстат, I кв. 2026).';
  if(deviation!==null){if(deviation < -10){verdict='Ниже медианы каталога';kind='good';explain='Цена объявления ниже расчётного ориентира по медиане цены за м² в текущем каталоге.'}else if(deviation>10){verdict='Выше медианы каталога';kind='warn';explain='Цена объявления выше расчётного ориентира по медиане цены за м² в текущем каталоге.'}else{verdict='Близко к медиане каталога';kind='good';explain='Цена объявления находится в пределах 10% от расчётного ориентира каталога.'}}
  $('#propertyDialogTitle').textContent=titleText+' · '+apiNumber(p.area,1)+' м²';
  $('#propertyDialogBody').innerHTML='<div class="property-visual"><div class="art">'+art(p)+'</div></div><div><div class="property-muted">Цена в объявлении</div><div class="property-price">'+apiMoney(p.priceRub)+'</div><span class="tag neutral">'+esc(p.city||'Город не указан')+'</span><div class="property-stat-grid"><div class="property-stat"><span>Комнатность</span><b>'+(p.rooms==null?'Не указана':p.rooms===0?'Студия':p.rooms)+'</b></div><div class="property-stat"><span>Площадь</span><b>'+apiNumber(p.area,1)+' м²</b></div><div class="property-stat"><span>Цена за м²</span><b>'+(pricePer===null?'—':apiMoney(pricePer))+'</b></div><div class="property-stat"><span>Состояние</span><b>'+esc(p.cond||'Не указано')+'</b></div></div></div><div class="property-analysis"><h4>Сравнение с каталогом FAIR</h4><span class="tag '+kind+'">'+verdict+'</span><p>'+explain+'</p><p style="margin-top:8px">'+(reference===null?'Ориентир пока не рассчитан.': 'Ориентир для объекта: '+apiMoney(reference)+'. Отклонение: '+(deviation>0?'+':'')+apiNumber(deviation,1)+'%.')+'</p><p style="margin-top:8px;font-size:12px">Это предварительное сравнение по текущему каталогу, а не независимая оценка рыночной стоимости.</p></div><div class="property-analysis"><h4>Окружение и характеристики</h4><div class="property-stat-grid"><div class="property-stat"><span>До детского сада</span><b>'+apiNumber(p.kin)+' мин</b></div><div class="property-stat"><span>До школы</span><b>'+apiNumber(p.sch)+' мин</b></div><div class="property-stat"><span>До центра</span><b>'+apiNumber(p.ctr,1)+' км</b></div><div class="property-stat"><span>Источник</span><b>'+(p.source==='demo'?'Демонстрационные данные':'Пользовательские данные')+'</b></div></div></div>';
@@ -841,13 +841,12 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closePropert
 $('#propertyToMatch')?.addEventListener('click',closePropertyDetails);
 
 function drawChart(){
- var groups={};A.forEach(function(p){if(p.priceRub>0&&p.area>0){var k=p.rooms==null?'Не указано':(p.rooms===0?'Студия':p.rooms+' комн.');(groups[k]||(groups[k]=[])).push(p.priceRub/p.area)}});
- var values=Object.keys(groups).map(function(k){return {name:k,value:medianOf(groups[k])}}).filter(function(x){return x.value!=null});
- $('#lineChart').innerHTML=values.length?values.map(function(x){var max=Math.max.apply(null,values.map(function(y){return y.value}));return '<div class="bar-row"><span>'+x.name+'</span><div class="track"><div class="fill" style="width:'+Math.max(3,x.value/max*100)+'%"></div></div><span class="mono">'+apiNumber(x.value/1000,1)+'</span></div>'}).join(''):'<div class="empty-state">Недостаточно данных для расчёта цены за м².</div>';
+ var values=[{name:'Вторичный рынок',value:91906},{name:'Первичный рынок',value:113879}],max=113879;
+ $('#lineChart').innerHTML=values.map(function(x){return '<div class="bar-row"><span>'+x.name+'</span><div class="track"><div class="fill" style="width:'+Math.max(3,x.value/max*100)+'%"></div></div><span class="mono">'+apiNumber(x.value/1000,1)+' тыс.</span></div>'}).join('')+'<p class="property-muted" style="margin-top:12px">Средние цены за 1 м² общей площади жилья по Республике Марий Эл. Не городская медиана и не цена предложения.</p>';
 }
 function fair(){
  var input=$('#fairRange');if(!input||input.disabled||!catalogMedian)return;
- var reference=catalogMedian*54/1000000,price=Number(input.value),deviation=(price-reference)/reference*100;
+ var reference=91906*54/1000000,price=Number(input.value),deviation=(price-reference)/reference*100;
  setText('fairPrice',apiNumber(price,1)+' млн ₽');
  var tag=$('#fairDev'),title=$('#vTitle'),description=$('#vText'),icon=$('#vIcon'),kind='good',heading='Близко к ориентиру',message='Цена находится рядом с медианой текущего каталога.',symbol='i-check';
  if(deviation < -40){kind='bad';heading='Заметно ниже ориентира';message='Сильное отклонение вниз. Проверьте полноту характеристик и документы.';symbol='i-shield'}
@@ -859,21 +858,17 @@ function fair(){
  $('#scaleMark').style.left='calc('+Math.max(0,Math.min(100,deviation+50))+'% - 2px)';
 }
 function renderAnalytics(){
- var valid=A.filter(function(p){return p.priceRub>0&&p.area>0}),per=valid.map(function(p){return p.priceRub/p.area});
- catalogMedian=medianOf(per);var areas=A.filter(function(p){return p.area>0}),avg=areas.reduce(function(s,p){return s+Number(p.area)},0)/(areas.length||1);
- var cities={};A.forEach(function(p){if(p.city)cities[p.city]=true});
+ var areas=A.filter(function(p){return p.area>0}),cities={};
+ A.forEach(function(p){if(p.city)cities[p.city]=true});
+ catalogMedian=91906;
  setText('heroListings',String(A.length));setText('heroCities',String(Object.keys(cities).length));setText('heroGaugeValue',String(A.length));
- setText('heroPrice',catalogMedian==null?'—':apiNumber(catalogMedian/1000,1)+' тыс. ₽/м²');
- setText('heroMedian',catalogMedian==null?'—':apiNumber(catalogMedian/1000,1)+' тыс. ₽');
- setText('heroPropertyInfo',A.length?'В базе '+A.length+' записей · '+Object.keys(cities).length+' городов':'Каталог пока пуст. Добавьте квартиры или загрузите TXT.');
- setText('heroDataNote',A.length?'Показатели рассчитаны по текущим записям каталога.':'Для аналитики сначала добавьте квартиры в каталог.');
- setText('kpiMedian',catalogMedian==null?'—':apiNumber(catalogMedian/1000,1)+' тыс. ₽');setText('kpiCount',String(A.length));setText('kpiArea',areas.length?apiNumber(avg,1)+' м²':'—');
- var counts={};A.forEach(function(p){var k=p.rooms==null?'Не указано':(p.rooms===0?'Студия':p.rooms+' комн.');counts[k]=(counts[k]||0)+1});
- var keys=Object.keys(counts),max=keys.length?Math.max.apply(null,keys.map(function(k){return counts[k]})):1;
- $('#bars').innerHTML=keys.length?keys.map(function(k){return '<div class="bar-row"><span>'+k+'</span><div class="track"><div class="fill" style="width:'+Math.max(3,counts[k]/max*100)+'%"></div></div><span class="mono">'+counts[k]+'</span></div>'}).join(''):'<div class="empty-state">Пока нет объявлений.</div>';
- var slider=$('#fairRange');
- if(catalogMedian){var ref=catalogMedian*54/1000000;slider.disabled=false;slider.min=String(Math.max(.1,ref*.5));slider.max=String(ref*1.5);slider.step='.1';slider.value=String(ref);fair()}
- else{slider.disabled=true;setText('fairPrice','—');setText('fairDev','Нет данных');setText('vTitle','Недостаточно данных');setText('vText','Загрузите квартиры с заполненными ценой и площадью.')}
+ setText('heroPrice','91,9 тыс. ₽/м²');setText('heroMedian','113,9 тыс. ₽/м²');
+ setText('heroPropertyInfo','Официальная средняя цена вторичного рынка по Республике Марий Эл · I квартал 2026.');
+ setText('heroDataNote','В каталоге '+A.length+' учебных записей. Рыночные ориентиры — отдельная официальная статистика Росстата.');
+ setText('kpiMedian','91 906 ₽');setText('kpiCount','113 879 ₽');
+ var slider=$('#fairRange');if(slider){var ref=91906*54/1000000;slider.disabled=false;slider.min=String(Math.max(.1,ref*.5));slider.max=String(ref*1.5);slider.step='.1';slider.value=String(ref);fair()}
+ setText('bars','');
+ $('#bars').innerHTML='<p class="property-muted">Каталог FAIR содержит '+A.length+' учебных записей, созданных для тестирования. Они не являются реальными объявлениями и не используются для расчёта рыночных средних.</p><p style="margin-top:10px"><a href="https://12.rosstat.gov.ru/storage/mediabank/88%20exprj%201%20%D0%BA%D0%B2%202026.pdf" target="_blank" rel="noopener" style="color:var(--accent);text-decoration:underline">Источник: Росстат, средние цены и индексы цен на рынке жилья, I кв. 2026</a></p>';
  drawChart();
 }
 function drawMap(){
@@ -903,7 +898,7 @@ function buildBackendProfile(){
 async function runRecommendations(){
  statusText('recommendationStatus','Рассчитываем подбор на сервере…');$('#resList').innerHTML='';
  try{var data=await apiRequest('/api/recommendations/evaluate-demo',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({profile:buildBackendProfile()})});
-  renderServerResults(data);statusText('recommendationStatus','Подбор завершён. Использованы данные демонстрационной базы PostgreSQL.');
+  renderServerResults(data);statusText('recommendationStatus','Подбор завершён по учебному набору PostgreSQL. Результат не отражает актуальные предложения рынка.');
  }catch(error){statusText('recommendationStatus','Не удалось рассчитать подбор: '+error.message,true);$('#resList').innerHTML='<div class="empty-state">Проверьте доступность backend и базы данных.</div>'}
 }
 $('#runRecommendations')?.addEventListener('click',runRecommendations);
@@ -935,7 +930,7 @@ async function uploadCustomFile(){
 $('#customDataUpload')?.addEventListener('click',uploadCustomFile);
 async function loadLiveData(){
  statusText('catalogStatus','Загружаем каталог из базы данных…');
- try{var data=await apiRequest('/api/apartments');A=(data.apartments||[]).map(normalizeApartment);L=A;renderGrid();renderAnalytics();renderCriteria();side();statusText('catalogStatus','Всего квартир в каталоге: '+A.length)}
+ try{var data=await apiRequest('/api/apartments');A=(data.apartments||[]).map(normalizeApartment);L=A;renderGrid();renderAnalytics();renderCriteria();side();statusText('catalogStatus','Демо-каталог: '+A.length+' учебных записей. Не реальные объявления.')}
  catch(error){statusText('catalogStatus','Не удалось загрузить каталог: '+error.message,true);$('#grid').innerHTML='<div class="empty-state">Каталог недоступен. Проверьте backend и подключение базы данных.</div>';setText('heroDataNote','Не удалось получить данные с сервера.')}
 }
 loadLiveData();

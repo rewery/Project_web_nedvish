@@ -1,6 +1,6 @@
 import unittest
 
-from assistant_service import parse_message
+from assistant_service import parse_message, _describe_filters
 
 
 class AssistantParserTests(unittest.TestCase):
@@ -87,6 +87,14 @@ class AssistantParserTests(unittest.TestCase):
         preferences = parsed.get("soft_preferences", {})
         self.assertTrue(preferences.get("school_nearby"))
         self.assertTrue(preferences.get("kindergarten_nearby"))
+
+    def test_budget_range_summary_is_clear(self):
+        parsed = parse_message("Бюджет от 3 до 6 млн")
+        self.assertIn("бюджет от 3 до 6 млн ₽", _describe_filters(parsed))
+
+    def test_school_after_noun_is_recognized(self):
+        parsed = parse_message("Школа должна быть рядом")
+        self.assertTrue(parsed.get("soft_preferences", {}).get("school_nearby"))
 
 
 if __name__ == "__main__":

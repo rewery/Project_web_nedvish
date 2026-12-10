@@ -186,6 +186,20 @@ section{padding:96px 0;position:relative}
 input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:99px;background:var(--panel2);outline:0;margin:12px 0}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:var(--text);border:5px solid var(--accent);cursor:grab;box-shadow:0 4px 14px rgba(0,0,0,.4)}
 input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--text);border:5px solid var(--accent);cursor:grab}
+ .range-values{display:flex;justify-content:space-between;gap:12px;margin:8px 0 0;color:var(--muted);font-size:13px}
+ .range-values b{color:var(--text);font-family:var(--mono);font-weight:700}
+ .range-hint{margin-top:5px;color:var(--faint);font-size:12px}
+ .dual-range{position:relative;height:34px;margin:4px 0 0;--range-start:0%;--range-end:100%}
+ .dual-range-track,.dual-range-fill{position:absolute;left:0;right:0;top:14px;height:6px;border-radius:99px}
+ .dual-range-track{background:var(--panel2)}
+ .dual-range-fill{left:var(--range-start);right:calc(100% - var(--range-end));background:var(--accent)}
+ .dual-range input[type=range]{position:absolute;inset:0;width:100%;height:34px;margin:0;background:transparent;pointer-events:none;appearance:none;-webkit-appearance:none;outline:0}
+ .dual-range input[type=range]::-webkit-slider-runnable-track{height:6px;background:transparent}
+ .dual-range input[type=range]::-moz-range-track{height:6px;background:transparent}
+ .dual-range input[type=range]::-webkit-slider-thumb{pointer-events:auto;margin-top:-9px}
+ .dual-range input[type=range]::-moz-range-thumb{pointer-events:auto}
+ .dual-range #budgetMin{z-index:3}
+ .dual-range #budgetMax{z-index:4}
 .scale{position:relative;height:14px;border-radius:99px;margin-top:26px;background:linear-gradient(90deg,var(--amber) 0%,var(--mint) 28%,var(--mint) 55%,var(--amber) 80%,var(--rose) 100%);opacity:.95}
 .scale i{position:absolute;top:-7px;width:4px;height:28px;border-radius:4px;background:var(--text);box-shadow:0 0 0 3px var(--bg2);transition:left .25s}
 .scale-lab{display:flex;justify-content:space-between;font-size:12px;color:var(--faint);margin-top:8px;font-family:var(--mono)}
@@ -455,7 +469,7 @@ footer{padding:50px 0 60px;border-top:1px solid var(--line);margin-top:70px}
     <div class="how">
       <article class="step glass reveal"><span class="n">01</span><div class="ic"><svg class="i"><use href="#i-layers"/></svg></div><h3>Загружаем каталог</h3><p>Объявления загружаются в каталог и приводятся к общей структуре: цена, площадь, комнаты, состояние дома и доступные расстояния.</p></article>
       <article class="step glass reveal"><span class="n">02</span><div class="ic"><svg class="i"><use href="#i-chart"/></svg></div><h3>Оцениваем честно</h3><p>Система использует только доступные характеристики. Если сопоставимых данных недостаточно, оценка не подменяется вымышленным числом.</p></article>
-      <article class="step glass reveal"><span class="n">03</span><div class="ic"><svg class="i"><use href="#i-spark"/></svg></div><h3>Подбираем под вас</h3><p>Вы задаёте бюджет, площадь и важность критериев. FAIR отправляет профиль в модуль ранжирования и показывает объяснение результата.</p></article>
+      <article class="step glass reveal"><span class="n">03</span><div class="ic"><svg class="i"><use href="#i-spark"/></svg></div><h3>Подбираем под вас</h3><p>Вы задаёте диапазон бюджета, площадь и важность критериев. FAIR отправляет профиль в модуль ранжирования и показывает объяснение результата.</p></article>
     </div>
   </div>
 </section>
@@ -466,10 +480,10 @@ footer{padding:50px 0 60px;border-top:1px solid var(--line);margin-top:70px}
     <div class="reveal">
       <span class="eyebrow">Помощник FAIR</span>
       <h2 style="margin:16px 0 18px">Помощник по поиску квартир</h2>
-      <p class="lead">Опишите бюджет, площадь и важные условия. Помощник извлечёт параметры запроса, найдёт совпадения в каталоге и передаст профиль модулю ранжирования. Это пока алгоритмический помощник, не языковая модель.</p>
+      <p class="lead">Опишите диапазон бюджета, площадь и важные условия. Помощник извлечёт параметры запроса, найдёт совпадения в каталоге и передаст профиль модулю ранжирования. Это пока алгоритмический помощник, не языковая модель.</p>
       <ul class="feat">
         <li><span class="ic"><svg class="i"><use href="#i-spark"/></svg></span><div><b>Извлекает основные параметры</b><span>«Двушка до 7 млн, рядом школа, не первый этаж» превращается в фильтры и приоритеты.</span></div></li>
-        <li><span class="ic"><svg class="i"><use href="#i-shield"/></svg></span><div><b>Фильтрует по бюджету</b><span>Исключает объекты дороже указанного максимального бюджета.</span></div></li>
+        <li><span class="ic"><svg class="i"><use href="#i-shield"/></svg></span><div><b>Фильтрует по бюджету</b><span>Показывает квартиры в выбранном диапазоне минимальной и максимальной цены.</span></div></li>
         <li><span class="ic"><svg class="i"><use href="#i-chart"/></svg></span><div><b>Объясняет расчёт</b><span>Объясняет баллы ранжирования по доступным полям. Не использует внешние объявления или LLM.</span></div></li>
       </ul>
     </div>
@@ -525,12 +539,18 @@ footer{padding:50px 0 60px;border-top:1px solid var(--line);margin-top:70px}
 <!-- MATCH -->
 <section id="match">
   <div class="wrap">
-    <div class="sec-head reveal"><span class="eyebrow">Персональный подбор</span><h2>Что для вас важнее всего?</h2><p class="lead">Укажите бюджет и желаемую площадь, выберите важность критериев. Результат рассчитывается серверным модулем FAIR.</p></div>
+    <div class="sec-head reveal"><span class="eyebrow">Персональный подбор</span><h2>Что для вас важнее всего?</h2><p class="lead">Укажите бюджет от и до и желаемую площадь, выберите важность критериев. Результат рассчитывается серверным модулем FAIR.</p></div>
     <div class="match">
       <div class="panel glass reveal">
         <div class="field">
-          <div class="field-top"><label for="budget">Максимальный бюджет</label><output id="budgetO">8,0 млн ₽</output></div>
-          <input type="range" id="budget" min="3" max="11" step="0.5" value="8">
+          <div class="field-top"><label>Бюджет квартиры</label><output id="budgetO">от 3 до 8 млн ₽</output></div>
+          <div class="range-values"><span>От <b id="budgetMinO">3,0</b> млн ₽</span><span>До <b id="budgetMaxO">8,0</b> млн ₽</span></div>
+          <div class="dual-range" id="budgetRange" style="--range-start:14.3%;--range-end:50%">
+            <div class="dual-range-track"></div><div class="dual-range-fill"></div>
+            <input type="range" id="budgetMin" min="1" max="15" step="0.5" value="3" aria-label="Минимальный бюджет, млн рублей">
+            <input type="range" id="budgetMax" min="1" max="15" step="0.5" value="8" aria-label="Максимальный бюджет, млн рублей">
+          </div>
+          <p class="range-hint">Перетащите оба края диапазона, чтобы задать минимальную и максимальную стоимость.</p>
         </div>
         <div class="field">
           <div class="field-top"><label for="area">Желаемая площадь</label><output id="areaO">50 м²</output></div>
@@ -782,24 +802,38 @@ $('#crits').innerHTML=CR.map(function(c){
 $$('.crit').forEach(function(row){$$('button',row).forEach(function(b){b.addEventListener('click',function(){
   W[row.dataset.k]=+b.dataset.v;$$('button',row).forEach(function(x){x.setAttribute('aria-pressed',x===b)});render();
 })})});
+function getBudgetRange(){
+  return {min:Number($('#budgetMin').value),max:Number($('#budgetMax').value)};
+}
+function updateBudgetRange(){
+  var minInput=$('#budgetMin'),maxInput=$('#budgetMax'),min=Number(minInput.value),max=Number(maxInput.value);
+  if(min>max-0.5){if(document.activeElement===minInput){min=max-0.5;minInput.value=String(min)}else{max=min+0.5;maxInput.value=String(max)}}
+  var minBound=Number(minInput.min),maxBound=Number(minInput.max),span=maxBound-minBound;
+  var start=(Number(minInput.value)-minBound)/span*100,end=(Number(maxInput.value)-minBound)/span*100;
+  $('#budgetRange').style.setProperty('--range-start',start+'%');$('#budgetRange').style.setProperty('--range-end',end+'%');
+  $('#budgetMinO').textContent=Number(minInput.value).toFixed(1).replace('.',',');
+  $('#budgetMaxO').textContent=Number(maxInput.value).toFixed(1).replace('.',',');
+  $('#budgetO').textContent='от '+Number(minInput.value).toFixed(1).replace('.',',')+' до '+Number(maxInput.value).toFixed(1).replace('.',',')+' млн ₽';
+  render();
+}
 function render(){
-  var bud=+$('#budget').value,ta=+$('#area').value;
-  $('#budgetO').textContent=fmt(bud)+' млн ₽';$('#areaO').textContent=ta+' м²';
+  var budget=getBudgetRange(),ta=+$('#area').value;
+  $('#areaO').textContent=ta+' м²';
   var ok=[],rej=0;
   L.forEach(function(p){
-    if(p.price>bud){rej++;return}
+    if(p.price<budget.min||p.price>budget.max){rej++;return}
     var sc=scores(p,ta),ws=0,sum=0;
     CR.forEach(function(c){var v=sc[c.k];if(v==null||!W[c.k])return;ws+=W[c.k];sum+=W[c.k]*v});
     ok.push({p:p,sc:sc,m:ws?Math.round(sum/ws):0});
   });
   ok.sort(function(a,b){return b.m-a.m});
-  $('#rej').textContent=rej?'Отсеяно по бюджету: '+rej:'Все объекты в бюджете';
+  $('#rej').textContent=rej?'Отсеяно по бюджету: '+rej:'Все объекты в выбранном диапазоне';
   $('#resList').innerHTML=ok.slice(0,5).map(function(r,i){
     var p=r.p;
     return '<article class="res glass" style="animation-delay:'+(i*60)+'ms"><span class="rk mono">'+(i+1)+'</span><div class="art">'+art(p)+'</div><div><h4>'+title(p)+' <small>'+p.id+'</small></h4><div class="price">'+fmt(p.price)+' млн ₽ &nbsp;'+devTag(p)+'</div><div class="mbars" title="Оценки по критериям">'+CR.map(function(c){var v=r.sc[c.k];return v==null?'<i class="na" style="height:30%"></i>':'<i style="height:'+Math.max(8,v)+'%;opacity:'+(W[c.k]?1:.3)+'"></i>'}).join('')+'</div></div><div class="ring" style="--p:'+r.m+'" aria-label="Совпадение '+r.m+'%"><span>'+r.m+'%</span></div></article>';
-  }).join('')||'<div class="glass" style="padding:28px;color:var(--muted)">В этом бюджете ничего не нашлось. Увеличьте максимальную цену.</div>';
+  }).join('')||'<div class="glass" style="padding:28px;color:var(--muted)">В выбранном диапазоне ничего не нашлось. Измените минимальную или максимальную цену.</div>';
 }
-$('#budget').addEventListener('input',render);$('#area').addEventListener('input',render);render();
+$('#budgetMin').addEventListener('input',updateBudgetRange);$('#budgetMax').addEventListener('input',updateBudgetRange);$('#area').addEventListener('input',render);updateBudgetRange();
 
 /* ---------- CATALOG ---------- */
 var roomF=0;
@@ -862,8 +896,9 @@ function normalizeApartment(p){
  market:null,dev:null,preferenceScore:p.preference_score,preferenceReasons:p.preference_reasons||[],hue:(String(p.id||'x').charCodeAt(0)*17)%360};
 }
 function render(){
- var bud=Number($('#budget').value),ta=Number($('#area').value);
- setText('budgetO',bud.toFixed(1).replace('.',',')+' млн ₽');setText('areaO',ta+' м²');
+ var budget=getBudgetRange(),ta=Number($('#area').value);
+ setText('budgetO','от '+budget.min.toFixed(1).replace('.',',')+' до '+budget.max.toFixed(1).replace('.',',')+' млн ₽');
+ setText('areaO',ta+' м²');
 }
 function renderGrid(){
  var roomFilter=Number($('#roomChips .chip[aria-pressed="true"]')?.dataset.r||0),sort=$('#sort')?.value||'dev';
@@ -970,7 +1005,8 @@ function renderServerResults(data,target){
 function buildBackendProfile(){
  var map={price:'price',area:'area',cond:'building_condition',metro:'metro',kin:'kindergarten',sch:'school',ctr:'city_center'},priorities={};
  CR.forEach(function(c){var w=W[c.k]||0,level=w===0?'not_important':w===1?'low':w===2?'medium':'high';priorities[map[c.k]]={level:level,weight:w}});
- return {schema_version:2,priorities:priorities,budget:{mode:'max_price',max_price:Math.round(Number($('#budget').value)*1000000)},target_area:Number($('#area').value)};
+ var budget=getBudgetRange();
+  return {schema_version:2,priorities:priorities,budget:{mode:'price_range',min_price:Math.round(budget.min*1000000),max_price:Math.round(budget.max*1000000)},target_area:Number($('#area').value)};
 }
 async function runRecommendations(){
  statusText('recommendationStatus','Рассчитываем подбор на сервере…');$('#resList').innerHTML='';

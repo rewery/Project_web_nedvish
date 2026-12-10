@@ -17,7 +17,6 @@ services:
     buildCommand: pip install -r requirements.txt
     startCommand: gunicorn main:app
     autoDeployTrigger: commit
-    healthCheckPath: /api/database/check
     envVars:
       - key: DATABASE_URL
         fromDatabase:

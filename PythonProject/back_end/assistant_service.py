@@ -249,6 +249,10 @@ def parse_message(message):
         soft["max_price"] = filters.pop("max_price")
     if re.search(r"(?:ближе к центру|поближе к центру|в центре|не на окраине)", text):
         soft["city_center"] = True
+    if re.search(r"(?:рядом|поближе|недалеко|в шаговой доступности).{0,35}(?:школ\\w*)|(?:школ\\w*).{0,35}(?:рядом|поближе|недалеко|в шаговой доступности)", text):
+        soft["school_nearby"] = True
+    if re.search(r"(?:рядом|поближе|недалеко|в шаговой доступности).{0,35}(?:детск\\w* сад\\w*|садик\\w*)|(?:детск\\w* сад\\w*|садик\\w*).{0,35}(?:рядом|поближе|недалеко|в шаговой доступности)", text):
+        soft["kindergarten_nearby"] = True
 
     if relaxes_budget and filters.get("max_price"):
         filters["flexible_max_price"] = int(filters["max_price"] * 1.10)
@@ -384,6 +388,20 @@ def search_apartments(filters):
             weight_total += 0.30
             if center_km <= 3:
                 reasons.append("относительно близко к центру")
+        if preferences.get("school_nearby") and row.get("school_minutes") is not None:
+            school_minutes = max(0.0, float(row["school_minutes"]))
+            school_points = max(0.0, 100.0 - max(0.0, school_minutes - 5.0) * 5.0)
+            weighted_total += school_points * 0.25
+            weight_total += 0.25
+            if school_minutes <= 10:
+                reasons.append("школа недалеко")
+        if preferences.get("kindergarten_nearby") and row.get("kindergarten_minutes") is not None:
+            kindergarten_minutes = max(0.0, float(row["kindergarten_minutes"]))
+            kindergarten_points = max(0.0, 100.0 - max(0.0, kindergarten_minutes - 5.0) * 5.0)
+            weighted_total += kindergarten_points * 0.25
+            weight_total += 0.25
+            if kindergarten_minutes <= 10:
+                reasons.append("детский сад недалеко")
         score = weighted_total / weight_total if weight_total else 0.0
         if filters.get("flexible_max_price") and row.get("price") is not None:
             if row["price"] > filters.get("max_price", filters["flexible_max_price"]):
@@ -426,7 +444,13 @@ def _describe_filters(filters):
         parts.append("желательно в пределах " + format(soft["max_price"] / 1_000_000, ".2f").rstrip("0").rstrip(".") + " млн ₽")
     if soft.get("city_center"):
         parts.append("желательно ближе к центру")
-    if filters.get("min_price") is not None:
+    if soft.get("school_nearby"):
+        parts.append("желательно рядом со школой")
+    if soft.get("kindergarten_nearby"):
+        parts.append("желательно рядом с детским садом")
+    if filters.get("min_price") is not None and filters.get("max_price") is not None:
+        parts.append("бюджет от " + format(filters["min_price"] / 1_000_000, ".2f").rstrip("0").rstrip(".") + " до " + format(filters["max_price"] / 1_000_000, ".2f").rstrip("0").rstrip(".") + " млн ₽")
+    elif filters.get("min_price") is not None:
         parts.append("от " + format(filters["min_price"] / 1_000_000, ".2f").rstrip("0").rstrip(".") + " млн ₽")
     if filters.get("min_area") is not None and filters.get("max_area") is not None:
         parts.append(f"{filters['min_area']:g}–{filters['max_area']:g} м²")
@@ -557,6 +581,17 @@ def process_message(message, previous_filters=None):
                 "В каталоге пока нет расстояний до центра. Пожелание учтено, "
                 "но ранжировать квартиры по близости к центру пока нельзя."
             )
+    for preference_key, column, label in (
+        ("school_nearby", Apartment.school_minutes, "школ"),
+        ("kindergarten_nearby", Apartment.kindergarten_minutes, "детских садов"),
+    ):
+        if soft_preferences.get(preference_key):
+            available_count = Apartment.query.filter(column.isnot(None)).count()
+            if available_count == 0:
+                limitations.append(
+                    "В каталоге пока нет данных о расстоянии до " + label +
+                    ". Пожелание сохранено, но пока не влияет на ранжирование."
+                )
 
     try:
         apartments = search_apartments(search_filters)

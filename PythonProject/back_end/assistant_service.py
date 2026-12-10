@@ -53,7 +53,7 @@ def parse_message(message):
         (r"\b(?:однушк\w*|однокомнатн\w*)\b", 1),
         (r"\b(?:двушк\w*|двухкомнатн\w*)\b", 2),
         (r"\b(?:трешк\w*|трехкомнатн\w*)\b", 3),
-        (r"\b(?:четырехкомнатн\w*|четырехкомнатн\w*)\b", 4),
+        (r"\b(?:четырехкомнатн\w*|четырёхкомнатн\w*)\b", 4),
     ]
     for pattern, rooms in room_patterns:
         if re.search(pattern, text):

@@ -552,7 +552,7 @@ var fmt=function(n,d){return n.toFixed(d==null?1:d).replace('.',',')};
 var clamp=function(v,a,b){return Math.max(a,Math.min(b,v))};
 
 /* ---------- DATA (демо) ---------- */
-var L=[];
+var L=[],A=[],catalogMedian=null,assistantFilters={};
 var CND={'Требует ремонта':25,'Удовлетворительное':50,'Хорошее':75,'После капремонта':95};
 L.forEach(function(p){p.dev=(p.price-p.market)/p.market*100});
 function title(p){return p.rooms+'-комн. · '+p.area+' м²'}
@@ -596,7 +596,7 @@ $('#theme').addEventListener('click',function(){
 /* ---------- REVEAL + GAUGE ---------- */
 var io='IntersectionObserver' in window?new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.12}):null;
 $$('.reveal').forEach(function(el){io?io.observe(el):el.classList.add('in')});
-setTimeout(function(){$('#gArc').style.transition='stroke-dashoffset 1.6s cubic-bezier(.2,.7,.2,1)';$('#gArc').style.strokeDashoffset=String(377*(1-.86))},300);
+/* Gauge is populated from the live catalog after its response arrives. */
 
 /* ---------- CHAT ---------- */
 var msgs=$('#msgs');
@@ -766,7 +766,6 @@ $$('.map-ui .chip').forEach(function(c){c.addEventListener('click',function(){la
 drawMap();side();
 
 /* ---------- LIVE BACKEND INTEGRATION: frontend only ---------- */
-var A=[],catalogMedian=null,assistantFilters={};
 function safeNum(v){var n=Number(v);return Number.isFinite(n)?n:null}
 function apiNumber(v,d){return v==null?'—':Number(v).toLocaleString('ru-RU',{maximumFractionDigits:d||0,minimumFractionDigits:d||0})}
 function apiMoney(v){return v==null?'—':apiNumber(v)+' ₽'}
@@ -790,7 +789,7 @@ function renderGrid(){
  rows.sort(function(a,b){return sort==='price'?a.priceRub-b.priceRub:sort==='area'?Number(b.area||0)-Number(a.area||0):String(a.city).localeCompare(String(b.city),'ru')});
  setText('catalogStatus','Всего квартир в каталоге: '+A.length+(rows.length!==A.length?' · показано: '+rows.length:''));
  $('#grid').innerHTML=rows.length?rows.map(function(p){
-  return '<article class="prop glass"><div class="art">'+art(p)+'</div><div class="body"><div class="row"><span class="p">'+apiMillion(p.priceRub)+'</span><span class="tag neutral">'+(p.source==='demo'?'Демо-запись':'Добавлена вручную')+'</span></div><div style="font-weight:700">'+(p.rooms==null?'Комнатность не указана':(p.rooms===0?'Студия':p.rooms+'-комн.'))+' · '+apiNumber(p.area,1)+' м²</div><div class="meta"><span><svg class="i"><use href="#i-kid"/></svg>'+apiNumber(p.kin)+' мин</span><span><svg class="i"><use href="#i-school"/></svg>'+apiNumber(p.sch)+' мин</span><span><svg class="i"><use href="#i-center"/></svg>'+apiNumber(p.ctr,1)+' км</span></div><div class="pm">'+p.city+' · '+p.cond+'</div></div></article>';
+  return '<article class="prop glass"><div class="art">'+art(p)+'</div><div class="body"><div class="row"><span class="p">'+apiMillion(p.priceRub)+'</span><span class="tag neutral">'+(p.source==='demo'?'Демо-запись':'Добавлена вручную')+'</span></div><div style="font-weight:700">'+(p.rooms==null?'Комнатность не указана':(p.rooms===0?'Студия':p.rooms+'-комн.'))+' · '+apiNumber(p.area,1)+' м²</div><div class="meta"><span><svg class="i"><use href="#i-kid"/></svg>'+apiNumber(p.kin)+' мин</span><span><svg class="i"><use href="#i-school"/></svg>'+apiNumber(p.sch)+' мин</span><span><svg class="i"><use href="#i-center"/></svg>'+apiNumber(p.ctr,1)+' км</span></div><div class="pm">'+esc(p.city)+' · '+esc(p.cond)+'</div></div></article>';
  }).join(''):'<div class="empty-state">По выбранному фильтру квартир нет.</div>';
 }
 function drawChart(){
@@ -842,10 +841,10 @@ function renderServerResults(data,target){
  target.innerHTML=rows.slice(0,10).map(function(row,index){
   var rating=row.rating,market=row.market_analysis||{},warning=market.warning&&market.warning.label;
   var details=(row.criterion_details||[]).map(function(d){return '<div class="data-list-item"><strong>'+d.label+'</strong><span>'+apiNumber(d.score,1)+'/100 · вес '+d.weight+'</span></div>'}).join('');
-  var missing=(row.missing_criteria||[]).length?'<p class="rej">Нет данных: '+row.missing_criteria.join(', ')+'</p>':'';
+  var missing=(row.missing_criteria||[]).length?'<p class="rej">Нет данных: '+esc(row.missing_criteria.join(', '))+'</p>':'';
   var marketText=market.status==='estimated'?'Ориентир '+apiMoney(market.market_price)+' · отклонение '+(market.deviation_percent>0?'+':'')+apiNumber(market.deviation_percent,1)+'%':(market.reason||'Рыночная оценка недоступна');
   var p={id:row.id,hue:(String(row.id||'x').charCodeAt(0)*17)%360};
-  return '<article class="res glass"><span class="rk mono">'+(index+1)+'</span><div class="art">'+art(p)+'</div><div><h4>'+row.title+' <small>'+row.id+'</small></h4><div class="price">'+apiMillion(row.price)+'</div><div class="rej">'+(row.rooms==null?'Комнатность не указана':row.rooms+' комн.')+' · '+apiNumber(row.area,1)+' м²</div>'+(warning?'<p class="tag warn" style="margin-top:8px">'+warning+'</p>':'')+'<p class="rej" style="margin-top:7px">'+marketText+'</p><p class="rej" style="margin-top:7px">'+(row.explanation||'Оценка рассчитана по доступным данным.')+'</p>'+missing+(details?'<details style="margin-top:9px"><summary style="cursor:pointer;color:var(--muted);font-size:13px">Разбивка по критериям</summary><div class="data-list" style="margin-top:10px">'+details+'</div></details>':'')+'</div><div class="ring" style="--p:'+(rating==null?0:Math.max(0,Math.min(100,rating)))+'"><span>'+(rating==null?'—':apiNumber(rating))+'</span></div></article>';
+  return '<article class="res glass"><span class="rk mono">'+(index+1)+'</span><div class="art">'+art(p)+'</div><div><h4>'+row.title+' <small>'+row.id+'</small></h4><div class="price">'+apiMillion(row.price)+'</div><div class="rej">'+(row.rooms==null?'Комнатность не указана':row.rooms+' комн.')+' · '+apiNumber(row.area,1)+' м²</div>'+(warning?'<p class="tag warn" style="margin-top:8px">'+esc(warning)+'</p>':'')+'<p class="rej" style="margin-top:7px">'+esc(marketText)+'</p><p class="rej" style="margin-top:7px">'+esc(row.explanation||'Оценка рассчитана по доступным данным.')+'</p>'+missing+(details?'<details style="margin-top:9px"><summary style="cursor:pointer;color:var(--muted);font-size:13px">Разбивка по критериям</summary><div class="data-list" style="margin-top:10px">'+details+'</div></details>':'')+'</div><div class="ring" style="--p:'+(rating==null?0:Math.max(0,Math.min(100,rating)))+'"><span>'+(rating==null?'—':apiNumber(rating))+'</span></div></article>';
  }).join('');
 }
 function buildBackendProfile(){
@@ -860,6 +859,9 @@ async function runRecommendations(){
  }catch(error){statusText('recommendationStatus','Не удалось рассчитать подбор: '+error.message,true);$('#resList').innerHTML='<div class="empty-state">Проверьте доступность backend и базы данных.</div>'}
 }
 $('#runRecommendations')?.addEventListener('click',runRecommendations);
+function miniCards(list){
+ return list.map(function(p){return '<div class="mini"><div class="m-art">'+art(p)+'</div><div><b>'+esc(title(p))+'</b><small>'+esc(p.city||'')+' · '+apiMillion(p.priceRub)+'</small></div></div>'}).join('');
+}
 async function ask(q){
  q=String(q||'').trim();if(!q||window.homerBusy)return;window.homerBusy=true;addMsg(esc(q),'u');
  var loading=addMsg('Обрабатываю запрос…','a');
@@ -867,7 +869,7 @@ async function ask(q){
   assistantFilters=data.filters||{};loading.textContent=data.reply||'Ответ получен.';
   if(Array.isArray(data.listings)&&data.listings.length){var normalized=data.listings.map(normalizeApartment);loading.insertAdjacentHTML('afterend',miniCards(normalized));}
  }catch(error){loading.textContent='Не удалось получить ответ: '+error.message}
- finally{window.homerBusy=false;messages.scrollTop=messages.scrollHeight}
+ finally{window.homerBusy=false;msgs.scrollTop=msgs.scrollHeight}
 }
 async function uploadCustomFile(){
  var file=$('#customDataFile').files[0],city=$('#customDataCity').value.trim()||'Не указан';
@@ -888,7 +890,7 @@ async function loadLiveData(){
  try{var data=await apiRequest('/api/apartments');A=(data.apartments||[]).map(normalizeApartment);L=A;renderGrid();renderAnalytics();renderCriteria();side();statusText('catalogStatus','Всего квартир в каталоге: '+A.length)}
  catch(error){statusText('catalogStatus','Не удалось загрузить каталог: '+error.message,true);$('#grid').innerHTML='<div class="empty-state">Каталог недоступен. Проверьте backend и подключение базы данных.</div>';setText('heroDataNote','Не удалось получить данные с сервера.')}
 }
-
+loadLiveData();
 })();
 </script>
 </body>

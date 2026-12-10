@@ -337,6 +337,7 @@ footer{padding:50px 0 60px;border-top:1px solid var(--line);margin-top:70px}
 .neighborhood-input-row input{width:100%;min-width:0;border:1px solid var(--line);background:var(--bg2);border-radius:14px;padding:14px 16px;outline:none}
 .neighborhood-input-row input:focus{border-color:var(--accent)}
 .neighborhood-status{color:var(--muted);font-size:13px;margin-top:12px}
+.neighborhood-summary{padding:15px 17px;border:1px solid var(--line);border-radius:15px;background:var(--panel2);color:var(--text);font-size:13px;line-height:1.65;margin:16px 0}
 .neighborhood-stats{display:flex;flex-wrap:wrap;gap:9px;margin:22px 0}
 .neighborhood-stat{padding:10px 13px;border:1px solid var(--line);background:var(--panel2);border-radius:13px;font-size:13px}
 .neighborhood-stat b{font-family:var(--mono);font-size:16px;margin-right:5px}
@@ -574,8 +575,9 @@ footer{padding:50px 0 60px;border-top:1px solid var(--line);margin-top:70px}
         <label for="neighborhoodAddress">Адрес дома</label>
         <div class="neighborhood-input-row"><input id="neighborhoodAddress" type="text" autocomplete="street-address" placeholder="Йошкар-Ола, Ленинский проспект, 24" required><button class="btn btn-primary" id="neighborhoodSubmit" type="submit">Анализировать район <span aria-hidden="true">↗</span></button></div>
       </form>
-      <p class="neighborhood-status" id="neighborhoodStatus" role="status" aria-live="polite">Пока анализируется адрес вручную. После подключения реальных квартир адрес будет подставляться из карточки объекта.</p>
+      <p class="neighborhood-status" id="neighborhoodStatus" role="status" aria-live="polite">Можно проверить любой адрес вручную. Когда в карточке квартиры будет указан адрес, анализ района можно будет запустить прямо из карточки.</p>
       <div id="neighborhoodResult" hidden>
+        <div class="neighborhood-summary" id="neighborhoodSummary" aria-live="polite"></div>
         <div class="neighborhood-stats" id="neighborhoodStats"></div>
         <div class="neighborhood-layout">
           <div class="neighborhood-map-wrap"><div id="fairGeoMap" aria-label="Карта объектов рядом с домом"></div><p class="neighborhood-map-caption">Центральная метка — выбранный дом. Расстояния рассчитаны по прямой.</p></div>
@@ -1026,6 +1028,16 @@ function renderNeighborhood(data){
  var counts=data.counts||{};
  var statItems=[['Всего объектов',data.total||places.length],['Радиус',((data.radius_m||500)/1000).toLocaleString('ru-RU')+' км']];
  Object.keys(counts).sort().forEach(function(category){statItems.push([category,counts[category]])});
+ var summaryParts=['В радиусе '+((data.radius_m||500)/1000).toLocaleString('ru-RU')+' км карта OpenStreetMap содержит '+(data.total||places.length)+' отмеченных объектов.'];
+ var cafes=(grouped['Питание']||[]).slice().sort(function(a,b){return Number(a.distance_m||0)-Number(b.distance_m||0)});
+ var shops=(grouped['Магазины']||[]).slice().sort(function(a,b){return Number(a.distance_m||0)-Number(b.distance_m||0)});
+ var education=(grouped['Образование']||[]).slice().sort(function(a,b){return Number(a.distance_m||0)-Number(b.distance_m||0)});
+ var homes=grouped['Жилые дома']||[];
+ if(cafes.length)summaryParts.push('Ближайшее место питания: '+cafes[0].name+' — '+cafes[0].distance_m+' м.');
+ if(shops.length)summaryParts.push('Ближайший магазин: '+shops[0].name+' — '+shops[0].distance_m+' м.');
+ if(education.length)summaryParts.push('Ближайший объект образования: '+education[0].name+' — '+education[0].distance_m+' м.');
+ summaryParts.push('На карте отмечено жилых домов: '+homes.length+'.');
+ $('#neighborhoodSummary').textContent=summaryParts.join(' ');
  $('#neighborhoodStats').innerHTML=statItems.map(function(item){return '<div class="neighborhood-stat"><b>'+esc(String(item[1]))+'</b>'+esc(String(item[0]))+'</div>'}).join('');
  $('#neighborhoodPlacesCount').textContent=places.length+' найдено';
  var grouped={};places.forEach(function(place){var key=place.category||'Другие объекты';(grouped[key]||(grouped[key]=[])).push(place)});

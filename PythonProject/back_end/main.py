@@ -384,22 +384,6 @@ def recommendations_evaluate_demo():
         }), 400
 
 
-@app.route('/api/recommendations/import-text', methods=['POST'])
-def recommendations_import_text():
-    """Принимает содержимое TXT и возвращает распознанные объявления для предпросмотра."""
-    payload = request.get_json(silent=True)
-    if not isinstance(payload, dict) or not isinstance(payload.get('text'), str):
-        return jsonify({"error": "Передайте текстовый файл в поле text."}), 400
-    if len(payload['text'].encode('utf-8')) > 2 * 1024 * 1024:
-        return jsonify({"error": "Файл слишком большой. Максимальный размер — 2 МБ."}), 413
-    city = payload.get('city') or 'Не указан'
-    listings, errors = parse_apartment_text_content(payload['text'], city)
-    if not listings:
-        return jsonify({"error": "Не удалось распознать объявления. Проверьте формат файла: для каждой квартиры нужны как минимум цена и площадь.", "errors": errors}), 422
-    return jsonify({"results": listings, "count": len(listings), "errors": errors,
-                    "note": "Распознаются структурированные TXT-объявления; отсутствующие характеристики остаются пустыми."})
-
-
 @app.route("/api/apartments", methods=["GET", "POST"])
 def add_apartment():
     if request.method == "GET":

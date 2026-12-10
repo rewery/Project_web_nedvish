@@ -141,6 +141,21 @@ class AssistantParserTests(unittest.TestCase):
 
 
 
+    def test_explicit_budget_preference_wins_over_gemini_soft_paraphrase(self):
+        message = (
+            "Бюджет желательно до 6 миллионов рублей, "
+            "но если вариант хороший, могу рассмотреть цену до 6,5 миллионов."
+        )
+        merged = _merge_explicit_message_constraints(
+            {
+                "max_price": 6_500_000,
+                "soft_preferences": {"max_price": 6_500_000},
+            },
+            message,
+        )
+        self.assertEqual(merged["max_price"], 6_500_000)
+        self.assertEqual(merged["soft_preferences"]["max_price"], 6_000_000)
+
     def test_two_level_budget_keeps_preferred_and_absolute_ceiling(self):
         message = (
             "Ищу двушку около 50 м². Бюджет желательно до 6 миллионов рублей, "

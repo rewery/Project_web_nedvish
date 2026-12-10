@@ -27,6 +27,7 @@ def import_apartments():
 
         imported = 0
         updated = 0
+        skipped_non_demo = 0
 
         for item in listings:
             apartment = db.session.get(
@@ -39,6 +40,10 @@ def import_apartments():
                 db.session.add(apartment)
                 imported += 1
             else:
+                # Never overwrite a real/imported listing sharing a demo identifier.
+                if apartment.source != "demo":
+                    skipped_non_demo += 1
+                    continue
                 updated += 1
 
             apartment.city = item["city"]
@@ -68,6 +73,7 @@ def import_apartments():
         print("Импорт завершён!")
         print(f"Добавлено: {imported}")
         print(f"Обновлено: {updated}")
+        print(f"Пропущено не-демо записей: {skipped_non_demo}")
         print(f"Всего квартир в базе: {total}")
 
 

@@ -44,6 +44,20 @@ class AssistantParserTests(unittest.TestCase):
         self.assertNotIn("rooms", parsed)
         self.assertNotIn("max_floor", parsed)
 
+    def test_preference_cue_only_softens_following_criteria(self):
+        parsed = parse_message("Ищу двушку до 5 млн, желательно не выше пятого этажа")
+        self.assertEqual(parsed.get("rooms"), 2)
+        self.assertEqual(parsed.get("max_price"), 5_000_000)
+        self.assertNotIn("rooms", parsed.get("soft_preferences", {}))
+        self.assertNotIn("max_price", parsed.get("soft_preferences", {}))
+        self.assertEqual(parsed.get("soft_preferences", {}).get("max_floor"), 5)
+
+    def test_strict_criterion_after_soft_preference_stays_hard(self):
+        parsed = parse_message("Желательно не выше пятого этажа, но строго до 5 млн")
+        self.assertEqual(parsed.get("max_price"), 5_000_000)
+        self.assertEqual(parsed.get("soft_preferences", {}).get("max_floor"), 5)
+        self.assertNotIn("max_price", parsed.get("soft_preferences", {}))
+
     def test_spoken_budget_number(self):
         parsed = parse_message("Ищу квартиру до пяти миллионов")
         self.assertEqual(parsed.get("max_price"), 5_000_000)

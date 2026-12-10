@@ -274,6 +274,24 @@ def search_apartments(filters):
             weight_total += 0.30
             if floor_points >= 80:
                 reasons.append("подходящий этаж")
+        if preferences.get("min_floor") is not None and row.get("floor") is not None:
+            floor_points = 100.0 if float(row["floor"]) >= float(preferences["min_floor"]) else 0.0
+            weighted_total += floor_points * 0.30
+            weight_total += 0.30
+            if floor_points:
+                reasons.append("этаж соответствует нижней границе")
+        if preferences.get("max_floor") is not None and row.get("floor") is not None:
+            floor_points = 100.0 if float(row["floor"]) <= float(preferences["max_floor"]) else 0.0
+            weighted_total += floor_points * 0.30
+            weight_total += 0.30
+            if floor_points:
+                reasons.append("этаж соответствует верхней границе")
+        if preferences.get("total_floors") is not None and row.get("total_floors") is not None:
+            floor_points = 100.0 if int(row["total_floors"]) == int(preferences["total_floors"]) else max(0.0, 100.0 - abs(int(row["total_floors"]) - int(preferences["total_floors"])) * 15.0)
+            weighted_total += floor_points * 0.25
+            weight_total += 0.25
+            if floor_points >= 85:
+                reasons.append("подходящая этажность дома")
         if preferences.get("exclude_first_floor") and row.get("floor") is not None:
             floor_points = 100.0 if int(row["floor"]) > 1 else 0.0
             weighted_total += floor_points * 0.30
@@ -341,6 +359,12 @@ def _describe_filters(filters):
         parts.append("желательно " + ("студия" if soft["rooms"] == 0 else str(soft["rooms"]) + "-комнатная"))
     if soft.get("floor") is not None:
         parts.append("желательно " + str(soft["floor"]) + " этаж")
+    if soft.get("min_floor") is not None:
+        parts.append("желательно не ниже " + str(soft["min_floor"]) + " этажа")
+    if soft.get("max_floor") is not None:
+        parts.append("желательно не выше " + str(soft["max_floor"]) + " этажа")
+    if soft.get("total_floors") is not None:
+        parts.append("желательно дом в " + str(soft["total_floors"]) + " этажей")
     if soft.get("exclude_first_floor"):
         parts.append("желательно не первый этаж")
     if soft.get("exclude_last_floor"):

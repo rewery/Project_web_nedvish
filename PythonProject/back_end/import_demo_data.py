@@ -57,6 +57,8 @@ def import_apartments():
             )
             apartment.center_km = item.get("center_km")
             apartment.metro_minutes = item.get("metro_minutes")
+            apartment.floor = item.get("floor")
+            apartment.total_floors = item.get("total_floors")
             apartment.source = "demo"
 
         db.session.commit()

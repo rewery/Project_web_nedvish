@@ -542,6 +542,17 @@ def parse_message(message):
             else:
                 filters["min_area"] = value
 
+    # A desired lower area bound can coexist with an approximate target area.
+    soft_min_area = re.search(
+        r"(?:желательно|предпочтительно|в идеале|по возможности)\\s*"
+        r"(?:не\\s+меньше|от)\\s*(\\d+(?:[.,]\\d+)?)\\s*" + area_unit,
+        text,
+    )
+    if soft_min_area:
+        filters.setdefault("soft_preferences", {})["min_area"] = float(
+            soft_min_area.group(1).replace(",", ".")
+        )
+
     # Floor of the apartment vs total storeys of the building are separate.
     floor_num = r"(\d+|первом|первый|первого|втором|второй|второго|третьем|третий|третьего|четвертом|четвертый|четвертого|пятый|пятом|пятого)"
     # Strong negative wording is a hard exclusion, not a ranking preference.
@@ -639,6 +650,14 @@ def parse_message(message):
             soft["max_area"] = filters.pop("max_area")
     if "max_price" in filters and soft_cue_near(price_field):
         soft["max_price"] = filters.pop("max_price")
+    # Explicitly undesirable last floor is a ranking preference, not a hard exclusion.
+    if re.search(
+        r"последн\\w*\\s+этаж\\w*.{0,30}(?:нежелател\\w*|не\\s+желател\\w*|лучше\\s+не)",
+        text,
+    ):
+        soft["exclude_last_floor"] = True
+        filters.pop("exclude_last_floor", None)
+
     if re.search(r"(?:ближе к центру|поближе к центру|в центре|не на окраине)", text):
         soft["city_center"] = True
     if re.search(r"(?:рядом|поближе|недалеко|в шаговой доступности).{0,35}(?:школ\w*)|(?:школ\w*).{0,35}(?:рядом|поближе|недалеко|в шаговой доступности)", text):
@@ -975,7 +994,9 @@ def _explicit_budget_split(message):
     number = r"(\d+(?:[.,]\d+)?)\s*(млн\w*|миллион\w*|тыс\w*|тысяч\w*)"
     preferred = re.search(r"(?:желательно|предпочтительно|в идеале)\s*(?:в пределах|до)\s*" + number, text)
     absolute = re.search(
-        r"(?:могу\s+рассмотреть\s+(?:цену\s+)?до|рассмотреть\s+цену\s+до|допустимый\s+максимум\s*[:—-]?\s*)\s*" + number,
+        r"(?:абсолютн\w*\s+максимум|максимальн\w*\s+допустим\w*\s+цен\w*|"
+        r"могу\s+рассмотреть\s+(?:цену\s+)?до|рассмотреть\s+цену\s+до|"
+        r"допустимый\s+максимум\s*[:—-]?\s*)\s*[:—-]?\s*" + number,
         text,
     )
     if not absolute:

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FAIR — загрузка фотографий</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#080b11;color:#eef1f7;font:15px/1.5 Inter,system-ui,sans-serif;display:grid;place-items:center;padding:24px}.panel{width:min(720px,100%);background:#111722;border:1px solid #293344;border-radius:22px;padding:30px;box-shadow:0 24px 80px #0008}h1{font-size:26px;margin:0 0 8px}p{color:#aab4c4}.drop{display:block;border:1px dashed #64748b;border-radius:14px;padding:26px;text-align:center;margin:22px 0;background:#ffffff06}input{max-width:100%}button{border:0;border-radius:12px;background:#aab6ff;color:#101426;font-weight:700;padding:13px 20px;cursor:pointer}button:disabled{opacity:.45;cursor:wait}.track{height:9px;border-radius:20px;background:#293344;overflow:hidden;margin:20px 0 8px}.bar{height:100%;width:0;background:#9aa8ff;transition:width .2s}.status{white-space:pre-wrap;color:#d5dbea;font:13px/1.6 ui-monospace,monospace;max-height:300px;overflow:auto;background:#080d15;border-radius:12px;padding:14px;margin-top:18px}.note{font-size:13px;color:#7f8ba0}
+</style></head><body><main class="panel"><h1>Загрузка фотографий FAIR</h1><p>Выбери исходный архив <b>out.zip</b>. Загрузчик отправит изображения в облако и привяжет их к объявлениям в базе FAIR.</p>
+<label class="drop">Выбрать архив ZIP<br><input id="zip" type="file" accept=".zip,application/zip"></label>
+<button id="go" disabled>Начать загрузку</button><div class="track"><div class="bar" id="bar"></div></div><div id="count">Ожидание архива</div><div class="status" id="log">Загрузка ещё не началась.</div><p class="note">Не закрывай страницу до сообщения об успешном завершении. Временный доступ на загрузку будет отключён после обработки архива.</p></main>
+<script>
+const PROJECT_URL="https://fduwyymwrkoqlincsukq.supabase.co";
+const PUBLIC_KEY="sb_publishable_Xen82NZbNaBXNjbfibE5nw_buPaOenO";
+const BUCKET="fair-listing-photos";
+const $=id=>document.getElementById(id);
+let selected=null;
+$("zip").addEventListener("change",e=>{selected=e.target.files[0]||null;$("go").disabled=!selected;$("count").textContent=selected?selected.name+" · "+(selected.size/1024/1024).toFixed(1)+" МБ":"Ожидание архива"});
+function log(s){$("log").textContent+= "\n"+s;$("log").scrollTop=$("log").scrollHeight}
+async function pool(items,limit,fn){let i=0,done=0;const workers=Array.from({length:limit},async()=>{while(true){const n=i++;if(n>=items.length)return;await fn(items[n],n);done++;$("bar").style.width=(done/items.length*100).toFixed(1)+"%";$("count").textContent=done+" / "+items.length+" фотографий загружено";}});await Promise.all(workers)}
+$("go").addEventListener("click",async()=>{
+ $("go").disabled=true;$("log").textContent="Читаю архив…";
+ try{
+  if(!selected)throw new Error("Сначала выбери out.zip");
+  const zip=await JSZip.loadAsync(selected);
+  const files=Object.values(zip.files).filter(f=>!f.dir&&/^out\/photos\/[^/]+\/\d+\.jpe?g$/i.test(f.name));
+  if(!files.length)throw new Error("В архиве не найдена папка out/photos/<id>/*.jpg");
+  const groups=new Map();
+  for(const f of files){const m=f.name.match(/^out\/photos\/([^/]+)\/(\d+\.jpe?g)$/i);if(!groups.has(m[1]))groups.set(m[1],[]);groups.get(m[1]).push(f)}
+  log("Найдено "+files.length+" фотографий в "+groups.size+" папках объявлений.");
+  const api=await fetch("/api/apartments");if(!api.ok)throw new Error("Не удалось получить объявления FAIR: HTTP "+api.status);
+  const payload=await api.json(), apartments=payload.apartments||[];
+  const bySource=new Map();
+  for(const a of apartments){if(a.source_id)bySource.set(String(a.source_id),a);if(a.id)bySource.set(String(a.id),a);if(a.listing_url){const m=String(a.listing_url).match(/\/sale\/flat\/(\d+)/);if(m)bySource.set(m[1],a)}}
+  const jobs=[];
+  for(const [listingId,arr] of groups){const a=bySource.get(listingId);if(!a){log("Не найдено объявление для ID "+listingId);continue}arr.sort((x,y)=>Number(x.name.match(/\/(\d+)\.jpe?g$/i)[1])-Number(y.name.match(/\/(\d+)\.jpe?g$/i)[1]));jobs.push({listingId,apartment:a,files:arr})}
+  if(!jobs.length)throw new Error("Не удалось сопоставить ни одну папку с объявлениями в базе FAIR. Ничего не изменено.");
+  const uploadItems=jobs.flatMap(j=>j.files.map(f=>({job:j,file:f})));
+  const urls=new Map(jobs.map(j=>[j.listingId,[]]));
+  log("Сопоставлено объявлений: "+jobs.length+". Начинаю загрузку в Supabase Storage…");
+  await pool(uploadItems,5,async item=>{
+   const blob=await item.file.async("blob");
+   const rel=item.job.listingId+"/"+item.file.name.split("/").pop();
+   const res=await fetch(PROJECT_URL+"/storage/v1/object/"+BUCKET+"/"+rel,{method:"POST",headers:{"apikey":PUBLIC_KEY,"Authorization":"Bearer "+PUBLIC_KEY,"Content-Type":"image/jpeg"},body:blob});
+   if(!res.ok){const t=await res.text();throw new Error("Ошибка загрузки "+rel+": "+res.status+" "+t.slice(0,250))}
+   urls.get(item.job.listingId).push(PROJECT_URL+"/storage/v1/object/public/"+BUCKET+"/"+rel);
+  });
+  log("Все файлы загружены. Записываю публичные URL в объявления FAIR…");
+  let updated=0;
+  for(const j of jobs){
+   const photos=urls.get(j.listingId);
+   const res=await fetch("/api/apartments/"+encodeURIComponent(j.apartment.id),{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({photos})});
+   if(!res.ok){const t=await res.text();throw new Error("Фото загружены, но не удалось обновить объявление "+j.listingId+": "+res.status+" "+t.slice(0,250))}
+   updated++;
+   $("count").textContent="Привязано объявлений: "+updated+" / "+jobs.length;
+  }
+  $("bar").style.width="100%";
+  log("ГОТОВО: "+files.length+" фотографий загружено; "+updated+" объявлений обновлено. Публичные ссылки записаны в базу FAIR.");
+  log("Теперь сообщи об окончании загрузки — временный доступ на запись будет закрыт.");
+ }catch(e){log("ОШИБКА: "+(e&&e.message?e.message:String(e)));$("go").disabled=false}
+});
+</script></body></html>

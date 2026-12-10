@@ -290,6 +290,8 @@ def process_message(message, previous_filters=None):
     understood = _describe_filters(filters)
     if apartments:
         reply = "Понял запрос" + (": " + ", ".join(understood) if understood else "") + f". Нашёл вариантов: {len(apartments)}."
+        if limitations:
+            reply += " " + limitations[0]
     elif limitations:
         # Keep supported matches visible; explain that floor criteria could not be verified.
         reply = "Параметры понял" + (": " + ", ".join(understood) if understood else "") + ". Но по этажам пока нет данных в каталоге, поэтому этот критерий нельзя проверить. Попробуй поиск без него или добавь объявления с этажами."

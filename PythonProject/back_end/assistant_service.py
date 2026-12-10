@@ -143,7 +143,7 @@ def _validate_llm_interpretation(payload):
 
 
 
-def _request_gemini_native(model, api_key, messages):
+def _request_gemini_native(model, api_key, messages, timeout=8):
     """Call the native Gemini Developer API as a transport fallback."""
     system_text = ""
     contents = []
@@ -179,7 +179,7 @@ def _request_gemini_native(model, api_key, messages):
         headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
         method="POST",
     )
-    with urllib.request.urlopen(request, timeout=30) as response:
+    with urllib.request.urlopen(request, timeout=timeout) as response:
         native = json.loads(response.read().decode("utf-8"))
     parts = native["candidates"][0]["content"]["parts"]
     text = "".join(part.get("text", "") for part in parts if isinstance(part, dict))
@@ -200,12 +200,12 @@ def _provider_error_details(exc):
         return str(exc.code), "", ""
 
 
-def _try_native_gemini_models(models, api_key, messages):
+def _try_native_gemini_models(models, api_key, messages, timeout=8):
     """Try native Gemini inference across the configured primary/fallback models."""
     logger = logging.getLogger(__name__)
     for candidate_model in models:
         try:
-            native_result = _request_gemini_native(candidate_model, api_key, messages)
+            native_result = _request_gemini_native(candidate_model, api_key, messages, timeout=timeout)
             native_content = native_result["choices"][0]["message"]["content"]
             validated = _validate_llm_interpretation(json.loads(native_content))
             if validated is None:
@@ -305,10 +305,10 @@ def _interpret_with_llm(message, previous_filters=None, history=None):
         # Retry only transient provider/network failures. Google recommends bounded
         # exponential backoff for 429/5xx; do not retry auth or malformed requests.
         result = None
-        max_attempts = 3  # initial request + at most two retries
+        max_attempts = 2  # initial request + one bounded retry; preserve time for native fallback
         for attempt in range(max_attempts):
             try:
-                with urllib.request.urlopen(request, timeout=30) as response:
+                with urllib.request.urlopen(request, timeout=12) as response:
                     result = json.loads(response.read().decode("utf-8"))
                 break
             except urllib.error.HTTPError as exc:
@@ -317,9 +317,9 @@ def _interpret_with_llm(message, previous_filters=None, history=None):
                     raise
                 retry_after = exc.headers.get("Retry-After") if exc.headers else None
                 try:
-                    delay = min(5.0, max(0.0, float(retry_after))) if retry_after else min(3.0, 1.0 * (2 ** attempt))
+                    delay = min(2.0, max(0.0, float(retry_after))) if retry_after else 1.0
                 except (TypeError, ValueError):
-                    delay = min(3.0, 1.0 * (2 ** attempt))
+                    delay = 1.0
                 delay += random.uniform(0.0, 0.25)
                 logging.getLogger(__name__).warning(
                     "Gemini temporary HTTP failure; retrying: status=%s attempt=%s/%s delay_seconds=%.2f",
@@ -365,7 +365,7 @@ def _interpret_with_llm(message, previous_filters=None, history=None):
                 candidate_models.append(fallback_model)
             candidate_models.append(model)
             validated, successful_model = _try_native_gemini_models(
-                candidate_models, api_key, messages
+                candidate_models, api_key, messages, timeout=8
             )
             if validated is not None:
                 logging.getLogger(__name__).warning(

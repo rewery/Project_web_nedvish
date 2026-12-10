@@ -103,6 +103,13 @@ def validate_listing_metadata(data: dict) -> dict:
             raise ValueError(f"Поле {field} выходит за допустимые географические границы.")
         result[field] = number
 
+    if "source" in data:
+        source = data["source"]
+        allowed_sources = {"manual", "demo", "import", "avito", "cian", "domclick"}
+        if source not in allowed_sources:
+            raise ValueError("source должен быть manual, demo, import, avito, cian или domclick.")
+        result["source"] = source
+
     if "listing_status" in data:
         status = data["listing_status"]
         if status not in {"active", "inactive", "sold", "archived"}:

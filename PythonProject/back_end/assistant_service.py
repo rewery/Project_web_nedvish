@@ -1,9 +1,11 @@
-"""Rule-based Russian-language apartment search assistant.
+"""Gemini-backed Russian-language apartment search assistant.
 
-This is a deterministic parser, not an LLM. It extracts explicit constraints,
-keeps conversational filters between turns and never invents missing listing data.
+Gemini interprets conversational requests into validated structured criteria;
+the backend remains responsible for filtering, ranking and catalogue facts.
+A deterministic parser is retained only as a visible fallback when Gemini is unavailable.
 """
 import json
+import logging
 import os
 import re
 import urllib.error
@@ -158,9 +160,24 @@ def _interpret_with_llm(message, previous_filters=None, history=None):
         "total_floors, exclude_first_floor, exclude_last_floor, target_area, min_area, max_price, "
         "city_center, school_nearby, kindergarten_nearby. "
         "remove_filters — список параметров, которые пользователь просит убрать/сбросить. "
+        "КРИТИЧЕСКИ ВАЖНО: точно различай жёсткие запреты и мягкие пожелания. "
+        "Фразы «категорически не подходит первый этаж», «первый этаж не рассматриваю», "
+        "«не предлагай первый этаж», «исключи первый этаж», «кроме первого этажа» означают "
+        "filters.exclude_first_floor=true, а НЕ soft_preferences. Аналогично трактуй запрет "
+        "последнего этажа через filters.exclude_last_floor=true. "
+        "Только формулировки «желательно не первый этаж», «лучше не первый» без категоричного "
+        "запрета относятся к soft_preferences.exclude_first_floor=true. "
+        "Отрицание имеет приоритет над словами «первый этаж»: запрет нельзя превращать "
+        "в предпочтение или точный этаж. "
+        "«До 6 млн, но можно немного выйти за рамки» означает жёсткий max_price=6000000; "
+        "допуск небольшого превышения backend рассчитает отдельно. Не переноси этот потолок "
+        "в soft_preferences. «Около 50 м²» — target_area=50 и area_tolerance=5. "
+        "«Ближе к центру» — soft_preferences.city_center=true. "
+        "Не меняй и не ослабляй ранее заданные жёсткие ограничения без прямой просьбы пользователя. "
+        "Если новое сообщение противоречит сохранённым критериям или допускает несколько трактовок, "
+        "intent=clarification и задай ровно один короткий уточняющий вопрос. "
         "Если вопрос самостоятельный (например, про переоценённые квартиры), не превращай его "
-        "в фильтры поиска. Если не хватает важной информации, intent=clarification и задай "
-        "один короткий уточняющий вопрос в reply. Не придумывай ответ на вопрос о данных каталога."
+        "в фильтры поиска. Не придумывай ответ на вопрос о данных каталога."
     )
     messages = [{"role": "system", "content": system_prompt}]
     safe_history = history if isinstance(history, list) else []
@@ -199,7 +216,12 @@ def _interpret_with_llm(message, previous_filters=None, history=None):
             result = json.loads(response.read().decode("utf-8"))
         content = result["choices"][0]["message"]["content"]
         return _validate_llm_interpretation(json.loads(content))
-    except (urllib.error.URLError, TimeoutError, KeyError, IndexError, TypeError, ValueError, json.JSONDecodeError):
+    except Exception as exc:
+        # Never log the API key, request body, user message or provider response.
+        logging.getLogger(__name__).warning(
+            "Gemini interpretation failed; using rules fallback (%s)",
+            type(exc).__name__,
+        )
         return None
 
 def parse_message(message):
@@ -333,9 +355,23 @@ def parse_message(message):
 
     # Floor of the apartment vs total storeys of the building are separate.
     floor_num = r"(\d+|первом|первый|первого|втором|второй|второго|третьем|третий|третьего|четвертом|четвертый|четвертого|пятый|пятом|пятого)"
-    if re.search(r"не\s+(?:на\s+)?перв\w*\s+этаж", text):
+    # Strong negative wording is a hard exclusion, not a ranking preference.
+    if re.search(
+        r"(?:категорическ\w*\s+не\s+подход\w*\s+(?:мне\s+)?перв\w*\s+этаж|"
+        r"перв\w*\s+этаж\w*.{0,24}(?:не\s+подход\w*|не\s+рассматрива\w*|"
+        r"не\s+устраива\w*|исключ\w*|не\s+предлаг\w*)|"
+        r"(?:не\s+предлаг\w*|исключ\w*|не\s+рассматрива\w*)"
+        r".{0,24}перв\w*\s+этаж|не\s+(?:на\s+)?перв\w*\s+этаж)",
+        text,
+    ):
         filters["exclude_first_floor"] = True
-    if re.search(r"не\s+(?:на\s+)?последн\w*\s+этаж", text):
+    if re.search(
+        r"(?:последн\w*\s+этаж\w*.{0,24}(?:не\s+подход\w*|не\s+рассматрива\w*|"
+        r"не\s+устраива\w*|исключ\w*|не\s+предлаг\w*)|"
+        r"(?:не\s+предлаг\w*|исключ\w*|не\s+рассматрива\w*)"
+        r".{0,24}последн\w*\s+этаж|не\s+(?:на\s+)?последн\w*\s+этаж)",
+        text,
+    ):
         filters["exclude_last_floor"] = True
     relational_floor = re.search(
         r"(?:выше|начиная с|не ниже|ниже|не выше|максимум)\s*" + floor_num + r"\s*(?:-го\s*)?(?:этажа|этаж\w*)",
@@ -391,12 +427,19 @@ def parse_message(message):
     if "rooms" in filters and soft_cue_near(room_field):
         soft["rooms"] = filters.pop("rooms")
     if soft_cue_near(floor_field):
+        # Explicit prohibitions always win over a nearby soft-language cue.
+        hard_floor_exclusions = {
+            key: filters.pop(key)
+            for key in ("exclude_first_floor", "exclude_last_floor")
+            if filters.get(key) is True
+        }
         for floor_key in (
             "floor", "min_floor", "max_floor", "exclude_first_floor",
             "exclude_last_floor", "total_floors"
         ):
             if floor_key in filters:
                 soft[floor_key] = filters.pop(floor_key)
+        filters.update(hard_floor_exclusions)
     if soft_cue_near(area_field):
         if "target_area" in filters:
             soft["target_area"] = filters.pop("target_area")
@@ -704,8 +747,28 @@ def _market_question_result(intent, previous_filters=None):
 
 
 def process_message(message, previous_filters=None, history=None):
-    """Interpret a natural-language turn, preserve context, and route by user intent."""
+    """Use Gemini first, expose the actual engine, and retain an explicit fallback."""
+    gemini_configured = _llm_enabled()
     interpretation = _interpret_with_llm(message, previous_filters, history)
+    result = _process_interpreted_message(
+        message, previous_filters, history, interpretation
+    )
+    result["assistant_engine"] = (
+        "gemini" if interpretation is not None
+        else ("rules_fallback" if gemini_configured else "rules")
+    )
+    result["gemini_configured"] = gemini_configured
+    result["gemini_used"] = interpretation is not None
+    if gemini_configured and interpretation is None:
+        result["engine_notice"] = (
+            "Gemini настроена, но этот запрос не удалось обработать через модель. "
+            "Временно использован резервный парсер; проверь API-ключ, модель и лимиты Gemini."
+        )
+    return result
+
+
+def _process_interpreted_message(message, previous_filters=None, history=None, interpretation=None):
+    """Apply validated Gemini criteria (or fallback parser criteria) to the catalogue."""
     intent = interpretation["intent"] if interpretation else detect_intent(message)
     if intent in ("market_overpriced", "market_underpriced"):
         return _market_question_result(intent, previous_filters)
@@ -739,6 +802,29 @@ def process_message(message, previous_filters=None, history=None):
         }
 
     incoming = interpretation["filters"] if interpretation else parse_message(message)
+    # Enforce explicit natural-language prohibitions even if the model misclassifies them.
+    normalized_for_safety = str(message or "").lower().replace("ё", "е")
+    hard_first_floor_negative = re.search(
+        r"(?:категорическ\w*\s+не\s+подход\w*\s+(?:мне\s+)?перв\w*\s+этаж|"
+        r"перв\w*\s+этаж\w*.{0,24}(?:не\s+подход\w*|не\s+рассматрива\w*|"
+        r"не\s+устраива\w*|исключ\w*|не\s+предлаг\w*)|"
+        r"(?:не\s+предлаг\w*|исключ\w*|не\s+рассматрива\w*)"
+        r".{0,24}перв\w*\s+этаж|не\s+(?:на\s+)?перв\w*\s+этаж)",
+        normalized_for_safety,
+    )
+    hard_last_floor_negative = re.search(
+        r"(?:последн\w*\s+этаж\w*.{0,24}(?:не\s+подход\w*|не\s+рассматрива\w*|"
+        r"не\s+устраива\w*|исключ\w*|не\s+предлаг\w*)|"
+        r"(?:не\s+предлаг\w*|исключ\w*|не\s+рассматрива\w*)"
+        r".{0,24}последн\w*\s+этаж|не\s+(?:на\s+)?последн\w*\s+этаж)",
+        normalized_for_safety,
+    )
+    if hard_first_floor_negative:
+        incoming["exclude_first_floor"] = True
+        (incoming.get("soft_preferences") or {}).pop("exclude_first_floor", None)
+    if hard_last_floor_negative:
+        incoming["exclude_last_floor"] = True
+        (incoming.get("soft_preferences") or {}).pop("exclude_last_floor", None)
     if interpretation and interpretation.get("soft_preferences"):
         incoming["soft_preferences"] = interpretation["soft_preferences"]
     recognized_search = bool(incoming)

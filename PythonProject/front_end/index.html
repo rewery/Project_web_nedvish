@@ -496,7 +496,7 @@ footer{padding:50px 0 60px;border-top:1px solid var(--line);margin-top:70px}
       </ul>
     </div>
     <div class="chat glass reveal" role="region" aria-label="Диалог с ИИ-ассистентом">
-      <div class="chat-head"><div class="avatar"><svg class="i"><use href="#i-spark"/></svg></div><div><b>FAIR · помощник</b><span>● подбор и анализ цен по каталогу</span></div><button class="chat-reset" id="chatReset" type="button">Новый поиск</button></div>
+      <div class="chat-head"><div class="avatar"><svg class="i"><use href="#i-spark"/></svg></div><div><b>FAIR · помощник</b><span id="chatStatus">● помощник FAIR · базовый режим</span></div><button class="chat-reset" id="chatReset" type="button">Новый поиск</button></div>
       <div class="msgs" id="msgs" aria-live="polite"></div>
       <div class="chat-in">
         <div class="chips" id="chatChips">
@@ -1037,6 +1037,8 @@ async function ask(q){
  try{
   var data=await apiRequest('/api/assistant/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:q,filters:assistantFilters,history:historyForRequest})});
   assistantFilters=data.filters||{};
+  var chatStatus=$('#chatStatus');
+  if(chatStatus)chatStatus.textContent=data.assistant_engine==='llm'?'● интеллектуальная модель подключена':'● базовый режим · модель не подключена';
   loading.textContent=data.reply||'Ответ получен.';
   assistantHistory.push({role:'assistant',content:data.reply||'Ответ получен.'});
   assistantHistory=assistantHistory.slice(-12);

@@ -168,7 +168,7 @@ class AssistantParserTests(unittest.TestCase):
         self.assertEqual(merged["max_price"], 6_500_000)
         self.assertEqual(merged["soft_preferences"]["max_price"], 6_000_000)
         self.assertEqual(merged["rooms"], 2)
-        self.assertEqual(merged["target_area"], 50)
+        self.assertEqual(merged["soft_preferences"]["target_area"], 50)
 
     def test_first_floor_is_hard_and_last_floor_is_soft_when_undesirable(self):
         message = "Первый этаж категорически не подходит, последний этаж тоже нежелателен."

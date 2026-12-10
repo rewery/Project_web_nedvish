@@ -72,6 +72,22 @@ class AssistantParserTests(unittest.TestCase):
         parsed = parse_message("Ищу квартиру до пяти миллионов")
         self.assertEqual(parsed.get("max_price"), 5_000_000)
 
+    def test_nearby_school_is_a_soft_preference(self):
+        parsed = parse_message("Ищу квартиру рядом со школой")
+        self.assertTrue(parsed.get("soft_preferences", {}).get("school_nearby"))
+        self.assertNotIn("school_nearby", parsed)
+
+    def test_nearby_kindergarten_is_a_soft_preference(self):
+        parsed = parse_message("Хочу, чтобы детский сад был в шаговой доступности")
+        self.assertTrue(parsed.get("soft_preferences", {}).get("kindergarten_nearby"))
+        self.assertNotIn("kindergarten_nearby", parsed)
+
+    def test_school_and_kindergarten_preferences_can_be_combined(self):
+        parsed = parse_message("Желательно рядом со школой и детским садом")
+        preferences = parsed.get("soft_preferences", {})
+        self.assertTrue(preferences.get("school_nearby"))
+        self.assertTrue(preferences.get("kindergarten_nearby"))
+
 
 if __name__ == "__main__":
     unittest.main()

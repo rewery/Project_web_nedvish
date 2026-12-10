@@ -180,6 +180,32 @@ class AssistantParserTests(unittest.TestCase):
         self.assertTrue(merged["soft_preferences"]["exclude_last_floor"])
         self.assertNotIn("exclude_last_floor", merged)
 
+    def test_absolute_maximum_wording_with_decimal_comma(self):
+        message = (
+            "Бюджет предпочтительно до 6 миллионов рублей, "
+            "но абсолютный максимум — 6,5 миллиона."
+        )
+        self.assertEqual(_explicit_budget_split(message), (6_000_000, 6_500_000))
+        merged = _merge_explicit_message_constraints({}, message)
+        self.assertEqual(merged["max_price"], 6_500_000)
+        self.assertEqual(merged["soft_preferences"]["max_price"], 6_000_000)
+
+    def test_soft_minimum_area_can_coexist_with_target_area(self):
+        parsed = parse_message(
+            "Площадью около 50 м², желательно не меньше 45 м²"
+        )
+        preferences = parsed.get("soft_preferences", {})
+        self.assertEqual(preferences.get("target_area"), 50)
+        self.assertEqual(preferences.get("min_area"), 45)
+
+    def test_undesirable_last_floor_is_soft_in_parser(self):
+        parsed = parse_message(
+            "Первый этаж категорически не подходит. Последний этаж нежелателен."
+        )
+        self.assertTrue(parsed.get("exclude_first_floor"))
+        self.assertNotIn("exclude_last_floor", parsed)
+        self.assertTrue(parsed.get("soft_preferences", {}).get("exclude_last_floor"))
+
     def test_center_and_school_are_soft_preferences(self):
         merged = _merge_explicit_message_constraints(
             {}, "Хочу квартиру поближе к центру, желательно рядом со школой."

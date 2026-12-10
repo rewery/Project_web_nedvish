@@ -738,7 +738,8 @@ $('#heroAsk').addEventListener('submit',function(e){
  var assistant=document.querySelector('#assistant');
  var root=assistant&&assistant.querySelector('.chat');
  if(!root)return;
- assistant.scrollIntoView({behavior:'smooth',block:'start'});
+ var targetTop=assistant.getBoundingClientRect().top+window.pageYOffset-18;
+ window.scrollTo({top:Math.max(0,targetTop),behavior:'smooth'});
  ask(value,root);
  input.value='';
 });

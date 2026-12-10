@@ -79,10 +79,8 @@ section{padding:96px 0;position:relative}
 .badge b{background:var(--mint);color:#04261C;padding:3px 10px;border-radius:999px;font-size:11px;letter-spacing:.06em}
 .hero h1{font-size:clamp(40px,6.4vw,80px);font-weight:800;margin:22px 0 22px}
 .grad{background:linear-gradient(100deg,var(--accent),var(--mint) 70%);-webkit-background-clip:text;background-clip:text;color:transparent}
-.ask{margin-top:34px;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 20px;border-radius:20px;box-shadow:var(--shadow)}
-.ask input{flex:1;min-width:0;background:none;border:0;outline:0;font-size:16px;padding:12px 0}
-.ask input::placeholder{color:var(--faint)}
-.ask:focus-within{border-color:var(--accent)}
+.hero-assistant-cta{margin-top:34px;min-height:54px;padding:0 26px;border-radius:16px;font-size:16px;box-shadow:var(--shadow)}
+.hero-assistant-cta .i{width:19px;height:19px}
 .chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
 .chip{padding:9px 15px;border-radius:999px;font-size:13.5px;font-weight:600;color:var(--muted);background:var(--panel2);border:1px solid var(--line);transition:.2s}
 .chip:hover,.chip[aria-pressed="true"]{color:var(--text);border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}
@@ -439,16 +437,11 @@ footer{padding:50px 0 60px;border-top:1px solid var(--line);margin-top:70px}
       <span class="badge glass"><b>BETA</b>Аналитика и подбор недвижимости</span>
       <h1>Узнайте, сколько квартира стоит <span class="grad">на самом деле</span></h1>
       <p class="lead">FAIR — Fair Appraisal & Insight for Real Estate — помогает анализировать объявления из каталога, проверять доступные характеристики и находить квартиры под ваши приоритеты.</p>
-      <form class="ask glass" id="heroAsk" autocomplete="off">
-        <svg class="i" style="color:var(--mint)"><use href="#i-spark"/></svg>
-        <input id="heroInput" type="text" aria-label="Спросите ИИ-ассистента" placeholder="Например: двушка до 7 млн рядом со школой">
-        <button class="btn btn-primary" type="submit">Спросить ИИ <svg class="i"><use href="#i-arrow"/></svg></button>
-      </form>
-      <div class="chips" aria-label="Примеры запросов">
-        <button class="chip" data-q="Двушка до 7 млн рядом со школой">Двушка до 7 млн</button>
-        <button class="chip" data-q="Какие квартиры сейчас переоценены?">Что переоценено?</button>
-        <button class="chip" data-q="Лучшая квартира для семьи с ребёнком">Для семьи с ребёнком</button>
-      </div>
+      <button class="btn btn-primary hero-assistant-cta" id="heroAskAssistant" type="button">
+        <svg class="i"><use href="#i-spark"/></svg>
+        Спросить ИИ
+        <svg class="i"><use href="#i-arrow"/></svg>
+      </button>
       <div class="trust"><div><b class="mono" id="heroListings">—</b><span>демо-записей</span></div><div><b class="mono" id="heroCities">—</b><span>городов в демо-наборе</span></div><div><b class="mono">7</b><span>критериев подбора</span></div></div><p class="note" id="heroDataNote">Показатели обновляются по данным каталога.</p>
     </div>
 
@@ -730,38 +723,23 @@ chatRoots.forEach(function(root){
   });
  });
 });
-function submitHeroSearch(e){
- if(e)e.preventDefault();
- var input=document.getElementById('heroInput');
- var value=input&&input.value.trim();
- if(!value)return;
+function goToAssistant(){
  var assistant=document.getElementById('assistant');
  var chat=assistant&&assistant.querySelector('.chat');
  var chatInput=chat&&chat.querySelector('#chatInput');
- if(!assistant||!chat)return;
-
- // Put the request into the full assistant chat first, then scroll directly to that chat.
- if(chatInput)chatInput.value=value;
- input.value='';
- if(!window.fairBusy)ask(value,chat);
-
- // Target the chat itself (not just the top of the assistant section).
- // Two animation frames let the browser finish the form/layout update before scrolling.
+ if(!assistant)return;
+ assistant.setAttribute('tabindex','-1');
+ assistant.style.scrollMarginTop='96px';
  window.location.hash='assistant';
- chat.setAttribute('tabindex','-1');
- chat.style.scrollMarginTop='100px';
  requestAnimationFrame(function(){
   requestAnimationFrame(function(){
-   chat.scrollIntoView({behavior:'smooth',block:'start'});
-   chat.focus({preventScroll:true});
+   assistant.scrollIntoView({behavior:'smooth',block:'start'});
+   if(chatInput)chatInput.focus({preventScroll:true});
   });
  });
 }
-var heroForm=document.getElementById('heroAsk');
-if(heroForm)heroForm.addEventListener('submit',submitHeroSearch);
-$('.hero .chip').forEach(function(c){
- c.addEventListener('click',function(){$('#heroInput').value=c.dataset.q;$('#heroInput').focus()});
-});
+var heroAssistantButton=document.getElementById('heroAskAssistant');
+if(heroAssistantButton)heroAssistantButton.addEventListener('click',goToAssistant);
 
 /* ---------- LINE CHART ---------- */
 var series=[131.4627,131.6074],months=['3 ноя','18 ноя'],marketStatsData=null;

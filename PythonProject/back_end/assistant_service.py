@@ -164,7 +164,14 @@ def parse_message(message):
         filters["exclude_first_floor"] = True
     if re.search(r"не\s+(?:на\s+)?последн\w*\s+этаж", text):
         filters["exclude_last_floor"] = True
-    exact_floor = re.search(r"(?:на\s+)?(?:\bэтаж\s*)?" + floor_num + r"\s*(?:-м\s*)?этаж(?:е)?\b", text)
+    relational_floor = re.search(
+        r"(?:выше|начиная с|не ниже|ниже|не выше|максимум)\s*" + floor_num + r"\s*(?:-го\s*)?(?:этажа|этаж\w*)",
+        text,
+    )
+    exact_floor = None if relational_floor else re.search(
+        r"(?:на\s+)?(?:\bэтаж\s*)?" + floor_num + r"\s*(?:-м\s*)?этаж(?:е)?\b",
+        text,
+    )
     if exact_floor and not filters.get("exclude_first_floor") and not filters.get("exclude_last_floor"):
         value = _number(exact_floor.group(1))
         if value is not None:

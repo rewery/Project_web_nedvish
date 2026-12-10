@@ -1238,31 +1238,41 @@ def _process_interpreted_message(message, previous_filters=None, history=None, i
 
     limitations = []
     search_filters = dict(filters)
+    total_catalog_count = Apartment.query.count()
+    complete_floor_count = Apartment.query.filter(
+        Apartment.floor.isnot(None),
+        Apartment.total_floors.isnot(None),
+    ).count()
+
     if _has_floor_constraints(filters):
-        floor_data_count = Apartment.query.filter(
-            Apartment.floor.isnot(None)
-        ).count()
-        if floor_data_count == 0:
+        if complete_floor_count == 0:
             limitations.append(
-                "В текущем каталоге пока нет заполненных данных об этажах и этажности домов. "
-                "Показываю совпадения по остальным параметрам, но этаж проверить нельзя."
+                "В каталоге нет проверяемых данных об этажах. Квартиры с неизвестным "
+                "этажом не будут выдаваться как подтверждённое совпадение."
             )
-            for key in (
-                "floor", "min_floor", "max_floor", "total_floors",
-                "exclude_first_floor", "exclude_last_floor"
-            ):
-                search_filters.pop(key, None)
+        elif complete_floor_count < total_catalog_count:
+            limitations.append(
+                f"Этажность заполнена только для {complete_floor_count} из "
+                f"{total_catalog_count} квартир; варианты с неизвестным этажом "
+                "не проходят жёсткие этажные ограничения."
+            )
 
     soft_preferences = filters.get("soft_preferences") or {}
     soft_floor_keys = (
-        "floor", "exclude_first_floor", "exclude_last_floor", "total_floors"
+        "floor", "min_floor", "max_floor", "exclude_first_floor",
+        "exclude_last_floor", "total_floors"
     )
     if any(soft_preferences.get(key) is not None for key in soft_floor_keys):
-        soft_floor_count = Apartment.query.filter(Apartment.floor.isnot(None)).count()
-        if soft_floor_count == 0:
+        if complete_floor_count == 0:
             limitations.append(
                 "В каталоге пока нет заполненных этажей. Этажные пожелания сохранены, "
                 "но пока не влияют на ранжирование."
+            )
+        elif complete_floor_count < total_catalog_count:
+            limitations.append(
+                f"Этажность заполнена для {complete_floor_count} из "
+                f"{total_catalog_count} квартир; для остальных этажное пожелание "
+                "не может быть оценено."
             )
     if soft_preferences.get("city_center"):
         center_data_count = Apartment.query.filter(

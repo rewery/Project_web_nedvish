@@ -9,6 +9,7 @@ from pathlib import Path
 from assistant_service import process_message
 from database import db, init_database
 from neighborhood_service import analyze_neighborhood, NeighborhoodServiceError
+from listing_metadata import validate_listing_metadata
 
 from apartment_model import Apartment
 from sqlalchemy.exc import SQLAlchemyError
@@ -425,6 +426,7 @@ def add_apartment():
                 "message": "Квартира с таким ID уже существует."
             }), 409
 
+        metadata = validate_listing_metadata(data)
         apartment = Apartment(
             id=apartment_id,
             city=city,
@@ -439,7 +441,8 @@ def add_apartment():
             school_minutes=data.get("school_minutes"),
             center_km=data.get("center_km"),
             metro_minutes=data.get("metro_minutes"),
-            source="manual"
+            source="manual",
+            **metadata
         )
 
         db.session.add(apartment)
@@ -499,6 +502,11 @@ def update_apartment(apartment_id):
             "floor": int,
             "total_floors": int
         }
+        metadata_fields = {
+            "address", "district", "building_type", "year_built",
+            "description", "photos", "listing_url", "source_id",
+            "latitude", "longitude", "listing_status"
+        }
 
         nullable_fields = {
             "building_condition",
@@ -512,7 +520,7 @@ def update_apartment(apartment_id):
         }
 
         # Проверяем неизвестные поля
-        unknown_fields = set(data.keys()) - set(field_types.keys())
+        unknown_fields = set(data.keys()) - set(field_types.keys()) - metadata_fields
 
         if unknown_fields:
             return jsonify({
@@ -521,7 +529,10 @@ def update_apartment(apartment_id):
                 "fields": list(unknown_fields)
             }), 400
 
+        metadata = validate_listing_metadata(data)
         for field, value in data.items():
+            if field in metadata_fields:
+                continue
             if value is None:
                 if field not in nullable_fields:
                     raise ValueError(
@@ -586,6 +597,9 @@ def update_apartment(apartment_id):
                     f"Поле {field} не может быть отрицательным."
                 )
 
+            setattr(apartment, field, value)
+
+        for field, value in metadata.items():
             setattr(apartment, field, value)
 
         db.session.commit()

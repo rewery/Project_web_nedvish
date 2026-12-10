@@ -24,6 +24,20 @@ class Apartment(db.Model):
 
     source = db.Column(db.String(50), nullable=False, default="demo")
 
+    # Поля для будущего импорта полноценных объявлений и районной аналитики.
+    address = db.Column(db.String(500), nullable=True)
+    district = db.Column(db.String(160), nullable=True)
+    building_type = db.Column(db.String(120), nullable=True)
+    year_built = db.Column(db.Integer, nullable=True)
+    description = db.Column(db.Text, nullable=True)
+    photos = db.Column(db.JSON, nullable=False, default=list)
+    listing_url = db.Column(db.Text, nullable=True)
+    source_id = db.Column(db.String(160), nullable=True)
+    latitude = db.Column(db.Float, nullable=True)
+    longitude = db.Column(db.Float, nullable=True)
+    listing_status = db.Column(db.String(30), nullable=False, default="active")
+    source_updated_at = db.Column(db.DateTime(timezone=True), nullable=True)
+
     def to_dict(self):
         return {
             "id": self.id,
@@ -40,4 +54,16 @@ class Apartment(db.Model):
             "floor": self.floor,
             "total_floors": self.total_floors,
             "source": self.source,
+            "address": self.address,
+            "district": self.district,
+            "building_type": self.building_type,
+            "year_built": self.year_built,
+            "description": self.description,
+            "photos": self.photos or [],
+            "listing_url": self.listing_url,
+            "source_id": self.source_id,
+            "latitude": self.latitude,
+            "longitude": self.longitude,
+            "listing_status": self.listing_status,
+            "source_updated_at": self.source_updated_at.isoformat() if self.source_updated_at else None,
         }

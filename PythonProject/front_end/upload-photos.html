@@ -15,45 +15,82 @@ let selected=null;
 $("zip").addEventListener("change",e=>{selected=e.target.files[0]||null;$("go").disabled=!selected;$("count").textContent=selected?selected.name+" · "+(selected.size/1024/1024).toFixed(1)+" МБ":"Ожидание архива"});
 function log(s){$("log").textContent+= "\n"+s;$("log").scrollTop=$("log").scrollHeight}
 async function pool(items,limit,fn){let i=0,done=0;const workers=Array.from({length:limit},async()=>{while(true){const n=i++;if(n>=items.length)return;await fn(items[n],n);done++;$("bar").style.width=(done/items.length*100).toFixed(1)+"%";$("count").textContent=done+" / "+items.length+" фотографий загружено";}});await Promise.all(workers)}
+function parseListing(row){
+ const id=String(row.id||"").trim(), title=String(row.title||"");
+ const roomsMatch=title.match(/(\d+)\s*[- ]?комн/i);
+ const rooms=/студи/i.test(title)?0:(roomsMatch?Number(roomsMatch[1]):null);
+ const areaMatch=title.match(/(\d+(?:[,.]\d+)?)\s*м²/i);
+ const price=Number(String(row.price||"").replace(/[^\d]/g,""));
+ const area=areaMatch?Number(areaMatch[1].replace(",",".")):null;
+ const address=String(row.address||"").replace(/\s*На карте\s*$/i,"").trim();
+ let city="Медведевский район";
+ if(/Йошкар-Ола/i.test(address))city="Йошкар-Ола";
+ else if(/Медведево\s+пгт/i.test(address))city="Медведево";
+ if(!id||rooms===null||!Number.isFinite(price)||price<=0||!Number.isFinite(area)||area<=0)throw new Error("Не удалось разобрать обязательные поля объявления ID "+id);
+ return {id:"cian-"+id,city,rooms,price,area,address,description:String(row.description||"").slice(0,12000),listing_url:String(row.url||""),source_id:id,source:"cian",latitude:row.lat==null?null:Number(row.lat),longitude:row.lng==null?null:Number(row.lng)};
+}
+async function getApartments(){
+ const r=await fetch("/api/apartments");if(!r.ok)throw new Error("Не удалось получить объявления FAIR: HTTP "+r.status);
+ const p=await r.json();return p.apartments||[];
+}
+function makeLookup(apartments){
+ const m=new Map();
+ for(const a of apartments){if(a.source_id)m.set(String(a.source_id),a);if(a.id)m.set(String(a.id),a);if(a.listing_url){const x=String(a.listing_url).match(/\/flat\/(\d+)/);if(x)m.set(x[1],a)}}
+ return m;
+}
 $("go").addEventListener("click",async()=>{
- $("go").disabled=true;$("log").textContent="Читаю архив…";
+ $("go").disabled=true;$("log").textContent="Читаю архив…";$("bar").style.width="0%";
  try{
   if(!selected)throw new Error("Сначала выбери out.zip");
   const zip=await JSZip.loadAsync(selected);
+  const listingsEntry=zip.file("out/listings.json");
+  if(!listingsEntry)throw new Error("В архиве отсутствует out/listings.json");
+  const listings=JSON.parse(await listingsEntry.async("string"));
+  if(!Array.isArray(listings)||listings.length!==119)throw new Error("Ожидалось 119 объявлений в listings.json; найдено: "+(Array.isArray(listings)?listings.length:"не список"));
   const files=Object.values(zip.files).filter(f=>!f.dir&&/^out\/photos\/[^/]+\/\d+\.jpe?g$/i.test(f.name));
   if(!files.length)throw new Error("В архиве не найдена папка out/photos/<id>/*.jpg");
   const groups=new Map();
   for(const f of files){const m=f.name.match(/^out\/photos\/([^/]+)\/(\d+\.jpe?g)$/i);if(!groups.has(m[1]))groups.set(m[1],[]);groups.get(m[1]).push(f)}
   log("Найдено "+files.length+" фотографий в "+groups.size+" папках объявлений.");
-  const api=await fetch("/api/apartments");if(!api.ok)throw new Error("Не удалось получить объявления FAIR: HTTP "+api.status);
-  const payload=await api.json(), apartments=payload.apartments||[];
-  const bySource=new Map();
-  for(const a of apartments){if(a.source_id)bySource.set(String(a.source_id),a);if(a.id)bySource.set(String(a.id),a);if(a.listing_url){const m=String(a.listing_url).match(/\/sale\/flat\/(\d+)/);if(m)bySource.set(m[1],a)}}
+  if(groups.size!==119)throw new Error("Ожидалось 119 папок фотографий, найдено "+groups.size+". Импорт не начат.");
+  let apartments=await getApartments();
+  let lookup=makeLookup(apartments);
+  let created=0,already=0;
+  log("Проверяю 119 объявлений в базе FAIR и добавляю отсутствующие…");
+  const parsed=listings.map(parseListing);
+  for(const row of parsed){
+   if(lookup.has(row.source_id)){already++;continue}
+   const r=await fetch("/api/apartments",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(row)});
+   if(!r.ok){const t=await r.text();throw new Error("Не удалось импортировать объявление "+row.source_id+": HTTP "+r.status+" "+t.slice(0,300))}
+   created++;
+   $("count").textContent="Импортировано объявлений: "+created+" / "+(parsed.length-already);
+  }
+  log("Импорт объявлений завершён: добавлено "+created+", уже были в базе "+already+".");
+  apartments=await getApartments();lookup=makeLookup(apartments);
   const jobs=[];
-  for(const [listingId,arr] of groups){const a=bySource.get(listingId);if(!a){log("Не найдено объявление для ID "+listingId);continue}arr.sort((x,y)=>Number(x.name.match(/\/(\d+)\.jpe?g$/i)[1])-Number(y.name.match(/\/(\d+)\.jpe?g$/i)[1]));jobs.push({listingId,apartment:a,files:arr})}
-  if(!jobs.length)throw new Error("Не удалось сопоставить ни одну папку с объявлениями в базе FAIR. Ничего не изменено.");
+  for(const [listingId,arr] of groups){const a=lookup.get(listingId);if(!a){log("Не найдено объявление после импорта для ID "+listingId);continue}arr.sort((x,y)=>Number(x.name.match(/\/(\d+)\.jpe?g$/i)[1])-Number(y.name.match(/\/(\d+)\.jpe?g$/i)[1]));jobs.push({listingId,apartment:a,files:arr})}
+  if(jobs.length!==119)throw new Error("После импорта удалось сопоставить "+jobs.length+" из 119 объявлений. Фотографии пока не загружаю.");
   const uploadItems=jobs.flatMap(j=>j.files.map(f=>({job:j,file:f})));
-  const urls=new Map(jobs.map(j=>[j.listingId,[]]));
-  log("Сопоставлено объявлений: "+jobs.length+". Начинаю загрузку в Supabase Storage…");
+  const urls=new Map(jobs.map(j=>[j.listingId,new Map()]));
+  log("Сопоставлено объявлений: "+jobs.length+". Начинаю загрузку фотографий в Supabase Storage…");
   await pool(uploadItems,5,async item=>{
    const blob=await item.file.async("blob");
-   const rel=item.job.listingId+"/"+item.file.name.split("/").pop();
+   const filename=item.file.name.split("/").pop();
+   const rel=item.job.listingId+"/"+filename;
    const res=await fetch(PROJECT_URL+"/storage/v1/object/"+BUCKET+"/"+rel,{method:"POST",headers:{"apikey":PUBLIC_KEY,"Authorization":"Bearer "+PUBLIC_KEY,"Content-Type":"image/jpeg"},body:blob});
    if(!res.ok){const t=await res.text();throw new Error("Ошибка загрузки "+rel+": "+res.status+" "+t.slice(0,250))}
-   urls.get(item.job.listingId).push(PROJECT_URL+"/storage/v1/object/public/"+BUCKET+"/"+rel);
+   urls.get(item.job.listingId).set(filename,PROJECT_URL+"/storage/v1/object/public/"+BUCKET+"/"+rel);
   });
-  log("Все файлы загружены. Записываю публичные URL в объявления FAIR…");
+  log("Все файлы загружены. Записываю упорядоченные URL в объявления FAIR…");
   let updated=0;
   for(const j of jobs){
-   const photos=urls.get(j.listingId);
+   const photos=[...urls.get(j.listingId).entries()].sort((a,b)=>Number(a[0].match(/\d+/)[0])-Number(b[0].match(/\d+/)[0])).map(x=>x[1]);
    const res=await fetch("/api/apartments/"+encodeURIComponent(j.apartment.id),{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({photos})});
    if(!res.ok){const t=await res.text();throw new Error("Фото загружены, но не удалось обновить объявление "+j.listingId+": "+res.status+" "+t.slice(0,250))}
-   updated++;
-   $("count").textContent="Привязано объявлений: "+updated+" / "+jobs.length;
+   updated++;$("count").textContent="Привязано объявлений: "+updated+" / "+jobs.length;
   }
   $("bar").style.width="100%";
-  log("ГОТОВО: "+files.length+" фотографий загружено; "+updated+" объявлений обновлено. Публичные ссылки записаны в базу FAIR.");
-  log("Теперь сообщи об окончании загрузки — временный доступ на запись будет закрыт.");
+  log("ГОТОВО: в базе FAIR — "+apartments.length+" объявлений; импортировано из архива — "+created+"; фотографий загружено — "+files.length+"; объявлений с фото — "+updated+".");
+  log("Сообщи об окончании загрузки — после проверки я отключу временный доступ на запись и удалю страницу загрузчика.");
  }catch(e){log("ОШИБКА: "+(e&&e.message?e.message:String(e)));$("go").disabled=false}
-});
-</script></body></html>
+});</script></body></html>

@@ -1,0 +1,25 @@
+databases:
+  - name: project-web-nedvish-db
+    databaseName: project_web_nedvish_db
+    user: project_web_nedvish_db_user
+    plan: free
+    region: virginia
+    postgresMajorVersion: 18
+
+services:
+  - type: web
+    name: Project_web_nedvish-3
+    runtime: python
+    plan: free
+    region: virginia
+    branch: feat/recommendation-ui-polish
+    rootDir: PythonProject/back_end
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn main:app
+    autoDeployTrigger: commit
+    healthCheckPath: /api/database/check
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: project-web-nedvish-db
+          property: connectionString

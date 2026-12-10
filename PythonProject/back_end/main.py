@@ -6,6 +6,13 @@ from property_scoring import filter_by_budget, score_listing_features, estimate_
 from demo_dataset import parse_apartment_text_content
 
 from pathlib import Path
+from assistant_service import process_message
+from database import db, init_database
+
+from apartment_model import Apartment
+from sqlalchemy.exc import SQLAlchemyError
+from uuid import uuid4
+
 
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / 'front_end'
 app = Flask(
@@ -13,6 +20,28 @@ app = Flask(
     static_folder=str(FRONTEND_DIR / 'assets'),
     static_url_path='/assets'
 )
+init_database(app)
+
+
+@app.route('/api/database/check')
+def database_check():
+    from sqlalchemy import text
+
+    try:
+        with db.engine.connect() as connection:
+            connection.execute(text("SELECT 1"))
+
+        return jsonify({
+            "status": "success",
+            "message": "Подключение к PostgreSQL работает!"
+        })
+
+    except Exception:
+        app.logger.exception("Ошибка подключения к PostgreSQL")
+        return jsonify({
+            "status": "error",
+            "message": "Не удалось подключиться к базе данных."
+        }), 500
 
 
 @app.route('/')
@@ -20,16 +49,42 @@ def home():
     return send_from_directory(FRONTEND_DIR, 'index.html')
 
 
-@app.route('/compare.html')
-def compare_page():
-    """Отдаёт отдельную страницу сравнения квартир."""
-    return send_from_directory(FRONTEND_DIR, 'compare.html')
-
-
 @app.route('/templates/<path:filename>')
 def page_templates(filename):
     """Отдаёт страницы для iframe (ассистент и карта)."""
     return send_from_directory(FRONTEND_DIR / 'templates', filename)
+
+
+@app.route('/api/assistant/chat', methods=['POST'])
+def assistant_chat():
+    """Принимает сообщение и возвращает ответ ассистента."""
+
+    payload = request.get_json(silent=True)
+
+    if not isinstance(payload, dict):
+        return jsonify({"error": "Ожидается JSON-объект."}), 400
+
+    message = payload.get("message")
+    filters = payload.get("filters", {})
+
+    if not isinstance(message, str) or not message.strip():
+        return jsonify({"error": "Введите сообщение."}), 400
+
+    if len(message) > 2000:
+        return jsonify({"error": "Сообщение слишком длинное."}), 400
+
+    if not isinstance(filters, dict):
+        return jsonify({"error": "Некорректные параметры поиска."}), 400
+
+    try:
+        result = process_message(message, filters)
+        return jsonify(result)
+
+    except (TypeError, ValueError) as exc:
+        app.logger.exception("Ошибка обработки сообщения")
+        return jsonify({
+            "error": "Не удалось обработать сообщение."
+        }), 500
 
 
 @app.route('/api/recommendations/rank', methods=['POST'])
@@ -120,43 +175,110 @@ def recommendations_evaluate():
         return jsonify({"error": "Не удалось обработать входные данные.", "details": str(exc)}), 400
 
 
+
 @app.route('/api/recommendations/evaluate-demo', methods=['POST'])
 def recommendations_evaluate_demo():
-    """Запускает подбор по встроенной демонстрационной базе квартир."""
+    """Запускает подбор по демонстрационной базе квартир из PostgreSQL."""
+
     payload = request.get_json(silent=True)
+
     if not isinstance(payload, dict) or not isinstance(payload.get('profile'), dict):
-        return jsonify({"error": "Передайте профиль пользователя в поле profile."}), 400
+        return jsonify({
+            "error": "Передайте профиль пользователя в поле profile."
+        }), 400
+
     if not isinstance(payload['profile'].get('priorities'), dict):
-        return jsonify({"error": "В profile должен быть объект priorities."}), 400
-    from pathlib import Path
-    import json
-    dataset_path = Path(__file__).with_name('demo_apartments_yoshkar_ola.json')
+        return jsonify({
+            "error": "В profile должен быть объект priorities."
+        }), 400
+
     try:
-        dataset = json.loads(dataset_path.read_text(encoding='utf-8'))
-        properties = dataset.get('listings', []) if isinstance(dataset, dict) else dataset
-        if not isinstance(properties, list):
-            raise ValueError('В демонстрационной базе отсутствует список listings.')
+        # Получаем квартиры из PostgreSQL.
+        apartments = Apartment.query.order_by(Apartment.id.asc()).all()
+
+        # Преобразуем записи базы в обычные словари.
+        properties = [
+            apartment.to_dict()
+            for apartment in apartments
+        ]
+
         profile = payload['profile']
-        filtered, rejected = filter_by_budget(properties, profile.get('budget'))
+
+        # Фильтрация по бюджету.
+        filtered, rejected = filter_by_budget(
+            properties,
+            profile.get('budget')
+        )
+
+        # Расчёт оценок критериев.
         enriched = []
+
         for item in filtered:
             row = dict(item)
-            row['criterion_scores'] = score_listing_features(row, profile)
-            row['market_analysis'] = estimate_market_price(row, filtered)
+
+            row['criterion_scores'] = score_listing_features(
+                row,
+                profile
+            )
+
+            row['market_analysis'] = estimate_market_price(
+                row,
+                filtered
+            )
+
             price_score = row['market_analysis'].get('price_score')
+
             if price_score is not None:
                 row['criterion_scores']['price'] = price_score
+
             enriched.append(row)
+
+        # Сортировка квартир по приоритетам пользователя.
         ranked = rank_properties(profile, enriched)
-        by_id = {row.get('id'): row for row in enriched}
+
+        by_id = {
+            row.get('id'): row
+            for row in enriched
+        }
+
+        # Добавляем характеристики в результаты.
         for result in ranked:
             source = by_id.get(result.get('id'), {})
-            for field in ('price', 'area', 'rooms', 'market_analysis'):
+
+            for field in (
+                'price',
+                'area',
+                'rooms',
+                'market_analysis'
+            ):
                 result[field] = source.get(field)
-        return jsonify({"results": ranked, "count": len(ranked), "rejected_by_budget": rejected,
-                        "price_scoring_status": "market_relative_when_comparable_data_exists"})
-    except (OSError, ValueError, TypeError) as exc:
-        return jsonify({"error": "Не удалось загрузить демонстрационную базу.", "details": str(exc)}), 500
+
+        return jsonify({
+            "results": ranked,
+            "count": len(ranked),
+            "rejected_by_budget": rejected,
+            "price_scoring_status": "market_relative_when_comparable_data_exists"
+        })
+
+    except SQLAlchemyError:
+        db.session.rollback()
+        app.logger.exception(
+            "Ошибка получения квартир из PostgreSQL"
+        )
+
+        return jsonify({
+            "error": "Не удалось загрузить квартиры из PostgreSQL."
+        }), 500
+
+    except (ValueError, TypeError) as exc:
+        app.logger.exception(
+            "Ошибка обработки рекомендаций"
+        )
+
+        return jsonify({
+            "error": "Не удалось обработать рекомендации.",
+            "details": str(exc)
+        }), 400
 
 
 @app.route('/api/recommendations/import-text', methods=['POST'])
@@ -173,6 +295,323 @@ def recommendations_import_text():
         return jsonify({"error": "Не удалось распознать объявления. Проверьте формат файла: для каждой квартиры нужны как минимум цена и площадь.", "errors": errors}), 422
     return jsonify({"results": listings, "count": len(listings), "errors": errors,
                     "note": "Распознаются структурированные TXT-объявления; отсутствующие характеристики остаются пустыми."})
+
+
+@app.route("/api/apartments", methods=["GET", "POST"])
+def add_apartment():
+    if request.method == "GET":
+        try:
+            apartments = Apartment.query.order_by(Apartment.id).all()
+
+            return jsonify({
+                "total": len(apartments),
+                "apartments": [
+                    apartment.to_dict()
+                    for apartment in apartments
+                ]
+            }), 200
+
+        except SQLAlchemyError:
+            return jsonify({
+                "status": "error",
+                "message": "Ошибка загрузки квартир из базы данных."
+            }), 500
+
+    data = request.get_json(silent=True)
+
+    if not isinstance(data, dict):
+        return jsonify({
+            "status": "error",
+            "message": "Ожидается JSON с данными квартиры."
+        }), 400
+
+    required_fields = ["city", "rooms", "price", "area"]
+
+    missing_fields = [
+        field for field in required_fields
+        if field not in data or data[field] is None
+    ]
+
+    if missing_fields:
+        return jsonify({
+            "status": "error",
+            "message": "Не заполнены обязательные поля.",
+            "fields": missing_fields
+        }), 400
+
+    try:
+        city = str(data["city"]).strip()
+        rooms = int(data["rooms"])
+        price = int(data["price"])
+        area = float(data["area"])
+
+        if not city:
+            raise ValueError("Город не может быть пустым.")
+
+        if rooms < 0 or price <= 0 or area <= 0:
+            raise ValueError(
+                "Проверь количество комнат, цену и площадь."
+            )
+
+        apartment_id = str(data.get("id") or uuid4())
+
+        if Apartment.query.filter_by(id=apartment_id).first():
+            return jsonify({
+                "status": "error",
+                "message": "Квартира с таким ID уже существует."
+            }), 409
+
+        apartment = Apartment(
+            id=apartment_id,
+            city=city,
+            rooms=rooms,
+            price=price,
+            area=area,
+            building_condition=data.get("building_condition"),
+            metro_note=data.get("metro_note"),
+            kindergarten_minutes=data.get("kindergarten_minutes"),
+            school_minutes=data.get("school_minutes"),
+            center_km=data.get("center_km"),
+            metro_minutes=data.get("metro_minutes"),
+            source="manual"
+        )
+
+        db.session.add(apartment)
+        db.session.commit()
+
+        return jsonify({
+            "status": "success",
+            "message": "Квартира успешно добавлена.",
+            "apartment": apartment.to_dict()
+        }), 201
+
+    except (ValueError, TypeError) as error:
+        return jsonify({
+            "status": "error",
+            "message": str(error)
+        }), 400
+
+    except SQLAlchemyError:
+        db.session.rollback()
+        return jsonify({
+            "status": "error",
+            "message": "Ошибка при сохранении квартиры в базе данных."
+        }), 500
+
+
+@app.route("/api/apartments/<string:apartment_id>", methods=["PUT"])
+def update_apartment(apartment_id):
+    data = request.get_json(silent=True)
+
+    if not isinstance(data, dict) or not data:
+        return jsonify({
+            "status": "error",
+            "message": "Передай JSON с данными для изменения."
+        }), 400
+
+    try:
+        apartment = db.session.get(Apartment, apartment_id)
+
+        if apartment is None:
+            return jsonify({
+                "status": "error",
+                "message": "Квартира не найдена."
+            }), 404
+
+        # Разрешённые поля и типы данных
+        field_types = {
+            "city": str,
+            "rooms": int,
+            "price": int,
+            "area": float,
+            "building_condition": str,
+            "metro_note": str,
+            "kindergarten_minutes": int,
+            "school_minutes": int,
+            "center_km": float,
+            "metro_minutes": int
+        }
+
+        nullable_fields = {
+            "building_condition",
+            "metro_note",
+            "kindergarten_minutes",
+            "school_minutes",
+            "center_km",
+            "metro_minutes"
+        }
+
+        # Проверяем неизвестные поля
+        unknown_fields = set(data.keys()) - set(field_types.keys())
+
+        if unknown_fields:
+            return jsonify({
+                "status": "error",
+                "message": "Переданы неизвестные поля.",
+                "fields": list(unknown_fields)
+            }), 400
+
+        for field, value in data.items():
+            if value is None:
+                if field not in nullable_fields:
+                    raise ValueError(
+                        f"Поле {field} не может быть пустым."
+                    )
+
+                setattr(apartment, field, None)
+                continue
+
+            expected_type = field_types[field]
+
+            if expected_type == str:
+                if not isinstance(value, str):
+                    raise ValueError(
+                        f"Поле {field} должно быть строкой."
+                    )
+
+                value = value.strip()
+
+                if not value and field == "city":
+                    raise ValueError("Город не может быть пустым.")
+
+            elif expected_type == int:
+                if isinstance(value, bool):
+                    raise ValueError(
+                        f"Поле {field} должно быть целым числом."
+                    )
+
+                if isinstance(value, float) and not value.is_integer():
+                    raise ValueError(
+                        f"Поле {field} должно быть целым числом."
+                    )
+
+                value = int(value)
+
+            elif expected_type == float:
+                if isinstance(value, bool):
+                    raise ValueError(
+                        f"Поле {field} должно быть числом."
+                    )
+
+                value = float(value)
+
+            if field == "rooms" and value < 0:
+                raise ValueError("Количество комнат не может быть отрицательным.")
+
+            if field == "price" and value <= 0:
+                raise ValueError("Цена должна быть больше нуля.")
+
+            if field == "area" and value <= 0:
+                raise ValueError("Площадь должна быть больше нуля.")
+
+            if field in {
+                "kindergarten_minutes",
+                "school_minutes",
+                "metro_minutes",
+                "center_km"
+            } and value < 0:
+                raise ValueError(
+                    f"Поле {field} не может быть отрицательным."
+                )
+
+            setattr(apartment, field, value)
+
+        db.session.commit()
+
+        return jsonify({
+            "status": "success",
+            "message": "Квартира успешно обновлена.",
+            "apartment": apartment.to_dict()
+        }), 200
+
+    except (ValueError, TypeError, OverflowError) as error:
+        db.session.rollback()
+
+        return jsonify({
+            "status": "error",
+            "message": str(error)
+        }), 400
+
+    except SQLAlchemyError:
+        db.session.rollback()
+
+        return jsonify({
+            "status": "error",
+            "message": "Ошибка при обновлении квартиры в базе данных."
+        }), 500
+
+
+@app.route("/api/apartments/<string:apartment_id>", methods=["GET"])
+def get_apartment(apartment_id):
+    try:
+        apartment = db.session.get(Apartment, apartment_id)
+
+        if apartment is None:
+            return jsonify({
+                "status": "error",
+                "message": "Квартира не найдена."
+            }), 404
+
+        return jsonify({
+            "status": "success",
+            "apartment": apartment.to_dict()
+        }), 200
+
+    except SQLAlchemyError:
+        db.session.rollback()
+
+        return jsonify({
+            "status": "error",
+            "message": "Не удалось получить квартиру из базы данных."
+        }), 500
+
+
+@app.route("/api/apartments/<string:apartment_id>", methods=["DELETE"])
+def delete_apartment(apartment_id):
+    try:
+        apartment = db.session.get(Apartment, apartment_id)
+
+        if apartment is None:
+            return jsonify({
+                "status": "error",
+                "message": "Квартира не найдена."
+            }), 404
+
+        db.session.delete(apartment)
+        db.session.commit()
+
+        return jsonify({
+            "status": "success",
+            "message": "Квартира успешно удалена.",
+            "deleted_id": apartment_id
+        }), 200
+
+    except SQLAlchemyError:
+        db.session.rollback()
+
+        return jsonify({
+            "status": "error",
+            "message": "Ошибка при удалении квартиры из базы данных."
+        }), 500
+
+
+
+def initialize_database():
+    """Create missing tables and seed demo records only when the catalog is empty."""
+    from sqlalchemy import text
+
+    with app.app_context():
+        db.create_all()
+        # Serialize first-run seeding so multiple Gunicorn workers do not insert
+        # the same demo records concurrently.
+        with db.engine.begin() as connection:
+            connection.execute(text("SELECT pg_advisory_xact_lock(20261210)"))
+            if db.session.query(Apartment.id).first() is None:
+                from import_demo_data import import_apartments
+                import_apartments()
+
+
+initialize_database()
 
 
 if __name__ == '__main__':

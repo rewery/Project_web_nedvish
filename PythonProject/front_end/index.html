@@ -464,7 +464,6 @@ footer{padding:50px 0 60px;border-top:1px solid var(--line);margin-top:70px}
           <div class="gauge-val"><b class="mono" id="heroGaugeValue">—</b><span>учебных записей в базе</span></div>
         </div>
       </div>
-      <div class="float f1 glass"><b class="mono" style="color:var(--mint)" id="heroMedian">—</b><span>новостройки · Restate</span></div>
       <div class="float f2 glass"><div class="dot"><svg class="i"><use href="#i-shield"/></svg></div><div><b>Данные из каталога</b><span>без выдуманных объектов</span></div></div>
     </div>
   </div>
@@ -618,15 +617,7 @@ footer{padding:50px 0 60px;border-top:1px solid var(--line);margin-top:70px}
 </section>
 
 <!-- CTA -->
-<section style="padding-top:20px">
-  <div class="wrap">
-    <div class="cta glass reveal">
-      <h2>Увидьте рынок <span class="grad">яснее</span></h2>
-      <p class="lead">Загрузите TXT с объявлениями, чтобы проверить подбор на собственном наборе данных.</p>
-      <div id="customDataBox"><div class="row"><label>Город <input id="customDataCity" type="text" value="Йошкар-Ола" placeholder="Например, Казань"></label><label>Файл объявлений (.txt) <input id="customDataFile" type="file" accept=".txt,text/plain"></label><button class="btn btn-primary" id="customDataUpload" type="button">Загрузить и рассчитать</button></div><p id="customDataStatus" role="status" aria-live="polite">Файл используется только для расчёта текущего подбора.</p></div><div class="row"><a class="btn btn-ghost" href="#match">Настроить подбор</a><a class="btn btn-ghost" href="#assistant">Спросить ИИ</a></div>
-    </div>
-  </div>
-</section>
+
 
 <div class="property-modal" id="propertyModal" aria-hidden="true">
  <section class="property-dialog" role="dialog" aria-modal="true" aria-labelledby="propertyDialogTitle">
@@ -1105,20 +1096,6 @@ async function ask(q,chatRoot){
   msgs.scrollTop=msgs.scrollHeight;
  }
 }
-async function uploadCustomFile(){
- var file=$('#customDataFile').files[0],city=$('#customDataCity').value.trim()||'Не указан';
- if(!file){statusText('customDataStatus','Сначала выберите TXT-файл.',true);return}
- if(file.size>2*1024*1024){statusText('customDataStatus','Файл больше допустимых 2 МБ.',true);return}
- var button=$('#customDataUpload');button.disabled=true;statusText('customDataStatus','Распознаём объявления из файла…');
- try{var imported=await apiRequest('/api/recommendations/import-text',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:await file.text(),city:city})});
-  statusText('customDataStatus','Распознано объявлений: '+imported.count+'. Рассчитываем рейтинг…');
-  var evaluated=await apiRequest('/api/recommendations/evaluate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({profile:buildBackendProfile(),properties:imported.results})});
-  renderServerResults(evaluated);statusText('customDataStatus','Готово: '+imported.count+' объявлений распознано, '+evaluated.count+' попало в подбор.');
-  $('#match').scrollIntoView({behavior:'smooth'});
- }catch(error){statusText('customDataStatus','Не удалось обработать файл: '+error.message,true)}
- finally{button.disabled=false}
-}
-$('#customDataUpload')?.addEventListener('click',uploadCustomFile);
 async function loadLiveData(){
  statusText('catalogStatus','Загружаем каталог из базы данных…');
  try{var data=await apiRequest('/api/apartments');A=(data.apartments||[]).map(normalizeApartment);L=A;renderGrid();renderAnalytics();renderCriteria();side();statusText('catalogStatus','Демо-каталог: '+A.length+' учебных записей. Не реальные объявления.')}

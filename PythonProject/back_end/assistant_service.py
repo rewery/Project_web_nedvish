@@ -67,7 +67,7 @@ def parse_message(message):
     # Budget supports max/min/range and million/thousand shorthand.
     budget_match = re.search(
         r"(?P<op>до|не дороже|максимум|не более|от|начиная с|дороже)\s*"
-        r"(?P<num>\d[\d\s.,]*)\s*(?P<unit>млн\w*|миллион\w*|тыс\w*|тысяч\w*|руб\w*|₽)?",
+        r"(?P<num>\d[\d\s.,]*)\s*(?P<unit>млн\w*|миллион\w*|тыс\w*|тысяч\w*|руб\w*|₽)",
         text,
     )
     if budget_match:
@@ -98,7 +98,7 @@ def parse_message(message):
     else:
         area_match = re.search(
             r"(?P<op>до|не более|максимум|от|больше|выше|не меньше|около|примерно|приблизительно|площадью|площадь)?\s*"
-            r"(?P<num>\d+(?:[.,]\d+)?)\s*(?P<unit>" + area_unit + r")",
+            r"(?P<num>\d+(?:[.,]\d+)?|сорок|пятьдесят|шестьдесят|тридцать|двадцать)\s*(?P<unit>" + area_unit + r")",
             text,
         )
         if area_match:
@@ -140,7 +140,8 @@ def parse_message(message):
                 filters["max_floor"] = int(value)
 
     building = re.search(
-        r"(?:в|не хочу|не рассматриваю)\s*(\d+|пяти|девяти|десяти|двенадцати|шестнадцати)\s*-?этажн\w*",
+        r"(?:в|не хочу|не рассматриваю)\s*(\d+|пяти|девяти|десяти|двенадцати|шестнадцати)\s*-?этажн\w*|"
+        r"\b(пяти|девяти|десяти|двенадцати|шестнадцати)этажн\w*",
         text,
     )
     if building:

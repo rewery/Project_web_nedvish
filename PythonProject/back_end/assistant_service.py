@@ -140,9 +140,9 @@ def _validate_llm_interpretation(payload):
 
 
 def _interpret_with_llm(message, previous_filters=None, history=None):
-    """Use any OpenAI-compatible chat-completions endpoint when configured; fail closed to rules."""
+    """Call Gemini and return (validated interpretation, safe diagnostic code)."""
     if not _llm_enabled():
-        return None
+        return None, "not_configured"
     base_url = os.getenv("FAIR_LLM_BASE_URL", "https://generativelanguage.googleapis.com/v1beta/openai").rstrip("/")
     model = os.getenv("FAIR_LLM_MODEL", "gemini-3.1-flash-lite")
     api_key = os.getenv("FAIR_LLM_API_KEY", "")
@@ -212,17 +212,55 @@ def _interpret_with_llm(message, previous_filters=None, history=None):
         method="POST",
     )
     try:
-        with urllib.request.urlopen(request, timeout=12) as response:
+        with urllib.request.urlopen(request, timeout=30) as response:
             result = json.loads(response.read().decode("utf-8"))
         content = result["choices"][0]["message"]["content"]
-        return _validate_llm_interpretation(json.loads(content))
-    except Exception as exc:
-        # Never log the API key, request body, user message or provider response.
+        validated = _validate_llm_interpretation(json.loads(content))
+        if validated is None:
+            raise ValueError("invalid_model_payload")
+        return validated, None
+    except urllib.error.HTTPError as exc:
+        status = int(exc.code)
+        if status in (401, 403):
+            error_code = "authentication"
+        elif status == 404:
+            error_code = "model_or_endpoint_not_found"
+        elif status == 429:
+            error_code = "quota_or_rate_limit"
+        elif status == 400:
+            error_code = "invalid_request_or_model"
+        elif status >= 500:
+            error_code = "provider_unavailable"
+        else:
+            error_code = "http_error"
         logging.getLogger(__name__).warning(
-            "Gemini interpretation failed; using rules fallback (%s)",
+            "Gemini API request failed: status=%s category=%s",
+            status, error_code,
+        )
+        return None, error_code
+    except urllib.error.URLError as exc:
+        reason = getattr(exc, "reason", None)
+        error_code = "timeout" if isinstance(reason, TimeoutError) else "network_error"
+        logging.getLogger(__name__).warning(
+            "Gemini API connection failed: category=%s reason_type=%s",
+            error_code, type(reason).__name__ if reason is not None else "unknown",
+        )
+        return None, error_code
+    except (TimeoutError,):
+        logging.getLogger(__name__).warning("Gemini API request timed out")
+        return None, "timeout"
+    except (KeyError, IndexError, TypeError, json.JSONDecodeError, ValueError) as exc:
+        logging.getLogger(__name__).warning(
+            "Gemini response could not be validated: category=%s",
             type(exc).__name__,
         )
-        return None
+        return None, "invalid_model_response"
+    except Exception as exc:
+        logging.getLogger(__name__).warning(
+            "Unexpected Gemini integration error: category=%s",
+            type(exc).__name__,
+        )
+        return None, "integration_error"
 
 def parse_message(message):
     """Extract hard constraints and soft preferences from conversational Russian."""
@@ -749,7 +787,7 @@ def _market_question_result(intent, previous_filters=None):
 def process_message(message, previous_filters=None, history=None):
     """Use Gemini first, expose the actual engine, and retain an explicit fallback."""
     gemini_configured = _llm_enabled()
-    interpretation = _interpret_with_llm(message, previous_filters, history)
+    interpretation, gemini_error_code = _interpret_with_llm(message, previous_filters, history)
     result = _process_interpreted_message(
         message, previous_filters, history, interpretation
     )
@@ -760,9 +798,22 @@ def process_message(message, previous_filters=None, history=None):
     result["gemini_configured"] = gemini_configured
     result["gemini_used"] = interpretation is not None
     if gemini_configured and interpretation is None:
+        result["llm_error_code"] = gemini_error_code or "unknown"
+        error_messages = {
+            "authentication": "Gemini отклонила API-ключ или у ключа нет доступа.",
+            "model_or_endpoint_not_found": "Gemini не нашла указанную модель или адрес API.",
+            "quota_or_rate_limit": "Достигнут лимит запросов Gemini.",
+            "invalid_request_or_model": "Gemini отклонила формат запроса или указанную модель.",
+            "provider_unavailable": "Сервис Gemini временно недоступен.",
+            "network_error": "Render не смог соединиться с Gemini.",
+            "timeout": "Gemini не успела ответить за отведённое время.",
+            "invalid_model_response": "Gemini ответила, но FAIR не смог проверить формат ответа.",
+            "integration_error": "В интеграции Gemini произошла внутренняя ошибка.",
+        }
         result["engine_notice"] = (
-            "Gemini настроена, но этот запрос не удалось обработать через модель. "
-            "Временно использован резервный парсер; проверь API-ключ, модель и лимиты Gemini."
+            "Gemini не обработала запрос: "
+            + error_messages.get(gemini_error_code, "неизвестная ошибка интеграции")
+            + " FAIR временно использовал резервный парсер."
         )
     return result
 

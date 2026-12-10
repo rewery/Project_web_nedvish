@@ -1081,7 +1081,9 @@ def _process_interpreted_message(message, previous_filters=None, history=None, i
         incoming["exclude_last_floor"] = True
         (incoming.get("soft_preferences") or {}).pop("exclude_last_floor", None)
     if interpretation and interpretation.get("soft_preferences"):
-        incoming["soft_preferences"] = interpretation["soft_preferences"]
+        merged_soft = dict(incoming.get("soft_preferences") or {})
+        merged_soft.update(interpretation["soft_preferences"])
+        incoming["soft_preferences"] = merged_soft
     # Re-apply hard exclusions after Gemini soft preferences have been merged.
     if hard_first_floor_negative:
         incoming.setdefault("soft_preferences", {}).pop("exclude_first_floor", None)

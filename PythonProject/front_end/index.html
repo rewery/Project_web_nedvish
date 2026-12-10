@@ -864,13 +864,13 @@ function miniCards(list){
  return list.map(function(p){return '<div class="mini"><div class="m-art">'+art(p)+'</div><div><b>'+esc(title(p))+'</b><small>'+esc(p.city||'')+' · '+apiMillion(p.priceRub)+'</small></div></div>'}).join('');
 }
 async function ask(q){
- q=String(q||'').trim();if(!q||window.homerBusy)return;window.homerBusy=true;addMsg(esc(q),'u');
+ q=String(q||'').trim();if(!q||window.fairBusy)return;window.fairBusy=true;addMsg(esc(q),'u');
  var loading=addMsg('Обрабатываю запрос…','a');
  try{var data=await apiRequest('/api/assistant/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:q,filters:assistantFilters})});
   assistantFilters=data.filters||{};loading.textContent=data.reply||'Ответ получен.';
   if(Array.isArray(data.listings)&&data.listings.length){var normalized=data.listings.map(normalizeApartment);loading.insertAdjacentHTML('afterend',miniCards(normalized));}
  }catch(error){loading.textContent='Не удалось получить ответ: '+error.message}
- finally{window.homerBusy=false;msgs.scrollTop=msgs.scrollHeight}
+ finally{window.fairBusy=false;msgs.scrollTop=msgs.scrollHeight}
 }
 async function uploadCustomFile(){
  var file=$('#customDataFile').files[0],city=$('#customDataCity').value.trim()||'Не указан';

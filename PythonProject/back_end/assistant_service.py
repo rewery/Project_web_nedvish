@@ -49,10 +49,22 @@ def parse_message(message):
     soft_cue_pattern = r"(?:желательно|лучше|предпочтительно|было бы хорошо|хотелось бы|в идеале|по возможности)"
 
     def soft_cue_near(field_pattern):
-        """A preference cue softens only the criterion it actually describes."""
+        """A cue at the start applies to following criteria; a later cue does not soften earlier hard criteria."""
+        field = re.search(field_pattern, text)
+        if not field:
+            return False
+        cue_positions = [match.start() for match in re.finditer(soft_cue_pattern, text)]
+        hard_positions = [
+            match.start()
+            for match in re.finditer(r"\\b(?:строго|обязательно|только)\\b", text)
+        ]
+        if any(position <= field.start() for position in cue_positions):
+            last_cue = max(position for position in cue_positions if position <= field.start())
+            last_hard = max((position for position in hard_positions if position <= field.start()), default=-1)
+            if last_cue > last_hard:
+                return True
         return bool(
-            re.search(soft_cue_pattern + r"[^,;.]{0,32}" + field_pattern, text)
-            or re.search(field_pattern + r"[^,;.]{0,20}" + soft_cue_pattern, text)
+            re.search(field_pattern + r"[^.;]{0,24}" + soft_cue_pattern, text)
         )
     relaxes_budget = (
         not re.search(r"\bстрого\b|\bни рублем\b|\bни копейкой\b", text)

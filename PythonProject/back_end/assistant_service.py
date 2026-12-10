@@ -1084,6 +1084,13 @@ def _process_interpreted_message(message, previous_filters=None, history=None, i
         merged_soft = dict(incoming.get("soft_preferences") or {})
         merged_soft.update(interpretation["soft_preferences"])
         incoming["soft_preferences"] = merged_soft
+    # Explicit two-level budget wording outranks the model's paraphrase.
+    preferred_budget_value, explicit_absolute_budget = _explicit_budget_split(message)
+    if preferred_budget_value is not None:
+        incoming.setdefault("soft_preferences", {})["max_price"] = preferred_budget_value
+    if explicit_absolute_budget is not None:
+        incoming["max_price"] = explicit_absolute_budget
+        incoming.pop("flexible_max_price", None)
     # Re-apply hard exclusions after Gemini soft preferences have been merged.
     if hard_first_floor_negative:
         incoming.setdefault("soft_preferences", {}).pop("exclude_first_floor", None)

@@ -732,16 +732,20 @@ chatRoots.forEach(function(root){
 });
 $('#heroAsk').addEventListener('submit',function(e){
  e.preventDefault();
- var input=$('#heroInput'),value=input.value.trim();
- if(!value||window.fairBusy)return;
- // Transfer the full prompt into the dedicated assistant chat, not a hidden/hero placeholder.
- var assistant=document.querySelector('#assistant');
- var root=assistant&&assistant.querySelector('.chat');
- if(!root)return;
- var targetTop=assistant.getBoundingClientRect().top+window.pageYOffset-18;
- window.scrollTo({top:Math.max(0,targetTop),behavior:'smooth'});
- ask(value,root);
+ var input=$('#heroInput'),value=input&&input.value.trim();
+ if(!value)return;
+ var assistant=document.getElementById('assistant');
+ var chat=assistant&&assistant.querySelector('.chat');
+ var chatInput=chat&&chat.querySelector('#chatInput');
+ if(!assistant||!chat)return;
+ // Navigate via the real section anchor as well as an explicit scroll.
+ // This works even when a previous chat request is still in progress.
+ if(window.location.hash!=='#assistant')window.location.hash='assistant';
+ assistant.scrollIntoView({behavior:'smooth',block:'start'});
+ if(chatInput)chatInput.value=value;
  input.value='';
+ if(!window.fairBusy)ask(value,chat);
+ else if(chatInput)chatInput.focus();
 });
 $('.hero .chip').forEach(function(c){
  c.addEventListener('click',function(){$('#heroInput').value=c.dataset.q;$('#heroInput').focus()});

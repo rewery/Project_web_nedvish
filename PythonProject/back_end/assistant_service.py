@@ -404,6 +404,20 @@ def process_message(message, previous_filters=None):
     incoming = parse_message(message)
     previous_soft = dict(filters.get("soft_preferences") or {})
     incoming_soft = incoming.pop("soft_preferences", None)
+    if "max_price" in incoming and "min_price" not in incoming:
+        filters.pop("min_price", None)
+        if "flexible_max_price" not in incoming:
+            filters.pop("flexible_max_price", None)
+    if "min_price" in incoming and "max_price" not in incoming:
+        filters.pop("max_price", None)
+        filters.pop("flexible_max_price", None)
+    if "min_area" in incoming and "max_area" not in incoming:
+        filters.pop("max_area", None)
+    if "max_area" in incoming and "min_area" not in incoming:
+        filters.pop("min_area", None)
+    if "target_area" in incoming:
+        filters.pop("min_area", None)
+        filters.pop("max_area", None)
     filters.update(incoming)
     normalized_message = str(message or "").lower().replace("ё", "е")
     if re.search(r"\bстрого\b|\bни рублем\b|\bни копейкой\b", normalized_message):
@@ -411,6 +425,8 @@ def process_message(message, previous_filters=None):
     elif re.search(r"(?:можно|готов\w*|допустимо|не страшно).{0,30}(?:чуть|немного|слегка)?\s*(?:дороже|выше бюджета|выйти за бюджет)|(?:чуть|немного)\s+дороже", normalized_message):
         if filters.get("max_price"):
             filters["flexible_max_price"] = int(filters["max_price"] * 1.10)
+    elif "max_price" in incoming:
+        filters.pop("flexible_max_price", None)
     if incoming_soft is not None:
         previous_soft.update(incoming_soft)
         filters["soft_preferences"] = previous_soft

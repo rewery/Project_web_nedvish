@@ -516,17 +516,17 @@ footer{padding:50px 0 60px;border-top:1px solid var(--line);margin-top:70px}
 <!-- ANALYTICS -->
 <section id="analytics">
   <div class="wrap">
-    <div class="sec-head reveal"><span class="eyebrow">Аналитика рынка</span><h2>Рынок в цифрах,<br>а не в ощущениях</h2><p class="lead">Срез цен предложения по объявлениям Йошкар-Олы за ноябрь 2026 года. Это не цены закрытых сделок.</p></div>
+    <div class="sec-head reveal"><span class="eyebrow">Аналитика рынка</span><h2>Рынок в цифрах,<br>а не в ощущениях</h2><p class="lead">Динамика цен предложения в Йошкар-Оле за 2026 год по опубликованным срезам до 2 декабря. Отдельно показываем цены зарегистрированных сделок — это разные показатели.</p></div>
     <div class="dash">
       <article class="card glass c-chart reveal">
         <div class="chart-head">
-          <div><h3>Вторичный рынок: динамика цены за м²</h3><p class="sub">Йошкар-Ола · Restate · 3–18 ноября 2026</p></div>
+          <div><h3>Вторичный рынок: динамика цены за м²</h3><p class="sub">Йошкар-Ола · Restate · январь — декабрь 2026</p></div>
           <span class="tag neutral">Цены предложений</span>
         </div>
         <div class="chart" id="lineChart"><div class="tip" id="tip"></div></div>
       </article>
       <div class="c-kpi">
-        <div class="kpi glass reveal"><small>Вторичный рынок · ₽/м²</small><b class="mono" id="kpiMedian">—</b><span class="tag neutral">Йошкар-Ола · 18.11.2026</span></div><div class="kpi glass reveal"><small>Первичный рынок · ₽/м²</small><b class="mono" id="kpiCount">—</b><span class="tag neutral">Йошкар-Ола · 18.11.2026</span></div><div class="kpi glass reveal"><small>Период статистики</small><b class="mono" id="kpiArea">Ноябрь 2026</b><span class="tag neutral">Срез на 18.11.2026</span></div>
+        <div class="kpi glass reveal"><small>Вторичный рынок · ₽/м²</small><b class="mono" id="kpiMedian">—</b><span class="tag neutral">Йошкар-Ола · 02.12.2026</span></div><div class="kpi glass reveal"><small>Первичный рынок · ₽/м²</small><b class="mono" id="kpiCount">—</b><span class="tag neutral">Йошкар-Ола · 02.12.2026</span></div><div class="kpi glass reveal"><small>Период статистики</small><b class="mono" id="kpiArea">2026 · по 02.12</b><span class="tag neutral">Последний срез · 02.12.2026</span></div>
       </div>
       <article class="card glass c-bars reveal">
         <h3>Важно о данных</h3><p class="sub">Как отличать рыночную статистику от учебного набора</p>
@@ -747,7 +747,7 @@ $('.hero .chip').forEach(function(c){
 });
 
 /* ---------- LINE CHART ---------- */
-var series=[131.4627,131.6074],months=['3 ноя','18 ноя'];
+var series=[131.4627,131.6074],months=['3 ноя','18 ноя'],marketStatsData=null;
 function drawChart(n){
   var box=$('#lineChart'),W=640,H=260,pl=40,pr=16,pt=16,pb=30,d=series.slice(-n),m=months.slice(-n);
   var mn=Math.min.apply(null,d)-3,mx=Math.max.apply(null,d)+3;
@@ -952,9 +952,16 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closePropert
 $('#propertyToMatch')?.addEventListener('click',closePropertyDetails);
 
 function drawMarketBenchmarks(){
- var values=[{name:'Вторичный рынок',value:131607.4},{name:'Новостройки',value:143907.1}],max=143907.1;
- $('#bars').innerHTML=values.map(function(x){return '<div class="bar-row"><span>'+x.name+'</span><div class="track"><div class="fill" style="width:'+Math.max(3,x.value/max*100)+'%"></div></div><span class="mono">'+apiNumber(x.value/1000,1)+' тыс.</span></div>'}).join('');
- $('#bars').insertAdjacentHTML('beforeend','<p class="property-muted" style="margin-top:12px">Цены предложения в объявлениях Йошкар-Олы. Это не статистика закрытых сделок. Демо-каталог FAIR не участвует в расчёте этих показателей.</p><p style="margin-top:8px"><a href="https://yoshkar-ola.restate.ru/graph/" target="_blank" rel="noopener" style="color:var(--accent);text-decoration:underline">Источник: Restate, индекс рынка недвижимости Йошкар-Олы</a></p><p class="property-muted" style="margin-top:8px">Доступны два среза: 3 и 18 ноября 2026 года; источник обновляет индекс раз в две недели.</p>');
+  var latest=marketStatsData&&marketStatsData.latest||{},tx=marketStatsData&&marketStatsData.transaction_benchmarks||{};
+  var values=[{name:'Вторичный рынок · объявления',value:Number(latest.secondary_price_per_sqm)||0},{name:'Новостройки · объявления',value:Number(latest.new_buildings_price_per_sqm)||0}],max=Math.max.apply(null,values.map(function(x){return x.value}))||1;
+  $('#bars').innerHTML=values.map(function(x){return '<div class="bar-row"><span>'+x.name+'</span><div class="track"><div class="fill" style="width:'+Math.max(3,x.value/max*100)+'%"></div></div><span class="mono">'+apiNumber(x.value/1000,1)+' тыс.</span></div>'}).join('');
+  var q1=tx.secondary_market&&tx.secondary_market['2026_q1'],q2=tx.secondary_market&&tx.secondary_market['2026_q2'],rolling=tx.secondary_market&&tx.secondary_market.rolling_2025_q3_2026_q2;
+  var extra='<p class="property-muted" style="margin-top:12px">Цены предложения в объявлениях, не цены сделок. Демо-каталог FAIR не участвует в расчёте этих показателей.</p>';
+  if(q1&&q2&&rolling){
+    extra+='<div class="market-deals" style="margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:14px"><b>Отдельно: зарегистрированные сделки</b><p class="property-muted" style="margin-top:6px">Вторичный рынок · медианная цена за м²</p><p style="margin-top:8px">I кв. 2026 — <b>'+apiNumber(q1.median_price_per_sqm)+' ₽/м²</b> · '+apiNumber(q1.transactions)+' сделок</p><p>II кв. 2026 — <b>'+apiNumber(q2.median_price_per_sqm)+' ₽/м²</b> · '+apiNumber(q2.transactions)+' сделок</p><p class="property-muted" style="margin-top:6px">За 3 кв. 2025 — 2 кв. 2026: '+apiNumber(rolling.median_price_per_sqm)+' ₽/м², +'+apiNumber(rolling.annual_change_percent,0)+'% за год. Это отдельная выборка по данным Росреестра.</p><a href="'+tx.source_url+'" target="_blank" rel="noopener" style="color:var(--accent);text-decoration:underline">Источник: '+tx.source_name+'</a></div>';
+  }
+  extra+='<p style="margin-top:10px"><a href="https://yoshkar-ola.restate.ru/graph/" target="_blank" rel="noopener" style="color:var(--accent);text-decoration:underline">Источник цен предложений: Restate</a></p><p class="property-muted" style="margin-top:6px">Опубликованные срезы с 14 января по 2 декабря 2026 года; Restate обновляет индекс примерно раз в две недели.</p>';
+  $('#bars').insertAdjacentHTML('beforeend',extra);
 }
 function fair(){
  var input=$('#fairRange');if(!input||input.disabled||!catalogMedian)return;
@@ -976,6 +983,7 @@ function renderAnalytics(){
  apiRequest('/api/market-stats').then(function(data){
   if(!data||!Array.isArray(data.observations)||!data.latest)throw new Error('Некорректный формат статистики');
   var latest=data.latest,observations=data.observations;
+  marketStatsData=data;
   catalogMedian=Number(latest.secondary_price_per_sqm);
   series=observations.map(function(row){return Number(row.secondary_price_per_sqm)/1000});
   months=observations.map(function(row){return new Date(row.date+'T00:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'short'})});
@@ -988,7 +996,8 @@ function renderAnalytics(){
   if(slider){var ref=catalogMedian*54/1000000;slider.disabled=false;slider.min=String(Math.max(.1,ref*.5));slider.max=String(ref*1.5);slider.step='.1';slider.value=String(ref);fair()}
   drawChart(observations.length);drawMarketBenchmarks();
   var change=data.change_from_first_observation_percent||{};
-  setText('heroDataNote','Изменение 3–18 ноября: вторичный рынок '+(change.secondary>0?'+':'')+apiNumber(change.secondary,2)+'%; новостройки '+(change.new_buildings>0?'+':'')+apiNumber(change.new_buildings,2)+'%. В каталоге '+A.length+' учебных записей.');
+  setText('kpiArea','14 янв. — 2 дек. 2026');
+  setText('heroDataNote','С 14 января по 2 декабря 2026: вторичный рынок '+(change.secondary>0?'+':'')+apiNumber(change.secondary,1)+'%; новостройки '+(change.new_buildings>0?'+':'')+apiNumber(change.new_buildings,1)+'%. В каталоге '+A.length+' учебных записей.');
  }).catch(function(error){
   catalogMedian=null;setText('heroPrice','Нет данных');setText('heroMedian','Нет данных');
   setText('heroPropertyInfo','Не удалось загрузить внешний источник статистики.');

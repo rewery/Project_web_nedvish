@@ -63,9 +63,7 @@ def parse_message(message):
             last_hard = max((position for position in hard_positions if position <= field.start()), default=-1)
             if last_cue > last_hard:
                 return True
-        return bool(
-            re.search(field_pattern + r"[^.;]{0,24}" + soft_cue_pattern, text)
-        )
+        return False
     relaxes_budget = (
         not re.search(r"\bстрого\b|\bни рублем\b|\bни копейкой\b", text)
         and bool(re.search(

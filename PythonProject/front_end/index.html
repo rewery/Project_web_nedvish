@@ -732,9 +732,15 @@ chatRoots.forEach(function(root){
 });
 $('#heroAsk').addEventListener('submit',function(e){
  e.preventDefault();
- var input=$('#heroInput'),value=input.value.trim(),root=document.querySelector('.hero .chat');
+ var input=$('#heroInput'),value=input.value.trim();
  if(!value||window.fairBusy)return;
- ask(value,root);input.value='';
+ // Transfer the full prompt into the dedicated assistant chat, not a hidden/hero placeholder.
+ var assistant=document.querySelector('#assistant');
+ var root=assistant&&assistant.querySelector('.chat');
+ if(!root)return;
+ assistant.scrollIntoView({behavior:'smooth',block:'start'});
+ ask(value,root);
+ input.value='';
 });
 $('.hero .chip').forEach(function(c){
  c.addEventListener('click',function(){$('#heroInput').value=c.dataset.q;$('#heroInput').focus()});

@@ -678,6 +678,19 @@ def initialize_database():
         with db.engine.begin() as connection:
             connection.execute(text("ALTER TABLE apartments ADD COLUMN IF NOT EXISTS floor INTEGER"))
             connection.execute(text("ALTER TABLE apartments ADD COLUMN IF NOT EXISTS total_floors INTEGER"))
+            connection.execute(text("ALTER TABLE apartments ADD COLUMN IF NOT EXISTS address VARCHAR(500)"))
+            connection.execute(text("ALTER TABLE apartments ADD COLUMN IF NOT EXISTS district VARCHAR(160)"))
+            connection.execute(text("ALTER TABLE apartments ADD COLUMN IF NOT EXISTS building_type VARCHAR(120)"))
+            connection.execute(text("ALTER TABLE apartments ADD COLUMN IF NOT EXISTS year_built INTEGER"))
+            connection.execute(text("ALTER TABLE apartments ADD COLUMN IF NOT EXISTS description TEXT"))
+            connection.execute(text("ALTER TABLE apartments ADD COLUMN IF NOT EXISTS photos JSON NOT NULL DEFAULT '[]'::json"))
+            connection.execute(text("ALTER TABLE apartments ADD COLUMN IF NOT EXISTS listing_url TEXT"))
+            connection.execute(text("ALTER TABLE apartments ADD COLUMN IF NOT EXISTS source_id VARCHAR(160)"))
+            connection.execute(text("ALTER TABLE apartments ADD COLUMN IF NOT EXISTS latitude DOUBLE PRECISION"))
+            connection.execute(text("ALTER TABLE apartments ADD COLUMN IF NOT EXISTS longitude DOUBLE PRECISION"))
+            connection.execute(text("ALTER TABLE apartments ADD COLUMN IF NOT EXISTS listing_status VARCHAR(30) NOT NULL DEFAULT 'active'"))
+            connection.execute(text("ALTER TABLE apartments ADD COLUMN IF NOT EXISTS source_updated_at TIMESTAMPTZ"))
+            connection.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS uq_apartments_source_external_id ON apartments (source, source_id) WHERE source_id IS NOT NULL"))
         # Serialize first-run seeding so multiple Gunicorn workers do not insert
         # the same demo records concurrently.
         with db.engine.begin() as connection:

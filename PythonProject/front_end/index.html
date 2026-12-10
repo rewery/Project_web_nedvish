@@ -656,7 +656,7 @@ var fmt=function(n,d){return n.toFixed(d==null?1:d).replace('.',',')};
 var clamp=function(v,a,b){return Math.max(a,Math.min(b,v))};
 
 /* ---------- DATA (демо) ---------- */
-var L=[],A=[],catalogMedian=null,assistantFilters={};
+var L=[],A=[],catalogMedian=null,assistantFilters={},assistantHistory=[];
 var CND={'Требует ремонта':25,'Удовлетворительное':50,'Хорошее':75,'После капремонта':95};
 L.forEach(function(p){p.dev=(p.price-p.market)/p.market*100});
 function title(p){return p.rooms+'-комн. · '+p.area+' м²'}
@@ -716,6 +716,7 @@ $('#chatChips .chip').forEach(function(c){c.addEventListener('click',function(){
 $('#chatReset')?.addEventListener('click',function(){
   if(window.fairBusy)return;
   assistantFilters={};
+  assistantHistory=[];
   msgs.innerHTML='';
   addMsg('Начнём новый поиск. Расскажите, какую квартиру вы хотите найти: бюджет, количество комнат, площадь, этаж и что должно быть рядом.','a');
   $('#chatInput').value='';
@@ -1029,12 +1030,16 @@ async function ask(q){
  var sendButton=$('#chatForm button[type="submit"]'),resetButton=$('#chatReset');
  if(sendButton)sendButton.disabled=true;
  if(resetButton)resetButton.disabled=true;
+ var historyForRequest=assistantHistory.slice(-8);
+ assistantHistory.push({role:'user',content:q});
  addMsg(esc(q),'u');
- var loading=addMsg('Анализирую запрос и проверяю каталог…','a');
+ var loading=addMsg('Разбираю смысл запроса и проверяю каталог…','a');
  try{
-  var data=await apiRequest('/api/assistant/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:q,filters:assistantFilters})});
+  var data=await apiRequest('/api/assistant/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:q,filters:assistantFilters,history:historyForRequest})});
   assistantFilters=data.filters||{};
   loading.textContent=data.reply||'Ответ получен.';
+  assistantHistory.push({role:'assistant',content:data.reply||'Ответ получен.'});
+  assistantHistory=assistantHistory.slice(-12);
   if(Array.isArray(data.understood)&&data.understood.length){
    var understood=document.createElement('div');understood.className='assistant-understood';
    data.understood.forEach(function(item){var chip=document.createElement('span');chip.textContent=item;understood.appendChild(chip)});

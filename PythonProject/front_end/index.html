@@ -906,7 +906,8 @@ async function runRecommendations(){
 $('#runRecommendations')?.addEventListener('click',runRecommendations);
 function miniCards(list){
  return list.map(function(p){
-  var details=[esc(p.city||''),apiMillion(p.priceRub),p.area==null?'':apiNumber(p.area,1)+' м²',
+  var sourceLabel=p.source==='demo'?'демо-данные':(p.source==='manual'?'добавлено вручную':'');
+  var details=[esc(p.city||''),apiMillion(p.priceRub),p.area==null?'':apiNumber(p.area,1)+' м²',sourceLabel,
    p.floor==null?'':('этаж '+p.floor+(p.totalFloors?' из '+p.totalFloors:''))].filter(Boolean).join(' · ');
   var reasons=(p.preferenceReasons||[]).map(esc).join(' · ');
   return '<div class="mini"><div class="m-art">'+art(p)+'</div><div><b>'+esc(title(p))+'</b><small>'+details+'</small>'+(p.preferenceScore!=null?'<small>Совпадение с пожеланиями: '+apiNumber(p.preferenceScore,0)+'/100</small>':'')+(reasons?'<small class="preference-reasons">Подходит: '+reasons+'</small>':'')+'</div></div>';

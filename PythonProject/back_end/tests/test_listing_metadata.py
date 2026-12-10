@@ -38,6 +38,14 @@ class ListingMetadataTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate_listing_metadata({"listing_status": "maybe"})
 
+    def test_accepts_known_listing_source(self):
+        data = validate_listing_metadata({"source": "cian"})
+        self.assertEqual(data["source"], "cian")
+
+    def test_rejects_unknown_listing_source(self):
+        with self.assertRaises(ValueError):
+            validate_listing_metadata({"source": "unknown-site"})
+
     def test_allows_clearing_optional_fields(self):
         self.assertEqual(
             validate_listing_metadata({"address": None, "listing_url": ""}),

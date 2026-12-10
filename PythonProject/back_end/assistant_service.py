@@ -46,11 +46,14 @@ def parse_message(message):
     """Extract hard constraints and soft preferences from conversational Russian."""
     text = str(message or "").lower().replace("ё", "е")
     filters = {}
-    soft_cues = (
-        "желательно", "лучше", "предпочтительно", "было бы хорошо",
-        "хотелось бы", "в идеале", "по возможности"
-    )
-    has_soft_cue = any(cue in text for cue in soft_cues)
+    soft_cue_pattern = r"(?:желательно|лучше|предпочтительно|было бы хорошо|хотелось бы|в идеале|по возможности)"
+
+    def soft_cue_near(field_pattern):
+        """A preference cue softens only the criterion it actually describes."""
+        return bool(
+            re.search(soft_cue_pattern + r"[^,;.]{0,32}" + field_pattern, text)
+            or re.search(field_pattern + r"[^,;.]{0,20}" + soft_cue_pattern, text)
+        )
     relaxes_budget = (
         not re.search(r"\bстрого\b|\bни рублем\b|\bни копейкой\b", text)
         and bool(re.search(
@@ -210,24 +213,32 @@ def parse_message(message):
 
     # Convert preferences to ranking hints instead of strict SQL filters.
     soft = filters.setdefault("soft_preferences", {})
-    if has_soft_cue or re.search(r"(?:ближе к центру|поближе к центру|в центре|не на окраине)", text):
-        if "rooms" in filters:
-            soft["rooms"] = filters.pop("rooms")
+    room_field = r"(?:студи[яюи]|однушк\\w*|однокомнатн\\w*|двушк\\w*|двухкомнатн\\w*|трешк\\w*|трехкомнатн\\w*|трехкомнатн\\w*|\\b[0-5]\\s*(?:-\\s*)?комнат\\w*)"
+    floor_field = r"(?:этаж\\w*|этажность|этажн\\w* дом)"
+    area_field = r"(?:площад\\w*|квадрат\\w*|\\bм\\s*(?:²|2|кв\\.?\\s*м))"
+    price_field = r"(?:бюджет|цен\\w*|стоимост\\w*|до\\s*\\d[\\d\\s.,]*\\s*(?:млн|миллион|тыс|руб|₽))"
+
+    if "rooms" in filters and soft_cue_near(room_field):
+        soft["rooms"] = filters.pop("rooms")
+    if soft_cue_near(floor_field):
         for floor_key in (
             "floor", "min_floor", "max_floor", "exclude_first_floor",
             "exclude_last_floor", "total_floors"
         ):
             if floor_key in filters:
                 soft[floor_key] = filters.pop(floor_key)
+    if soft_cue_near(area_field):
         if "target_area" in filters:
             soft["target_area"] = filters.pop("target_area")
             soft["area_tolerance"] = filters.pop("area_tolerance", 5)
-        elif "min_area" in filters and re.search(r"(?:желательно|лучше|предпочтительно|хотелось бы|в идеале).{0,25}(?:от|больше|площад)", text):
+        elif "min_area" in filters:
             soft["min_area"] = filters.pop("min_area")
-        if "max_price" in filters and re.search(r"(?:желательно|лучше|предпочтительно|хотелось бы|в идеале).{0,35}(?:до|не дороже|бюджет)", text):
-            soft["max_price"] = filters.pop("max_price")
-        if re.search(r"(?:ближе к центру|поближе к центру|в центре|не на окраине)", text):
-            soft["city_center"] = True
+        elif "max_area" in filters:
+            soft["max_area"] = filters.pop("max_area")
+    if "max_price" in filters and soft_cue_near(price_field):
+        soft["max_price"] = filters.pop("max_price")
+    if re.search(r"(?:ближе к центру|поближе к центру|в центре|не на окраине)", text):
+        soft["city_center"] = True
 
     if relaxes_budget and filters.get("max_price"):
         filters["flexible_max_price"] = int(filters["max_price"] * 1.10)

@@ -1,6 +1,6 @@
 import unittest
 
-from assistant_service import parse_message, _describe_filters
+from assistant_service import parse_message, _describe_filters, process_message, _validate_llm_interpretation
 
 
 class AssistantParserTests(unittest.TestCase):
@@ -109,6 +109,30 @@ class AssistantParserTests(unittest.TestCase):
     def test_school_after_noun_is_recognized(self):
         parsed = parse_message("Школа должна быть рядом")
         self.assertTrue(parsed.get("soft_preferences", {}).get("school_nearby"))
+
+    def test_unrelated_question_does_not_repeat_old_search_as_new_result(self):
+        previous = {"rooms": 2, "max_price": 7_000_000}
+        result = process_message("Какие квартиры сейчас переоценены?", previous)
+        self.assertEqual(result.get("intent"), "clarification")
+        self.assertEqual(result.get("filters"), previous)
+        self.assertEqual(result.get("listings"), [])
+
+    def test_llm_output_is_whitelisted_and_range_checked(self):
+        result = _validate_llm_interpretation({
+            "intent": "search",
+            "filters": {"rooms": 99, "max_price": 7_000_000, "unknown_sql": "DROP TABLE"},
+            "soft_preferences": {"school_nearby": True, "min_floor": 200},
+            "remove_filters": ["max_price", "unknown_sql"],
+            "reply": "Понял.",
+        })
+        self.assertEqual(result["filters"], {"max_price": 7_000_000})
+        self.assertEqual(result["soft_preferences"], {"school_nearby": True})
+        self.assertEqual(result["remove_filters"], ["max_price"])
+
+    def test_llm_unknown_intent_fails_to_clarification(self):
+        result = _validate_llm_interpretation({"intent": "execute_code", "filters": {}})
+        self.assertEqual(result["intent"], "clarification")
+
 
 
 if __name__ == "__main__":

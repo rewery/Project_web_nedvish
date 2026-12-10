@@ -974,7 +974,7 @@ function renderAnalytics(){
  var cities={};A.forEach(function(p){if(p.city)cities[p.city]=true});
  setText('heroListings',String(A.length));setText('heroCities',String(Object.keys(cities).length));setText('heroGaugeValue',String(A.length));
  setText('heroDataNote','В каталоге '+A.length+' учебных записей. Рыночные показатели ниже получены из отдельного внешнего источника.');
- apiRequest('/api/market-stats').then(function(data){
+ apiRequest('/api/market-stats?refresh=20261210', {cache:'no-store'}).then(function(data){
   if(!data||!Array.isArray(data.observations)||!data.latest)throw new Error('Некорректный формат статистики');
   var latest=data.latest,observations=data.observations;
   marketStatsData=data;
@@ -993,6 +993,7 @@ function renderAnalytics(){
   setText('kpiArea','14 янв. — 2 дек. 2026');
   setText('heroDataNote','С 14 января по 2 декабря 2026: вторичный рынок '+(change.secondary>0?'+':'')+apiNumber(change.secondary,1)+'%; новостройки '+(change.new_buildings>0?'+':'')+apiNumber(change.new_buildings,1)+'%. В каталоге '+A.length+' учебных записей.');
  }).catch(function(error){
+  console.error('FAIR market statistics failed to load:',error);
   catalogMedian=null;setText('heroPrice','Нет данных');setText('heroMedian','Нет данных');
   setText('heroPropertyInfo','Не удалось загрузить внешний источник статистики.');
   setText('kpiMedian','—');setText('kpiCount','—');

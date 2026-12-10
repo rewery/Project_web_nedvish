@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FAIR — Fair Appraisal &amp; Insight for Real Estate</title>
-<meta name="description" content="FAIR — Fair Appraisal & Insight for Real Estate. ИИ-аналитика, справедливая оценка и подбор недвижимости.">
+<meta name="description" content="FAIR — Fair Appraisal & Insight for Real Estate. Аналитика и подбор недвижимости на основе доступных данных.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
@@ -687,8 +687,8 @@ drawChart(12);
 $$('.seg button').forEach(function(b){b.addEventListener('click',function(){$$('.seg button').forEach(function(x){x.setAttribute('aria-pressed',x===b)});drawChart(+b.dataset.n)})});
 
 /* ---------- DISTRICT BARS ---------- */
-var D=[['Центр',118],['Север',96],['Запад',91],['Юг',84],['Восток',76]],bars=$('#bars');
-bars.innerHTML=D.map(function(r){return '<div class="bar-row"><span>'+r[0]+'</span><div class="track"><div class="fill" data-w="'+(r[1]/125*100)+'"></div></div><span class="mono">'+r[1]+'</span></div>'}).join('');
+var bars=$('#bars');
+bars.innerHTML='<div class="empty-state">Загружаем проверенную статистику рынка…</div>';
 var bo='IntersectionObserver' in window?new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){$$('.fill',bars).forEach(function(f){f.style.width=f.dataset.w+'%'});bo.disconnect()}})},{threshold:.3}):null;
 bo?bo.observe(bars):$$('.fill',bars).forEach(function(f){f.style.width=f.dataset.w+'%'});
 

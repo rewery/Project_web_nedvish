@@ -6,7 +6,7 @@ from property_scoring import filter_by_budget, score_listing_features, estimate_
 from demo_dataset import parse_apartment_text_content
 
 from pathlib import Path
-from assistant_service import process_message, _llm_enabled
+from assistant_service import process_message
 from database import db, init_database
 from neighborhood_service import analyze_neighborhood, NeighborhoodServiceError
 from listing_metadata import validate_listing_metadata
@@ -153,7 +153,6 @@ def assistant_chat():
 
     try:
         result = process_message(message, filters, safe_history)
-        result["assistant_engine"] = "llm" if _llm_enabled() else "rules"
         return jsonify(result)
 
     except (TypeError, ValueError) as exc:

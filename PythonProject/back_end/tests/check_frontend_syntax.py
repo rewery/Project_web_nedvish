@@ -11,7 +11,7 @@ HTML_FILE = Path(__file__).resolve().parents[2] / "front_end" / "index.html"
 def main():
     html = HTML_FILE.read_text(encoding="utf-8")
     scripts = re.findall(
-        r"<script(?![^>]*\\bsrc=)[^>]*>(.*?)</script>",
+        r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>",
         html,
         flags=re.IGNORECASE | re.DOTALL,
     )

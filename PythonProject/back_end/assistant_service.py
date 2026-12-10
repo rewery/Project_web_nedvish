@@ -130,6 +130,7 @@ def _validate_llm_interpretation(payload):
     return {
         "intent": intent,
         "filters": filters,
+        "soft_preferences": filters.pop("soft_preferences", {}),
         "remove_filters": remove,
         "reply": reply[:1200],
     }
@@ -701,9 +702,10 @@ def _market_question_result(intent, previous_filters=None):
     }
 
 
-def process_message(message, previous_filters=None):
-    """Route market questions separately; merge only messages that actually describe a search."""
-    intent = detect_intent(message)
+def process_message(message, previous_filters=None, history=None):
+    """Interpret a natural-language turn, preserve context, and route by user intent."""
+    interpretation = _interpret_with_llm(message, previous_filters, history)
+    intent = interpretation["intent"] if interpretation else detect_intent(message)
     if intent in ("market_overpriced", "market_underpriced"):
         return _market_question_result(intent, previous_filters)
     if intent == "reset":
@@ -716,7 +718,28 @@ def process_message(message, previous_filters=None):
             "data_limitations": [],
         }
 
-    incoming = parse_message(message)
+    if intent == "question":
+        return {
+            "intent": "question",
+            "reply": (interpretation or {}).get("reply") or "Уточни, пожалуйста, что именно хочешь узнать о квартирах или районе.",
+            "filters": previous_filters or {},
+            "listings": [],
+            "understood": _describe_filters(previous_filters or {}),
+            "data_limitations": [],
+        }
+    if intent == "clarification":
+        return {
+            "intent": "clarification",
+            "reply": (interpretation or {}).get("reply") or "Уточни, пожалуйста, параметры поиска.",
+            "filters": previous_filters or {},
+            "listings": [],
+            "understood": _describe_filters(previous_filters or {}),
+            "data_limitations": [],
+        }
+
+    incoming = interpretation["filters"] if interpretation else parse_message(message)
+    if interpretation and interpretation.get("soft_preferences"):
+        incoming["soft_preferences"] = interpretation["soft_preferences"]
     recognized_search = bool(incoming)
     if not recognized_search:
         current = _describe_filters(previous_filters or {})
@@ -741,9 +764,15 @@ def process_message(message, previous_filters=None):
         }
 
     filters = dict(previous_filters or {})
-    incoming = parse_message(message)
     previous_soft = dict(filters.get("soft_preferences") or {})
     incoming_soft = incoming.pop("soft_preferences", None)
+    if interpretation:
+        for key in interpretation.get("remove_filters", []):
+            if key == "soft_preferences":
+                previous_soft.clear()
+            else:
+                filters.pop(key, None)
+                previous_soft.pop(key, None)
     if "max_price" in incoming and "min_price" not in incoming:
         filters.pop("min_price", None)
         if "flexible_max_price" not in incoming:

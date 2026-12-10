@@ -12,6 +12,8 @@ def init_database(app):
     database_url = os.getenv("DATABASE_URL")
 
     if database_url:
+        if database_url.startswith("postgres://"):
+            database_url = "postgresql://" + database_url[len("postgres://"):]
         database_url = make_url(database_url)
         if database_url.drivername in ("postgres", "postgresql"):
             database_url = database_url.set(

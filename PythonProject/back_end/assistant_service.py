@@ -200,6 +200,35 @@ def _provider_error_details(exc):
         return str(exc.code), "", ""
 
 
+def _try_native_gemini_models(models, api_key, messages):
+    """Try native Gemini inference across the configured primary/fallback models."""
+    logger = logging.getLogger(__name__)
+    for candidate_model in models:
+        try:
+            native_result = _request_gemini_native(candidate_model, api_key, messages)
+            native_content = native_result["choices"][0]["message"]["content"]
+            validated = _validate_llm_interpretation(json.loads(native_content))
+            if validated is None:
+                raise ValueError("invalid_native_model_payload")
+            logger.warning(
+                "Gemini native API inference succeeded; model=%s",
+                candidate_model,
+            )
+            return validated, candidate_model
+        except urllib.error.HTTPError as exc:
+            code, provider_status, provider_message = _provider_error_details(exc)
+            logger.error(
+                "Gemini native model attempt failed: status=%s provider_code=%s provider_status=%s provider_message=%s model=%s",
+                exc.code, code, provider_status, provider_message, candidate_model,
+            )
+        except Exception as exc:
+            logger.error(
+                "Gemini native model attempt failed: category=%s model=%s",
+                type(exc).__name__, candidate_model,
+            )
+    return None, None
+
+
 def _interpret_with_llm(message, previous_filters=None, history=None):
     """Call Gemini and return (validated interpretation, safe diagnostic code)."""
     if not _llm_enabled():
@@ -325,31 +354,22 @@ def _interpret_with_llm(message, previous_filters=None, history=None):
         status = int(exc.code)
         provider_code, provider_status, provider_message = _provider_error_details(exc)
 
-        # The OpenAI-compatible layer can fail independently of native inference.
-        # On 503, retry the same Gemini model through Google's native API once.
+        # If the primary model is saturated, try the same model natively and then
+        # a separately configured Gemini fallback model. Both remain Gemini inference.
         if status == 503:
-            try:
-                native_result = _request_gemini_native(model, api_key, messages)
-                native_content = native_result["choices"][0]["message"]["content"]
-                validated = _validate_llm_interpretation(json.loads(native_content))
-                if validated is not None:
-                    logging.getLogger(__name__).warning(
-                        "Gemini native API fallback succeeded after OpenAI-compatible endpoint returned 503; model=%s",
-                        model,
-                    )
-                    return validated, None
-                raise ValueError("invalid_native_model_payload")
-            except urllib.error.HTTPError as native_exc:
-                native_code, native_status, native_message = _provider_error_details(native_exc)
-                logging.getLogger(__name__).error(
-                    "Gemini native API fallback failed: status=%s provider_code=%s provider_status=%s provider_message=%s model=%s",
-                    native_exc.code, native_code, native_status, native_message, model,
+            fallback_model = os.getenv("FAIR_LLM_FALLBACK_MODEL", "gemini-3.5-flash-lite").strip()
+            candidate_models = [model]
+            if fallback_model and fallback_model != model:
+                candidate_models.append(fallback_model)
+            validated, successful_model = _try_native_gemini_models(
+                candidate_models, api_key, messages
+            )
+            if validated is not None:
+                logging.getLogger(__name__).warning(
+                    "Gemini failover succeeded after primary model returned 503; primary=%s active=%s",
+                    model, successful_model,
                 )
-            except Exception as native_exc:
-                logging.getLogger(__name__).error(
-                    "Gemini native API fallback failed: category=%s model=%s",
-                    type(native_exc).__name__, model,
-                )
+                return validated, None
 
         if status in (401, 403):
             error_code = "authentication"

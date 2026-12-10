@@ -1097,6 +1097,10 @@ def _process_interpreted_message(message, previous_filters=None, history=None, i
     if explicit_absolute_budget is not None:
         incoming["max_price"] = explicit_absolute_budget
         incoming.pop("flexible_max_price", None)
+    normalized_for_floor_preference = str(message or "").lower().replace("ё", "е")
+    if re.search(r"последн\w*\s+этаж\w*.{0,30}(?:нежелател\w*|не\s+желател\w*|лучше\s+не)", normalized_for_floor_preference):
+        incoming.pop("exclude_last_floor", None)
+        incoming.setdefault("soft_preferences", {})["exclude_last_floor"] = True
     # Re-apply hard exclusions after Gemini soft preferences have been merged.
     if hard_first_floor_negative:
         incoming.setdefault("soft_preferences", {}).pop("exclude_first_floor", None)

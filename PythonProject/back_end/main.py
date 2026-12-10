@@ -55,6 +55,52 @@ def page_templates(filename):
     return send_from_directory(FRONTEND_DIR / 'templates', filename)
 
 
+
+@app.route('/api/market-stats')
+def market_stats():
+    """Проверяемый срез цен предложения квартир в Йошкар-Оле за ноябрь 2026."""
+    observations = [
+        {
+            "date": "2026-11-03",
+            "new_buildings_price_per_sqm": 143364.9,
+            "secondary_price_per_sqm": 131462.7
+        },
+        {
+            "date": "2026-11-18",
+            "new_buildings_price_per_sqm": 143907.1,
+            "secondary_price_per_sqm": 131607.4
+        }
+    ]
+    first, latest = observations[0], observations[-1]
+
+    def change_percent(key):
+        return round((latest[key] / first[key] - 1) * 100, 2)
+
+    return jsonify({
+        "city": "Йошкар-Ола",
+        "region": "Республика Марий Эл",
+        "period": "Ноябрь 2026",
+        "metric": "asking_price_per_sqm",
+        "metric_label": "Цена предложения в объявлениях, ₽/м²",
+        "source_name": "Restate — индекс рынка недвижимости Йошкар-Олы",
+        "source_url": "https://yoshkar-ola.restate.ru/graph/",
+        "source_update_frequency": "Один раз в две недели",
+        "observations": observations,
+        "latest": latest,
+        "change_from_first_observation_percent": {
+            "new_buildings": change_percent("new_buildings_price_per_sqm"),
+            "secondary": change_percent("secondary_price_per_sqm")
+        },
+        "methodology_note": (
+            "Это индекс цен предложения в объявлениях, а не цены "
+            "зарегистрированных сделок. Срезы за 3 и 18 ноября; "
+            "не являются средним за каждый день или полный месяц."
+        ),
+        "loaded_into_fair": True
+    })
+
+
+
 @app.route('/api/assistant/chat', methods=['POST'])
 def assistant_chat():
     """Принимает сообщение и возвращает ответ ассистента."""

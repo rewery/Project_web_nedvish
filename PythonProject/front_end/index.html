@@ -740,24 +740,25 @@ function submitHeroSearch(e){
  var chatInput=chat&&chat.querySelector('#chatInput');
  if(!assistant||!chat)return;
 
- // Navigate immediately, before starting the asynchronous assistant request.
- window.location.hash='assistant';
- assistant.scrollIntoView({behavior:'smooth',block:'start'});
- var targetY=assistant.getBoundingClientRect().top+(window.pageYOffset||document.documentElement.scrollTop||0)-84;
- window.scrollTo({top:Math.max(0,targetY),left:0,behavior:'smooth'});
-
+ // Put the request into the full assistant chat first, then scroll directly to that chat.
  if(chatInput)chatInput.value=value;
  input.value='';
  if(!window.fairBusy)ask(value,chat);
- if(chatInput)chatInput.focus({preventScroll:true});
+
+ // Target the chat itself (not just the top of the assistant section).
+ // Two animation frames let the browser finish the form/layout update before scrolling.
+ window.location.hash='assistant';
+ chat.setAttribute('tabindex','-1');
+ chat.style.scrollMarginTop='100px';
+ requestAnimationFrame(function(){
+  requestAnimationFrame(function(){
+   chat.scrollIntoView({behavior:'smooth',block:'start'});
+   chat.focus({preventScroll:true});
+  });
+ });
 }
 var heroForm=document.getElementById('heroAsk');
-var heroButton=heroForm&&heroForm.querySelector('button[type="submit"]');
 if(heroForm)heroForm.addEventListener('submit',submitHeroSearch);
-if(heroButton)heroButton.addEventListener('click',function(e){
- // Direct button handler guarantees the navigation even if form submission is intercepted.
- submitHeroSearch(e);
-});
 $('.hero .chip').forEach(function(c){
  c.addEventListener('click',function(){$('#heroInput').value=c.dataset.q;$('#heroInput').focus()});
 });

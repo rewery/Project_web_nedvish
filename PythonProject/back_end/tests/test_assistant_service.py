@@ -1,6 +1,12 @@
+import io
 import unittest
+from unittest.mock import patch
+from urllib.error import HTTPError
 
-from assistant_service import parse_message, _describe_filters, process_message, _validate_llm_interpretation
+from assistant_service import (
+    parse_message, _describe_filters, process_message, _validate_llm_interpretation,
+    _try_native_gemini_models,
+)
 
 
 class AssistantParserTests(unittest.TestCase):
@@ -132,6 +138,38 @@ class AssistantParserTests(unittest.TestCase):
     def test_llm_unknown_intent_fails_to_clarification(self):
         result = _validate_llm_interpretation({"intent": "execute_code", "filters": {}})
         self.assertEqual(result["intent"], "clarification")
+
+
+
+    def test_native_model_failover_uses_second_gemini_model(self):
+        unavailable = HTTPError(
+            "https://generativelanguage.googleapis.com", 503, "Unavailable", {},
+            io.BytesIO(b'{"error":{"code":503,"status":"UNAVAILABLE","message":"busy"}}'),
+        )
+        valid_response = {
+            "choices": [{
+                "message": {
+                    "content": (
+                        '{"intent":"search","filters":{"rooms":2},'
+                        '"soft_preferences":{"city_center":true},'
+                        '"remove_filters":[],"reply":""}'
+                    )
+                }
+            }]
+        }
+        with patch(
+            "assistant_service._request_gemini_native",
+            side_effect=[unavailable, valid_response],
+        ) as request:
+            parsed, active_model = _try_native_gemini_models(
+                ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite"],
+                "test-key",
+                [],
+            )
+        self.assertEqual(active_model, "gemini-3.5-flash-lite")
+        self.assertEqual(parsed["filters"]["rooms"], 2)
+        self.assertTrue(parsed["soft_preferences"]["city_center"])
+        self.assertEqual(request.call_count, 2)
 
 
 

@@ -640,11 +640,12 @@ def parse_message(message):
             if floor_key in filters:
                 soft[floor_key] = filters.pop(floor_key)
         filters.update(hard_floor_exclusions)
-    if soft_cue_near(area_field):
-        if "target_area" in filters:
-            soft["target_area"] = filters.pop("target_area")
-            soft["area_tolerance"] = filters.pop("area_tolerance", 5)
-        elif "min_area" in filters:
+    # An approximate target ("around 50 m²") is inherently a ranking preference.
+    if "target_area" in filters:
+        soft["target_area"] = filters.pop("target_area")
+        soft["area_tolerance"] = filters.pop("area_tolerance", 5)
+    elif soft_cue_near(area_field):
+        if "min_area" in filters:
             soft["min_area"] = filters.pop("min_area")
         elif "max_area" in filters:
             soft["max_area"] = filters.pop("max_area")

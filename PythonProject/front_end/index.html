@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Homer — ИИ-аналитика рынка недвижимости</title>
-<meta name="description" content="Макет: ИИ собирает объявления с площадок, оценивает справедливую цену и подбирает квартиры под ваши приоритеты.">
+<title>FAIR — Fair Appraisal &amp; Insight for Real Estate</title>
+<meta name="description" content="FAIR — Fair Appraisal & Insight for Real Estate. ИИ-аналитика, справедливая оценка и подбор недвижимости.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
-<script>document.documentElement.classList.add('js');try{var t=localStorage.getItem('homer-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>document.documentElement.classList.add('js');try{var t=localStorage.getItem('fair-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>
 :root{
   --bg:#07090D; --bg2:#0C1016; --panel:rgba(255,255,255,.045); --panel2:rgba(255,255,255,.08);
@@ -341,8 +341,8 @@ footer{padding:50px 0 60px;border-top:1px solid var(--line);margin-top:70px}
 <!-- NAV -->
 <header class="nav">
   <div class="nav-in glass">
-    <a class="logo" href="#top" aria-label="Homer — на главную">
-      <span class="logo-mark"><svg class="i"><use href="#i-home"/></svg></span>Homer
+    <a class="logo" href="#top" aria-label="FAIR — на главную">
+      <span class="logo-mark"><svg class="i"><use href="#i-home"/></svg></span>FAIR
     </a>
     <nav class="nav-links" aria-label="Основная навигация">
       <a href="#assistant">ИИ-ассистент</a>
@@ -364,7 +364,7 @@ footer{padding:50px 0 60px;border-top:1px solid var(--line);margin-top:70px}
     <div>
       <span class="badge glass"><b>BETA</b>ИИ-аналитика рынка недвижимости</span>
       <h1>Узнайте, сколько квартира стоит <span class="grad">на самом деле</span></h1>
-      <p class="lead">Homer помогает анализировать объявления из каталога, проверять доступные характеристики и находить квартиры, которые лучше соответствуют вашим приоритетам.</p>
+      <p class="lead">FAIR — Fair Appraisal & Insight for Real Estate — помогает анализировать объявления из каталога, проверять доступные характеристики и находить квартиры под ваши приоритеты.</p>
       <form class="ask glass" id="heroAsk" autocomplete="off">
         <svg class="i" style="color:var(--mint)"><use href="#i-spark"/></svg>
         <input id="heroInput" type="text" aria-label="Спросите ИИ-ассистента" placeholder="Например: двушка до 7 млн рядом со школой">
@@ -406,7 +406,7 @@ footer{padding:50px 0 60px;border-top:1px solid var(--line);margin-top:70px}
     <div class="how">
       <article class="step glass reveal"><span class="n">01</span><div class="ic"><svg class="i"><use href="#i-layers"/></svg></div><h3>Собираем рынок</h3><p>Объявления загружаются в каталог и приводятся к общей структуре: цена, площадь, комнаты, состояние дома и доступные расстояния.</p></article>
       <article class="step glass reveal"><span class="n">02</span><div class="ic"><svg class="i"><use href="#i-chart"/></svg></div><h3>Оцениваем честно</h3><p>Система использует только доступные характеристики. Если сопоставимых данных недостаточно, оценка не подменяется вымышленным числом.</p></article>
-      <article class="step glass reveal"><span class="n">03</span><div class="ic"><svg class="i"><use href="#i-spark"/></svg></div><h3>Подбираем под вас</h3><p>Вы задаёте бюджет, площадь и важность критериев. Homer отправляет профиль в существующий модуль ранжирования и показывает объяснение результата.</p></article>
+      <article class="step glass reveal"><span class="n">03</span><div class="ic"><svg class="i"><use href="#i-spark"/></svg></div><h3>Подбираем под вас</h3><p>Вы задаёте бюджет, площадь и важность критериев. FAIR отправляет профиль в модуль ранжирования и показывает объяснение результата.</p></article>
     </div>
   </div>
 </section>
@@ -425,7 +425,7 @@ footer{padding:50px 0 60px;border-top:1px solid var(--line);margin-top:70px}
       </ul>
     </div>
     <div class="chat glass reveal" role="region" aria-label="Диалог с ИИ-ассистентом">
-      <div class="chat-head"><div class="avatar"><svg class="i"><use href="#i-spark"/></svg></div><div><b>Homer AI</b><span>● онлайн · отвечает за пару секунд</span></div></div>
+      <div class="chat-head"><div class="avatar"><svg class="i"><use href="#i-spark"/></svg></div><div><b>FAIR AI</b><span>● онлайн · отвечает за пару секунд</span></div></div>
       <div class="msgs" id="msgs" aria-live="polite"></div>
       <div class="chat-in">
         <div class="chips" id="chatChips">
@@ -476,7 +476,7 @@ footer{padding:50px 0 60px;border-top:1px solid var(--line);margin-top:70px}
 <!-- MATCH -->
 <section id="match">
   <div class="wrap">
-    <div class="sec-head reveal"><span class="eyebrow">Персональный подбор</span><h2>Что для вас важнее всего?</h2><p class="lead">Укажите бюджет и желаемую площадь, выберите важность критериев. Результат рассчитывается серверным модулем Homer.</p></div>
+    <div class="sec-head reveal"><span class="eyebrow">Персональный подбор</span><h2>Что для вас важнее всего?</h2><p class="lead">Укажите бюджет и желаемую площадь, выберите важность критериев. Результат рассчитывается серверным модулем FAIR.</p></div>
     <div class="match">
       <div class="panel glass reveal">
         <div class="field">
@@ -537,7 +537,7 @@ footer{padding:50px 0 60px;border-top:1px solid var(--line);margin-top:70px}
 
 <footer>
   <div class="wrap foot">
-    <div><a class="logo" href="#top"><span class="logo-mark"><svg class="i"><use href="#i-home"/></svg></span>Homer</a><p style="margin-top:12px;max-width:34ch">ИИ-помощник и персональный подбор недвижимости на данных каталога.</p></div>
+    <div><a class="logo" href="#top"><span class="logo-mark"><svg class="i"><use href="#i-home"/></svg></span>FAIR</a><p style="margin-top:12px;max-width:34ch">ИИ-помощник и персональный подбор недвижимости на данных каталога.</p></div>
     <nav aria-label="Разделы"><a href="#assistant">Ассистент</a><a href="#analytics">Аналитика</a><a href="#match">Подбор</a><a href="#catalog">Каталог</a><a href="#map">Карта</a></nav>
     <div><p>homeragent@gmail.com</p><p>© Inc. Durys</p></div>
   </div>
@@ -590,7 +590,7 @@ function art(p){
 /* ---------- THEME ---------- */
 $('#theme').addEventListener('click',function(){
   var d=document.documentElement,n=d.dataset.theme==='light'?'dark':'light';d.dataset.theme=n;
-  try{localStorage.setItem('homer-theme',n)}catch(e){}
+  try{localStorage.setItem('fair-theme',n)}catch(e){}
 });
 
 /* ---------- REVEAL + GAUGE ---------- */
@@ -623,7 +623,7 @@ function ask(q){
   var t=addMsg('<span class="typing"><i></i><i></i><i></i></span>','a');
   setTimeout(function(){t.innerHTML=answer(q);msgs.scrollTop=msgs.scrollHeight},900);
 }
-addMsg('Привет! Я Homer AI. Расскажите, какую квартиру ищете. Назовите бюджет, район или что важно рядом.','a');
+addMsg('Привет! Я FAIR AI. Расскажите, какую квартиру ищете. Назовите бюджет, район или что важно рядом.','a');
 $('#chatForm').addEventListener('submit',function(e){e.preventDefault();var i=$('#chatInput');ask(i.value);i.value=''});
 $$('#chatChips .chip').forEach(function(c){c.addEventListener('click',function(){ask(c.dataset.q)})});
 $('#heroAsk').addEventListener('submit',function(e){

@@ -445,7 +445,7 @@ footer{padding:50px 0 60px;border-top:1px solid var(--line);margin-top:70px}
 <!-- ANALYTICS -->
 <section id="analytics">
   <div class="wrap">
-    <div class="sec-head reveal"><span class="eyebrow">Аналитика рынка</span><h2>Рынок в цифрах,<br>а не в ощущениях</h2><p class="lead">Динамика цен, сравнение районов и проверка конкретного объявления на адекватность.</p></div>
+    <div class="sec-head reveal"><span class="eyebrow">Аналитика рынка</span><h2>Рынок в цифрах,<br>а не в ощущениях</h2><p class="lead">Срез текущего каталога: медиана цены за м², количество объявлений и средняя площадь. Историческая динамика пока не собирается.</p></div>
     <div class="dash">
       <article class="card glass c-chart reveal">
         <div class="chart-head">
@@ -520,7 +520,7 @@ footer{padding:50px 0 60px;border-top:1px solid var(--line);margin-top:70px}
 <!-- MAP -->
 <section id="map">
   <div class="wrap">
-    <div class="sec-head reveal"><span class="eyebrow">Карта города</span><h2>Цены, школы и сады<br>в одном взгляде</h2></div>
+    <div class="sec-head reveal"><span class="eyebrow">Карта города</span><h2>Геоданные для карты<br>и инфраструктуры</h2></div>
     <div class="mapbox reveal"><div class="map glass" id="mapCard"><div class="map-empty"><div class="map-empty-inner"><div class="ic"><svg class="i" style="width:28px;height:28px"><use href="#i-map"/></svg></div><h3>Геоданные пока не подключены</h3><p>Текущий API каталога не передаёт координаты квартир и объектов инфраструктуры. Поэтому здесь не показываем условные маркеры, которые могли бы вводить в заблуждение.</p></div></div></div><aside class="side glass" id="side"><h3>Что нужно для карты</h3><p style="color:var(--muted)">Адрес или координаты каждой квартиры. После появления этих данных frontend сможет отобразить реальные объекты без изменений текущей логики подбора.</p></aside></div></div></section>
 
 <!-- CTA -->
@@ -537,7 +537,7 @@ footer{padding:50px 0 60px;border-top:1px solid var(--line);margin-top:70px}
 
 <footer>
   <div class="wrap foot">
-    <div><a class="logo" href="#top"><span class="logo-mark"><svg class="i"><use href="#i-home"/></svg></span>Homer</a><p style="margin-top:12px;max-width:34ch">ИИ-аналитика рынка недвижимости. Макет, все данные демонстрационные.</p></div>
+    <div><a class="logo" href="#top"><span class="logo-mark"><svg class="i"><use href="#i-home"/></svg></span>Homer</a><p style="margin-top:12px;max-width:34ch">ИИ-помощник и персональный подбор недвижимости на данных каталога.</p></div>
     <nav aria-label="Разделы"><a href="#assistant">Ассистент</a><a href="#analytics">Аналитика</a><a href="#match">Подбор</a><a href="#catalog">Каталог</a><a href="#map">Карта</a></nav>
     <div><p>homeragent@gmail.com</p><p>© Inc. Durys</p></div>
   </div>
@@ -774,8 +774,9 @@ function medianOf(values){var a=values.filter(function(v){return Number.isFinite
 function apiRequest(url,options){return fetch(url,options||{}).then(function(r){return r.json().catch(function(){return {}}).then(function(data){if(!r.ok)throw new Error(data.error||data.message||('Ошибка '+r.status));return data})})}
 function setText(id,value){var el=document.getElementById(id);if(el)el.textContent=value}
 function statusText(id,value,error){var el=document.getElementById(id);if(el){el.textContent=value;el.style.color=error?'var(--rose)':''}}
+function title(p){return p.rooms==null?'Комнатность не указана · '+(p.area==null?'площадь не указана':p.area+' м²'):(p.rooms===0?'Студия':p.rooms+'-комн.')+' · '+(p.area==null?'площадь не указана':p.area+' м²');}
 function normalizeApartment(p){
- return {id:p.id,rooms:p.rooms,price:Number(p.price||0)/1000000,priceRub:Number(p.price||0),area:p.area,cond:p.building_condition||'не указано',
+ return {id:String(p.id||'listing'),rooms:p.rooms,price:Number(p.price||0)/1000000,priceRub:Number(p.price||0),area:p.area,cond:p.building_condition||'не указано',
  kin:p.kindergarten_minutes,sch:p.school_minutes,ctr:p.center_km,metro:p.metro_minutes,city:p.city||'',source:p.source||'demo',
  market:null,dev:null,hue:(String(p.id||'x').charCodeAt(0)*17)%360};
 }
@@ -840,10 +841,10 @@ function renderServerResults(data,target){
  if(!rows.length){target.innerHTML='<div class="empty-state">По этим параметрам квартир не найдено. Измените бюджет или приоритеты.</div>';return}
  target.innerHTML=rows.slice(0,10).map(function(row,index){
   var rating=row.rating,market=row.market_analysis||{},warning=market.warning&&market.warning.label;
-  var details=(row.criterion_details||[]).map(function(d){return '<div class="data-list-item"><strong>'+d.label+'</strong><span>'+apiNumber(d.score,1)+'/100 · вес '+d.weight+'</span></div>'}).join('');
+  var details=(row.criterion_details||[]).map(function(d){return '<div class="data-list-item"><strong>'+esc(d.label)+'</strong><span>'+apiNumber(d.score,1)+'/100 · вес '+apiNumber(d.weight)+'</span></div>'}).join('');
   var missing=(row.missing_criteria||[]).length?'<p class="rej">Нет данных: '+esc(row.missing_criteria.join(', '))+'</p>':'';
   var marketText=market.status==='estimated'?'Ориентир '+apiMoney(market.market_price)+' · отклонение '+(market.deviation_percent>0?'+':'')+apiNumber(market.deviation_percent,1)+'%':(market.reason||'Рыночная оценка недоступна');
-  var p={id:row.id,hue:(String(row.id||'x').charCodeAt(0)*17)%360};
+  var safeId=String(row.id||('listing-'+index)),p={id:safeId,hue:(safeId.charCodeAt(0)*17)%360};
   return '<article class="res glass"><span class="rk mono">'+(index+1)+'</span><div class="art">'+art(p)+'</div><div><h4>'+row.title+' <small>'+row.id+'</small></h4><div class="price">'+apiMillion(row.price)+'</div><div class="rej">'+(row.rooms==null?'Комнатность не указана':row.rooms+' комн.')+' · '+apiNumber(row.area,1)+' м²</div>'+(warning?'<p class="tag warn" style="margin-top:8px">'+esc(warning)+'</p>':'')+'<p class="rej" style="margin-top:7px">'+esc(marketText)+'</p><p class="rej" style="margin-top:7px">'+esc(row.explanation||'Оценка рассчитана по доступным данным.')+'</p>'+missing+(details?'<details style="margin-top:9px"><summary style="cursor:pointer;color:var(--muted);font-size:13px">Разбивка по критериям</summary><div class="data-list" style="margin-top:10px">'+details+'</div></details>':'')+'</div><div class="ring" style="--p:'+(rating==null?0:Math.max(0,Math.min(100,rating)))+'"><span>'+(rating==null?'—':apiNumber(rating))+'</span></div></article>';
  }).join('');
 }

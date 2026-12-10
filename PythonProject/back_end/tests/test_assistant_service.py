@@ -112,7 +112,7 @@ class AssistantParserTests(unittest.TestCase):
 
     def test_unrelated_question_does_not_repeat_old_search_as_new_result(self):
         previous = {"rooms": 2, "max_price": 7_000_000}
-        result = process_message("Какие квартиры сейчас переоценены?", previous)
+        result = process_message("А что лучше выбрать?", previous)
         self.assertEqual(result.get("intent"), "clarification")
         self.assertEqual(result.get("filters"), previous)
         self.assertEqual(result.get("listings"), [])

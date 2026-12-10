@@ -738,14 +738,22 @@ $('#heroAsk').addEventListener('submit',function(e){
  var chat=assistant&&assistant.querySelector('.chat');
  var chatInput=chat&&chat.querySelector('#chatInput');
  if(!assistant||!chat)return;
- // Navigate via the real section anchor as well as an explicit scroll.
- // This works even when a previous chat request is still in progress.
- if(window.location.hash!=='#assistant')window.location.hash='assistant';
- assistant.scrollIntoView({behavior:'smooth',block:'start'});
+
+ // Trigger a real in-page anchor navigation. Unlike relying only on a
+ // scripted scroll, the browser's native anchor action moves the document.
+ var navLink=document.querySelector('.nav-links a[href="#assistant"]');
+ if(window.location.hash==='#assistant')history.replaceState(null,'',window.location.pathname+window.location.search);
+ if(navLink)navLink.click();
+ else { window.location.hash='assistant'; }
+ // Fallback for layouts/browsers where the anchor click does not move viewport.
+ requestAnimationFrame(function(){
+  var y=assistant.getBoundingClientRect().top+window.pageYOffset-84;
+  if(Math.abs(window.pageYOffset-y)>24)window.scrollTo(0,Math.max(0,y));
+ });
  if(chatInput)chatInput.value=value;
  input.value='';
  if(!window.fairBusy)ask(value,chat);
- else if(chatInput)chatInput.focus();
+ if(chatInput)chatInput.focus({preventScroll:true});
 });
 $('.hero .chip').forEach(function(c){
  c.addEventListener('click',function(){$('#heroInput').value=c.dataset.q;$('#heroInput').focus()});

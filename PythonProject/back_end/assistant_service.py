@@ -486,9 +486,19 @@ def detect_intent(message):
 
 def _market_question_result(intent, previous_filters=None):
     """Compare catalogue listings only where at least three same-district peers exist."""
-    rows = [item.to_dict() for item in Apartment.query.filter(
-        Apartment.listing_status == "active"
-    ).all()]
+    try:
+        rows = [item.to_dict() for item in Apartment.query.filter(
+            Apartment.listing_status == "active"
+        ).all()]
+    except SQLAlchemyError:
+        return {
+            "intent": intent,
+            "reply": "Не удалось загрузить каталог для анализа цен. Попробуй ещё раз позже.",
+            "filters": dict(previous_filters or {}),
+            "listings": [],
+            "understood": ["анализ цены относительно аналогов"],
+            "data_limitations": [],
+        }
     analyzed = []
     insufficient = 0
     for row in rows:

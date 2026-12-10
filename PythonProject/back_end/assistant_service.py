@@ -417,7 +417,7 @@ def _describe_filters(filters):
     parts = []
     if filters.get("rooms") is not None:
         parts.append("студия" if filters["rooms"] == 0 else str(filters["rooms"]) + "-комнатная")
-    if filters.get("max_price") is not None:
+    if filters.get("max_price") is not None and filters.get("min_price") is None:
         parts.append("до " + format(filters["max_price"] / 1_000_000, ".2f").rstrip("0").rstrip(".") + " млн ₽")
     if filters.get("flexible_max_price") is not None:
         parts.append("возможен небольшой выход за бюджет до " + format(filters["flexible_max_price"] / 1_000_000, ".2f").rstrip("0").rstrip(".") + " млн ₽")
@@ -483,6 +483,8 @@ def process_message(message, previous_filters=None):
             filters.pop("flexible_max_price", None)
     if "min_price" in incoming and "max_price" not in incoming:
         filters.pop("max_price", None)
+        filters.pop("flexible_max_price", None)
+    if "min_price" in incoming and "max_price" in incoming:
         filters.pop("flexible_max_price", None)
     if "min_area" in incoming and "max_area" not in incoming:
         filters.pop("max_area", None)

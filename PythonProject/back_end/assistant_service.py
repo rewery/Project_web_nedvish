@@ -249,7 +249,7 @@ def parse_message(message):
     relaxes_budget = (
         not re.search(r"\bстрого\b|\bни рублем\b|\bни копейкой\b", text)
         and bool(re.search(
-            r"(?:можно|готов\w*|допустимо|не страшно).{0,30}(?:чуть|немного|слегка)?\s*(?:дороже|выше бюджета|выйти за бюджет)|"
+            r"(?:можно|готов\w*|допустимо|не страшно|могу).{0,45}(?:чуть|немного|слегка)?\s*(?:дороже|выше бюджета|выйти за бюджет|выйти за рамки|выйти за пределы)|"
             r"(?:чуть|немного)\s+дороже",
             text
         ))
@@ -358,17 +358,17 @@ def parse_message(message):
     # Strong negative wording is a hard exclusion, not a ranking preference.
     if re.search(
         r"(?:категорическ\w*\s+не\s+подход\w*\s+(?:мне\s+)?перв\w*\s+этаж|"
-        r"перв\w*\s+этаж\w*.{0,24}(?:не\s+подход\w*|не\s+рассматрива\w*|"
+        r"перв\w*\s+этаж\w*.{0,24}(?:категорическ\w*\s+)?(?:не\s+подход\w*|не\s+рассматрива\w*|"
         r"не\s+устраива\w*|исключ\w*|не\s+предлаг\w*)|"
-        r"(?:не\s+предлаг\w*|исключ\w*|не\s+рассматрива\w*)"
+        r"(?:не\s+предлаг\w*|исключ\w*|не\s+рассматрива\w*|кроме)"
         r".{0,24}перв\w*\s+этаж|не\s+(?:на\s+)?перв\w*\s+этаж)",
         text,
     ):
         filters["exclude_first_floor"] = True
     if re.search(
-        r"(?:последн\w*\s+этаж\w*.{0,24}(?:не\s+подход\w*|не\s+рассматрива\w*|"
+        r"(?:последн\w*\s+этаж\w*.{0,24}(?:категорическ\w*\s+)?(?:не\s+подход\w*|не\s+рассматрива\w*|"
         r"не\s+устраива\w*|исключ\w*|не\s+предлаг\w*)|"
-        r"(?:не\s+предлаг\w*|исключ\w*|не\s+рассматрива\w*)"
+        r"(?:не\s+предлаг\w*|исключ\w*|не\s+рассматрива\w*|кроме)"
         r".{0,24}последн\w*\s+этаж|не\s+(?:на\s+)?последн\w*\s+этаж)",
         text,
     ):
@@ -806,16 +806,16 @@ def _process_interpreted_message(message, previous_filters=None, history=None, i
     normalized_for_safety = str(message or "").lower().replace("ё", "е")
     hard_first_floor_negative = re.search(
         r"(?:категорическ\w*\s+не\s+подход\w*\s+(?:мне\s+)?перв\w*\s+этаж|"
-        r"перв\w*\s+этаж\w*.{0,24}(?:не\s+подход\w*|не\s+рассматрива\w*|"
+        r"перв\w*\s+этаж\w*.{0,24}(?:категорическ\w*\s+)?(?:не\s+подход\w*|не\s+рассматрива\w*|"
         r"не\s+устраива\w*|исключ\w*|не\s+предлаг\w*)|"
-        r"(?:не\s+предлаг\w*|исключ\w*|не\s+рассматрива\w*)"
+        r"(?:не\s+предлаг\w*|исключ\w*|не\s+рассматрива\w*|кроме)"
         r".{0,24}перв\w*\s+этаж|не\s+(?:на\s+)?перв\w*\s+этаж)",
         normalized_for_safety,
     )
     hard_last_floor_negative = re.search(
-        r"(?:последн\w*\s+этаж\w*.{0,24}(?:не\s+подход\w*|не\s+рассматрива\w*|"
+        r"(?:последн\w*\s+этаж\w*.{0,24}(?:категорическ\w*\s+)?(?:не\s+подход\w*|не\s+рассматрива\w*|"
         r"не\s+устраива\w*|исключ\w*|не\s+предлаг\w*)|"
-        r"(?:не\s+предлаг\w*|исключ\w*|не\s+рассматрива\w*)"
+        r"(?:не\s+предлаг\w*|исключ\w*|не\s+рассматрива\w*|кроме)"
         r".{0,24}последн\w*\s+этаж|не\s+(?:на\s+)?последн\w*\s+этаж)",
         normalized_for_safety,
     )
@@ -888,11 +888,21 @@ def _process_interpreted_message(message, previous_filters=None, history=None, i
     normalized_message = str(message or "").lower().replace("ё", "е")
     if re.search(r"\bстрого\b|\bни рублем\b|\bни копейкой\b", normalized_message):
         filters.pop("flexible_max_price", None)
-    elif re.search(r"(?:можно|готов\w*|допустимо|не страшно).{0,30}(?:чуть|немного|слегка)?\s*(?:дороже|выше бюджета|выйти за бюджет)|(?:чуть|немного)\s+дороже", normalized_message):
+    elif re.search(r"(?:можно|готов\w*|допустимо|не страшно|могу).{0,45}(?:чуть|немного|слегка)?\s*(?:дороже|выше бюджета|выйти за бюджет|выйти за рамки|выйти за пределы)|(?:чуть|немного)\s+дороже", normalized_message):
         if filters.get("max_price"):
             filters["flexible_max_price"] = int(filters["max_price"] * 1.10)
     elif "max_price" in incoming:
         filters.pop("flexible_max_price", None)
+    flexible_budget_requested = bool(re.search(
+        r"(?:можно|готов\w*|допустимо|не страшно|могу).{0,45}(?:чуть|немного|слегка)?"
+        r"\s*(?:дороже|выше бюджета|выйти за бюджет|выйти за рамки|выйти за пределы)",
+        normalized_message,
+    ))
+    preferred_budget = (
+        (incoming_soft or {}).get("max_price")
+        or incoming.get("max_price")
+        or filters.get("max_price")
+    )
     if incoming_soft is not None:
         if "rooms" in incoming_soft:
             filters.pop("rooms", None)
@@ -920,6 +930,12 @@ def _process_interpreted_message(message, previous_filters=None, history=None, i
         }
         if not filters["soft_preferences"]:
             filters.pop("soft_preferences")
+
+    # Keep the preferred ceiling for ranking while allowing a limited hard-search stretch.
+    if flexible_budget_requested and preferred_budget:
+        filters["max_price"] = int(preferred_budget)
+        filters["flexible_max_price"] = int(preferred_budget * 1.10)
+        filters.setdefault("soft_preferences", {})["max_price"] = int(preferred_budget)
 
     if not filters:
         return {

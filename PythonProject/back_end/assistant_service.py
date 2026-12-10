@@ -223,10 +223,10 @@ def parse_message(message):
 
     # Convert preferences to ranking hints instead of strict SQL filters.
     soft = filters.setdefault("soft_preferences", {})
-    room_field = r"(?:студи[яюи]|однушк\\w*|однокомнатн\\w*|двушк\\w*|двухкомнатн\\w*|трешк\\w*|трехкомнатн\\w*|трехкомнатн\\w*|\\b[0-5]\\s*(?:-\\s*)?комнат\\w*)"
-    floor_field = r"(?:этаж\\w*|этажность|этажн\\w* дом)"
-    area_field = r"(?:площад\\w*|квадрат\\w*|\\bм\\s*(?:²|2|кв\\.?\\s*м))"
-    price_field = r"(?:бюджет|цен\\w*|стоимост\\w*|до\\s*\\d[\\d\\s.,]*\\s*(?:млн|миллион|тыс|руб|₽))"
+    room_field = r"(?:студи[яюи]|однушк\w*|однокомнатн\w*|двушк\w*|двухкомнатн\w*|трешк\w*|трехкомнатн\w*|трехкомнатн\w*|\b[0-5]\s*(?:-\s*)?комнат\w*)"
+    floor_field = r"(?:этаж\w*|этажность|этажн\w* дом)"
+    area_field = r"(?:площад\w*|квадрат\w*|\bм\s*(?:²|2|кв\.?\s*м))"
+    price_field = r"(?:бюджет|цен\w*|стоимост\w*|до\s*\d[\d\s.,]*\s*(?:млн|миллион|тыс|руб|₽))"
 
     if "rooms" in filters and soft_cue_near(room_field):
         soft["rooms"] = filters.pop("rooms")

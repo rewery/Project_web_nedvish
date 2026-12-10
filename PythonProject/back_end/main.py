@@ -369,6 +369,8 @@ def add_apartment():
             area=area,
             building_condition=data.get("building_condition"),
             metro_note=data.get("metro_note"),
+            floor=data.get("floor"),
+            total_floors=data.get("total_floors"),
             kindergarten_minutes=data.get("kindergarten_minutes"),
             school_minutes=data.get("school_minutes"),
             center_km=data.get("center_km"),
@@ -429,7 +431,9 @@ def update_apartment(apartment_id):
             "kindergarten_minutes": int,
             "school_minutes": int,
             "center_km": float,
-            "metro_minutes": int
+            "metro_minutes": int,
+            "floor": int,
+            "total_floors": int
         }
 
         nullable_fields = {
@@ -438,7 +442,9 @@ def update_apartment(apartment_id):
             "kindergarten_minutes",
             "school_minutes",
             "center_km",
-            "metro_minutes"
+            "metro_minutes",
+            "floor",
+            "total_floors"
         }
 
         # Проверяем неизвестные поля
@@ -508,7 +514,9 @@ def update_apartment(apartment_id):
                 "kindergarten_minutes",
                 "school_minutes",
                 "metro_minutes",
-                "center_km"
+                "center_km",
+                "floor",
+                "total_floors"
             } and value < 0:
                 raise ValueError(
                     f"Поле {field} не может быть отрицательным."

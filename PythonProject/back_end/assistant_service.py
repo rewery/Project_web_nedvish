@@ -10,6 +10,8 @@ import os
 import re
 import urllib.error
 import urllib.request
+import random
+import time
 
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -212,10 +214,51 @@ def _interpret_with_llm(message, previous_filters=None, history=None):
         method="POST",
     )
     try:
-        with urllib.request.urlopen(request, timeout=30) as response:
-            result = json.loads(response.read().decode("utf-8"))
-        content = result["choices"][0]["message"]["content"]
-        validated = _validate_llm_interpretation(json.loads(content))
+        # Retry only transient provider/network failures. Google recommends bounded
+        # exponential backoff for 429/5xx; do not retry auth or malformed requests.
+        result = None
+        max_attempts = 3  # initial request + at most two retries
+        for attempt in range(max_attempts):
+            try:
+                with urllib.request.urlopen(request, timeout=30) as response:
+                    result = json.loads(response.read().decode("utf-8"))
+                break
+            except urllib.error.HTTPError as exc:
+                retryable = exc.code in (408, 429, 500, 502, 503, 504)
+                if not retryable or attempt == max_attempts - 1:
+                    raise
+                retry_after = exc.headers.get("Retry-After") if exc.headers else None
+                try:
+                    delay = min(5.0, max(0.0, float(retry_after))) if retry_after else min(3.0, 1.0 * (2 ** attempt))
+                except (TypeError, ValueError):
+                    delay = min(3.0, 1.0 * (2 ** attempt))
+                delay += random.uniform(0.0, 0.25)
+                logging.getLogger(__name__).warning(
+                    "Gemini temporary HTTP failure; retrying: status=%s attempt=%s/%s delay_seconds=%.2f",
+                    exc.code, attempt + 1, max_attempts - 1, delay,
+                )
+                time.sleep(delay)
+            except urllib.error.URLError as exc:
+                if attempt == max_attempts - 1:
+                    raise
+                reason = getattr(exc, "reason", None)
+                if isinstance(reason, (OSError, TimeoutError)):
+                    delay = min(3.0, 1.0 * (2 ** attempt)) + random.uniform(0.0, 0.25)
+                    logging.getLogger(__name__).warning(
+                        "Gemini network failure; retrying: attempt=%s/%s delay_seconds=%.2f",
+                        attempt + 1, max_attempts - 1, delay,
+                    )
+                    time.sleep(delay)
+                else:
+                    raise
+        if result is None:
+            raise ValueError("empty_provider_response")
+        response_content = result["choices"][0]["message"]["content"]
+        if isinstance(response_content, list):
+            response_content = "".join(
+                part.get("text", "") for part in response_content if isinstance(part, dict)
+            )
+        validated = _validate_llm_interpretation(json.loads(response_content))
         if validated is None:
             raise ValueError("invalid_model_payload")
         return validated, None

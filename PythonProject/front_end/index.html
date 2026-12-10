@@ -1028,6 +1028,9 @@ function renderNeighborhood(data){
  var counts=data.counts||{};
  var statItems=[['Всего объектов',data.total||places.length],['Радиус',((data.radius_m||500)/1000).toLocaleString('ru-RU')+' км']];
  Object.keys(counts).sort().forEach(function(category){statItems.push([category,counts[category]])});
+ $('#neighborhoodStats').innerHTML=statItems.map(function(item){return '<div class="neighborhood-stat"><b>'+esc(String(item[1]))+'</b>'+esc(String(item[0]))+'</div>'}).join('');
+ $('#neighborhoodPlacesCount').textContent=places.length+' найдено';
+ var grouped={};places.forEach(function(place){var key=place.category||'Другие объекты';(grouped[key]||(grouped[key]=[])).push(place)});
  var summaryParts=['В радиусе '+((data.radius_m||500)/1000).toLocaleString('ru-RU')+' км карта OpenStreetMap содержит '+(data.total||places.length)+' отмеченных объектов.'];
  var cafes=(grouped['Питание']||[]).slice().sort(function(a,b){return Number(a.distance_m||0)-Number(b.distance_m||0)});
  var shops=(grouped['Магазины']||[]).slice().sort(function(a,b){return Number(a.distance_m||0)-Number(b.distance_m||0)});
@@ -1038,9 +1041,6 @@ function renderNeighborhood(data){
  if(education.length)summaryParts.push('Ближайший объект образования: '+education[0].name+' — '+education[0].distance_m+' м.');
  summaryParts.push('На карте отмечено жилых домов: '+homes.length+'.');
  $('#neighborhoodSummary').textContent=summaryParts.join(' ');
- $('#neighborhoodStats').innerHTML=statItems.map(function(item){return '<div class="neighborhood-stat"><b>'+esc(String(item[1]))+'</b>'+esc(String(item[0]))+'</div>'}).join('');
- $('#neighborhoodPlacesCount').textContent=places.length+' найдено';
- var grouped={};places.forEach(function(place){var key=place.category||'Другие объекты';(grouped[key]||(grouped[key]=[])).push(place)});
  var categoryNames=Object.keys(grouped).sort(function(a,b){return a.localeCompare(b,'ru')});
  $('#neighborhoodPlacesList').innerHTML=categoryNames.length?categoryNames.map(function(category){
   var rows=grouped[category].slice().sort(function(a,b){return Number(a.distance_m||0)-Number(b.distance_m||0)});

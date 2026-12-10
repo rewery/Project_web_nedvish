@@ -1057,7 +1057,15 @@ def _process_interpreted_message(message, previous_filters=None, history=None, i
             "data_limitations": [],
         }
 
-    incoming = interpretation["filters"] if interpretation else parse_message(message)
+    incoming = dict(interpretation["filters"] if interpretation else parse_message(message))
+    # Combine Gemini's soft preferences before applying explicit-message safeguards.
+    # Parsed explicit wording must win over the model's paraphrase.
+    if interpretation:
+        model_soft = interpretation.get("soft_preferences") or {}
+        incoming["soft_preferences"] = {
+            **(incoming.get("soft_preferences") or {}),
+            **model_soft,
+        }
     incoming = _merge_explicit_message_constraints(incoming, message)
     # Enforce explicit natural-language prohibitions even if the model misclassifies them.
     normalized_for_safety = str(message or "").lower().replace("ё", "е")
@@ -1086,10 +1094,6 @@ def _process_interpreted_message(message, previous_filters=None, history=None, i
     if hard_last_floor_negative:
         incoming["exclude_last_floor"] = True
         (incoming.get("soft_preferences") or {}).pop("exclude_last_floor", None)
-    if interpretation and interpretation.get("soft_preferences"):
-        merged_soft = dict(incoming.get("soft_preferences") or {})
-        merged_soft.update(interpretation["soft_preferences"])
-        incoming["soft_preferences"] = merged_soft
     # Explicit two-level budget wording outranks the model's paraphrase.
     preferred_budget_value, explicit_absolute_budget = _explicit_budget_split(message)
     if preferred_budget_value is not None:

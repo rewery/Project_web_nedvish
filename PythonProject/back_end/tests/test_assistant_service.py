@@ -1,0 +1,53 @@
+import unittest
+
+from assistant_service import parse_message
+
+
+class AssistantParserTests(unittest.TestCase):
+    def test_combined_room_budget_area_and_floor(self):
+        parsed = parse_message("Ищу двушку до 5 млн, до 40 квадратов, не выше пятого этажа")
+        self.assertEqual(parsed.get("rooms"), 2)
+        self.assertEqual(parsed.get("max_price"), 5_000_000)
+        self.assertEqual(parsed.get("max_area"), 40)
+        self.assertEqual(parsed.get("max_floor"), 5)
+        self.assertNotIn("floor", parsed)
+
+    def test_area_range_is_not_mistaken_for_budget_range(self):
+        parsed = parse_message("Квартира площадью от 40 до 50 м²")
+        self.assertEqual(parsed.get("min_area"), 40)
+        self.assertEqual(parsed.get("max_area"), 50)
+        self.assertNotIn("min_price", parsed)
+        self.assertNotIn("max_price", parsed)
+
+    def test_budget_range_with_shared_unit(self):
+        parsed = parse_message("Бюджет от 3 до 6 млн")
+        self.assertEqual(parsed.get("min_price"), 3_000_000)
+        self.assertEqual(parsed.get("max_price"), 6_000_000)
+
+    def test_floor_lower_bound(self):
+        parsed = parse_message("Не ниже пятого этажа")
+        self.assertEqual(parsed.get("min_floor"), 5)
+        self.assertNotIn("floor", parsed)
+
+    def test_building_storeys_are_separate_from_apartment_floor(self):
+        parsed = parse_message("В девятиэтажном доме")
+        self.assertEqual(parsed.get("total_floors"), 9)
+        self.assertNotIn("floor", parsed)
+
+    def test_soft_preferences_do_not_become_hard_filters(self):
+        parsed = parse_message("Желательно двушку около 45 м², не выше пятого этажа, поближе к центру")
+        preferences = parsed.get("soft_preferences", {})
+        self.assertEqual(preferences.get("rooms"), 2)
+        self.assertEqual(preferences.get("target_area"), 45)
+        self.assertEqual(preferences.get("max_floor"), 5)
+        self.assertTrue(preferences.get("city_center"))
+        self.assertNotIn("rooms", parsed)
+        self.assertNotIn("max_floor", parsed)
+
+    def test_spoken_budget_number(self):
+        parsed = parse_message("Ищу квартиру до пяти миллионов")
+        self.assertEqual(parsed.get("max_price"), 5_000_000)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -725,7 +725,7 @@ def initialize_database():
                 Apartment.floor.isnot(None),
                 Apartment.total_floors.isnot(None),
             ).count()
-            app.logger.info(
+            app.logger.warning(
                 "FAIR catalogue initialized: apartments=%s complete_floor_data=%s",
                 total, complete_floor_data,
             )

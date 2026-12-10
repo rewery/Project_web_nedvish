@@ -643,7 +643,7 @@ def _describe_filters(filters):
         parts.append("желательно около " + f"{soft['target_area']:g}" + " м²")
     if soft.get("min_area") is not None:
         parts.append("желательно от " + f"{soft['min_area']:g}" + " м²")
-    if soft.get("max_price") is not None:
+    if soft.get("max_price") is not None and soft.get("max_price") != filters.get("max_price"):
         parts.append("желательно в пределах " + format(soft["max_price"] / 1_000_000, ".2f").rstrip("0").rstrip(".") + " млн ₽")
     if soft.get("city_center"):
         parts.append("желательно ближе к центру")
@@ -821,6 +821,10 @@ def _process_interpreted_message(message, previous_filters=None, history=None, i
     )
     if hard_first_floor_negative:
         incoming["exclude_first_floor"] = True
+        if incoming.get("floor") == 1:
+            incoming["floor"] = None
+        if incoming.get("max_floor") == 1:
+            incoming["max_floor"] = None
         (incoming.get("soft_preferences") or {}).pop("exclude_first_floor", None)
     if hard_last_floor_negative:
         incoming["exclude_last_floor"] = True

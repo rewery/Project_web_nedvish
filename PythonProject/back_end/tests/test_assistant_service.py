@@ -29,6 +29,16 @@ class AssistantParserTests(unittest.TestCase):
         self.assertEqual(parsed.get("min_floor"), 5)
         self.assertNotIn("floor", parsed)
 
+    def test_not_above_floor_is_only_an_upper_bound(self):
+        parsed = parse_message("Не выше пятого этажа")
+        self.assertEqual(parsed.get("max_floor"), 5)
+        self.assertNotIn("min_floor", parsed)
+
+    def test_not_below_floor_is_only_a_lower_bound(self):
+        parsed = parse_message("Не ниже пятого этажа")
+        self.assertEqual(parsed.get("min_floor"), 5)
+        self.assertNotIn("max_floor", parsed)
+
     def test_building_storeys_are_separate_from_apartment_floor(self):
         parsed = parse_message("В девятиэтажном доме")
         self.assertEqual(parsed.get("total_floors"), 9)

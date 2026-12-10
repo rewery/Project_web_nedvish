@@ -10,6 +10,7 @@ import os
 import re
 import urllib.error
 import urllib.request
+import urllib.parse
 import random
 import time
 
@@ -141,6 +142,64 @@ def _validate_llm_interpretation(payload):
     }
 
 
+
+def _request_gemini_native(model, api_key, messages):
+    """Call the native Gemini Developer API as a transport fallback."""
+    system_text = ""
+    contents = []
+    for item in messages:
+        role = item.get("role")
+        content = item.get("content", "")
+        if role == "system":
+            system_text = content
+            continue
+        if role not in ("user", "assistant") or not isinstance(content, str):
+            continue
+        contents.append({
+            "role": "model" if role == "assistant" else "user",
+            "parts": [{"text": content}],
+        })
+    payload = {
+        "contents": contents,
+        "generationConfig": {
+            "temperature": 0.1,
+            "responseMimeType": "application/json",
+        },
+    }
+    if system_text:
+        payload["systemInstruction"] = {"parts": [{"text": system_text}]}
+    endpoint = (
+        "https://generativelanguage.googleapis.com/v1beta/models/"
+        + urllib.parse.quote(model, safe="-._")
+        + ":generateContent"
+    )
+    request = urllib.request.Request(
+        endpoint,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(request, timeout=30) as response:
+        native = json.loads(response.read().decode("utf-8"))
+    parts = native["candidates"][0]["content"]["parts"]
+    text = "".join(part.get("text", "") for part in parts if isinstance(part, dict))
+    return {"choices": [{"message": {"content": text}}]}
+
+
+def _provider_error_details(exc):
+    """Extract a short, non-secret provider diagnostic from an HTTP error."""
+    try:
+        raw = exc.read(4096).decode("utf-8", errors="replace")
+        payload = json.loads(raw)
+        error = payload.get("error", {}) if isinstance(payload, dict) else {}
+        message = error.get("message", "") if isinstance(error, dict) else ""
+        status = error.get("status", "") if isinstance(error, dict) else ""
+        code = error.get("code", exc.code) if isinstance(error, dict) else exc.code
+        return str(code), str(status), str(message)[:400]
+    except Exception:
+        return str(exc.code), "", ""
+
+
 def _interpret_with_llm(message, previous_filters=None, history=None):
     """Call Gemini and return (validated interpretation, safe diagnostic code)."""
     if not _llm_enabled():
@@ -264,6 +323,34 @@ def _interpret_with_llm(message, previous_filters=None, history=None):
         return validated, None
     except urllib.error.HTTPError as exc:
         status = int(exc.code)
+        provider_code, provider_status, provider_message = _provider_error_details(exc)
+
+        # The OpenAI-compatible layer can fail independently of native inference.
+        # On 503, retry the same Gemini model through Google's native API once.
+        if status == 503:
+            try:
+                native_result = _request_gemini_native(model, api_key, messages)
+                native_content = native_result["choices"][0]["message"]["content"]
+                validated = _validate_llm_interpretation(json.loads(native_content))
+                if validated is not None:
+                    logging.getLogger(__name__).warning(
+                        "Gemini native API fallback succeeded after OpenAI-compatible endpoint returned 503; model=%s",
+                        model,
+                    )
+                    return validated, None
+                raise ValueError("invalid_native_model_payload")
+            except urllib.error.HTTPError as native_exc:
+                native_code, native_status, native_message = _provider_error_details(native_exc)
+                logging.getLogger(__name__).error(
+                    "Gemini native API fallback failed: status=%s provider_code=%s provider_status=%s provider_message=%s model=%s",
+                    native_exc.code, native_code, native_status, native_message, model,
+                )
+            except Exception as native_exc:
+                logging.getLogger(__name__).error(
+                    "Gemini native API fallback failed: category=%s model=%s",
+                    type(native_exc).__name__, model,
+                )
+
         if status in (401, 403):
             error_code = "authentication"
         elif status == 404:
@@ -276,9 +363,10 @@ def _interpret_with_llm(message, previous_filters=None, history=None):
             error_code = "provider_unavailable"
         else:
             error_code = "http_error"
-        logging.getLogger(__name__).warning(
-            "Gemini API request failed: status=%s category=%s",
-            status, error_code,
+        logging.getLogger(__name__).error(
+            "Gemini API request failed: status=%s category=%s provider_code=%s provider_status=%s provider_message=%s model=%s endpoint=%s",
+            status, error_code, provider_code, provider_status, provider_message,
+            model, base_url,
         )
         return None, error_code
     except urllib.error.URLError as exc:

@@ -56,7 +56,7 @@ def parse_message(message):
         cue_positions = [match.start() for match in re.finditer(soft_cue_pattern, text)]
         hard_positions = [
             match.start()
-            for match in re.finditer(r"\\b(?:строго|обязательно|только)\\b", text)
+            for match in re.finditer(r"\b(?:строго|обязательно|только)\b", text)
         ]
         if any(position <= field.start() for position in cue_positions):
             last_cue = max(position for position in cue_positions if position <= field.start())

@@ -1,10 +1,7 @@
 
-import json
 import re
-from pathlib import Path
 
-
-DATA_PATH = Path(__file__).with_name("demo_apartments_yoshkar_ola.json")
+from apartment_model import Apartment
 
 
 def parse_message(message):
@@ -82,48 +79,17 @@ def parse_message(message):
 
 
 def search_apartments(filters):
-    """Ищет квартиры в демонстрационном JSON-наборе."""
-
-    data = json.loads(DATA_PATH.read_text(encoding="utf-8"))
-
-    apartments = (
-        data.get("listings", [])
-        if isinstance(data, dict)
-        else data
-    )
-
-    if not isinstance(apartments, list):
-        raise ValueError("Некорректный формат базы квартир.")
-
-    results = []
-
-    for apartment in apartments:
-        if not isinstance(apartment, dict):
-            continue
-
-        price = apartment.get("price")
-        rooms = apartment.get("rooms")
-        area = apartment.get("area")
-
-        if filters.get("max_price") is not None:
-            if not isinstance(price, (int, float)):
-                continue
-            if price > filters["max_price"]:
-                continue
-
-        if filters.get("rooms") is not None:
-            if rooms != filters["rooms"]:
-                continue
-
-        if filters.get("min_area") is not None:
-            if not isinstance(area, (int, float)):
-                continue
-            if area < filters["min_area"]:
-                continue
-
-        results.append(apartment)
-
-    return results[:10]
+    """Ищет квартиры в текущей PostgreSQL-базе FAIR."""
+    query = Apartment.query
+    if filters.get("max_price") is not None:
+        query = query.filter(Apartment.price <= filters["max_price"])
+    if filters.get("rooms") is not None:
+        query = query.filter(Apartment.rooms == filters["rooms"])
+    if filters.get("min_area") is not None:
+        query = query.filter(Apartment.area >= filters["min_area"])
+    if filters.get("city"):
+        query = query.filter(Apartment.city.ilike("%" + filters["city"] + "%"))
+    return [apartment.to_dict() for apartment in query.order_by(Apartment.price.asc()).limit(10).all()]
 
 
 def process_message(message, previous_filters=None):
@@ -136,7 +102,7 @@ def process_message(message, previous_filters=None):
     if not filters:
         return {
             "reply": (
-                "Привет! Я помогу подобрать квартиру. "
+                "Привет! Я алгоритмический помощник FAIR. Я извлекаю параметры из запроса и ищу совпадения в базе квартир. "
                 "Напиши, например: «Двухкомнатная квартира "
                 "в Йошкар-Оле до 5 млн рублей, площадью от 40 м²»."
             ),
@@ -146,9 +112,9 @@ def process_message(message, previous_filters=None):
 
     try:
         apartments = search_apartments(filters)
-    except (OSError, ValueError, json.JSONDecodeError):
+    except (ValueError, TypeError):
         return {
-            "reply": "Не получилось загрузить базу квартир. Попробуй позже.",
+            "reply": "Не получилось загрузить каталог из PostgreSQL. Попробуй позже.",
             "filters": filters,
             "listings": []
         }

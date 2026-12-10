@@ -5,7 +5,7 @@ from urllib.error import HTTPError
 
 from assistant_service import (
     parse_message, _describe_filters, process_message, _validate_llm_interpretation,
-    _try_native_gemini_models,
+    _try_native_gemini_models, _merge_explicit_message_constraints, _explicit_budget_split,
 )
 
 
@@ -140,6 +140,37 @@ class AssistantParserTests(unittest.TestCase):
         self.assertEqual(result["intent"], "clarification")
 
 
+
+    def test_two_level_budget_keeps_preferred_and_absolute_ceiling(self):
+        message = (
+            "Ищу двушку около 50 м². Бюджет желательно до 6 миллионов рублей, "
+            "но если вариант действительно хороший, могу рассмотреть цену до 6,5 миллионов."
+        )
+        self.assertEqual(_explicit_budget_split(message), (6_000_000, 6_500_000))
+        merged = _merge_explicit_message_constraints(
+            {"max_price": 6_500_000, "soft_preferences": {}}, message
+        )
+        self.assertEqual(merged["max_price"], 6_500_000)
+        self.assertEqual(merged["soft_preferences"]["max_price"], 6_000_000)
+        self.assertEqual(merged["rooms"], 2)
+        self.assertEqual(merged["target_area"], 50)
+
+    def test_first_floor_is_hard_and_last_floor_is_soft_when_undesirable(self):
+        message = "Первый этаж категорически не подходит, последний этаж тоже нежелателен."
+        merged = _merge_explicit_message_constraints(
+            {"soft_preferences": {"exclude_first_floor": True}}, message
+        )
+        self.assertTrue(merged["exclude_first_floor"])
+        self.assertNotIn("exclude_first_floor", merged.get("soft_preferences", {}))
+        self.assertTrue(merged["soft_preferences"]["exclude_last_floor"])
+        self.assertNotIn("exclude_last_floor", merged)
+
+    def test_center_and_school_are_soft_preferences(self):
+        merged = _merge_explicit_message_constraints(
+            {}, "Хочу квартиру поближе к центру, желательно рядом со школой."
+        )
+        self.assertTrue(merged["soft_preferences"]["city_center"])
+        self.assertTrue(merged["soft_preferences"]["school_nearby"])
 
     def test_native_model_failover_uses_second_gemini_model(self):
         unavailable = HTTPError(

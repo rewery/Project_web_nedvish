@@ -452,6 +452,22 @@ def process_message(message, previous_filters=None):
     elif "max_price" in incoming:
         filters.pop("flexible_max_price", None)
     if incoming_soft is not None:
+        if "rooms" in incoming_soft:
+            filters.pop("rooms", None)
+        if "max_price" in incoming_soft:
+            filters.pop("max_price", None)
+            filters.pop("min_price", None)
+            filters.pop("flexible_max_price", None)
+        if "target_area" in incoming_soft or "min_area" in incoming_soft:
+            filters.pop("min_area", None)
+            filters.pop("max_area", None)
+            filters.pop("target_area", None)
+        for floor_key in (
+            "floor", "min_floor", "max_floor", "exclude_first_floor",
+            "exclude_last_floor", "total_floors"
+        ):
+            if floor_key in incoming_soft:
+                filters.pop(floor_key, None)
         previous_soft.update(incoming_soft)
         filters["soft_preferences"] = previous_soft
     filters = {key: value for key, value in filters.items() if value is not None}

@@ -179,7 +179,7 @@ def parse_message(message):
 
     # Convert preferences to ranking hints instead of strict SQL filters.
     soft = filters.setdefault("soft_preferences", {})
-    if has_soft_cue:
+    if has_soft_cue or re.search(r"(?:ближе к центру|поближе к центру|в центре|не на окраине)", text):
         if "target_area" in filters:
             soft["target_area"] = filters.pop("target_area")
             soft["area_tolerance"] = filters.pop("area_tolerance", 5)
@@ -372,6 +372,17 @@ def process_message(message, previous_filters=None):
             ):
                 search_filters.pop(key, None)
 
+    soft_preferences = filters.get("soft_preferences") or {}
+    if soft_preferences.get("city_center"):
+        center_data_count = Apartment.query.filter(
+            Apartment.center_km.isnot(None)
+        ).count()
+        if center_data_count == 0:
+            limitations.append(
+                "В каталоге пока нет расстояний до центра. Пожелание учтено, "
+                "но ранжировать квартиры по близости к центру пока нельзя."
+            )
+
     try:
         apartments = search_apartments(search_filters)
     except SQLAlchemyError:
@@ -387,10 +398,9 @@ def process_message(message, previous_filters=None):
     if apartments:
         reply = "Понял запрос" + (": " + ", ".join(understood) if understood else "") + f". Нашёл вариантов: {len(apartments)}."
         if limitations:
-            reply += " " + limitations[0]
+            reply += " " + " ".join(limitations)
     elif limitations:
-        # Keep supported matches visible; explain that floor criteria could not be verified.
-        reply = "Параметры понял" + (": " + ", ".join(understood) if understood else "") + ". Но по этажам пока нет данных в каталоге, поэтому этот критерий нельзя проверить. Попробуй поиск без него или добавь объявления с этажами."
+        reply = "Параметры понял" + (": " + ", ".join(understood) if understood else "") + ". " + " ".join(limitations)
     else:
         reply = "Понял запрос" + (": " + ", ".join(understood) if understood else "") + ". Совпадений пока нет — можно ослабить один из фильтров."
 

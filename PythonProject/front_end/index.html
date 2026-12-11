@@ -626,11 +626,26 @@ function ask(q){
 addMsg('Привет! Я Homer AI. Расскажите, какую квартиру ищете. Назовите бюджет, район или что важно рядом.','a');
 $('#chatForm').addEventListener('submit',function(e){e.preventDefault();var i=$('#chatInput');ask(i.value);i.value=''});
 $$('#chatChips .chip').forEach(function(c){c.addEventListener('click',function(){ask(c.dataset.q)})});
+function runHeroQuery(query){
+  var value=String(query||'').trim();
+  if(!value)return;
+  var assistant=document.getElementById('assistant');
+  if(assistant)assistant.scrollIntoView({behavior:'smooth',block:'start'});
+  setTimeout(function(){ask(value)},350);
+}
 $('#heroAsk').addEventListener('submit',function(e){
-  e.preventDefault();var v=$('#heroInput').value||'Двушка до 7 млн рядом со школой';$('#heroInput').value='';
-  document.getElementById('assistant').scrollIntoView({behavior:'smooth'});setTimeout(function(){ask(v)},500);
+  e.preventDefault();
+  var input=$('#heroInput');
+  var value=input.value||'Двушка до 7 млн рядом со школой';
+  input.value='';
+  runHeroQuery(value);
 });
-$$('.hero .chip').forEach(function(c){c.addEventListener('click',function(){$('#heroInput').value=c.dataset.q;$('#heroInput').focus()})});
+$('.hero .chip[data-q]').forEach(function(c){
+  c.type='button';
+  c.addEventListener('click',function(){
+    runHeroQuery(c.dataset.q);
+  });
+});
 
 /* ---------- LINE CHART ---------- */
 var series=[78,79,81,80,83,85,86,88,87,90,92,94],months=['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];

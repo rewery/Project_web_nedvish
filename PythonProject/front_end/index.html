@@ -1115,13 +1115,13 @@ function renderAnalytics(){
   var change=data.change_from_first_observation_percent||{};
   var secondaryChange=Number(change.secondary)||0,newBuildChange=Number(change.new_buildings)||0;
   var gap=newBuild-secondary,gapPercent=secondary?gap/secondary*100:0;
-  setText('heroPrice',apiNumber(secondary/1000,1)+' тыс.');
-  setText('heroNewPrice',apiNumber(newBuild/1000,1)+' тыс.');
+  setText('heroPrice',apiNumber(secondary/1000,1)+' тыс. ₽');
+  setText('heroNewPrice',apiNumber(newBuild/1000,1)+' тыс. ₽');
   setText('heroSecondaryChange',(secondaryChange>0?'+':'')+apiNumber(secondaryChange,1)+'% с января');
   setText('heroNewChange',(newBuildChange>0?'+':'')+apiNumber(newBuildChange,1)+'% с января');
   setText('marketGap',(gap>=0?'+':'')+apiNumber(gap/1000,1)+' тыс. ₽/м²');
   setText('marketCompareNote',gap>=0?'Новостройки в среднем дороже вторичного рынка на '+apiNumber(gapPercent,1)+'%. Сравниваются цены предложений, не цены сделок.':'Вторичный рынок в среднем дороже новостроек на '+apiNumber(Math.abs(gapPercent),1)+'%. Сравниваются цены предложений, не цены сделок.');
-  var compareBar=$('#marketCompareBar');if(compareBar)compareBar.style.width=Math.max(50,Math.min(100,100-gapPercent/2))+'%';
+  var compareBar=$('#marketCompareBar');if(compareBar)compareBar.style.width=Math.max(0,Math.min(100,Math.abs(gapPercent)))+'%';
   setText('marketDateTag','Срез на '+new Date(latest.date+'T00:00:00').toLocaleDateString('ru-RU'));
   setText('marketObservations',observations.length+' опубликованных срезов');
   setText('heroPropertyInfo',data.period+' · Restate. Не цены сделок.');

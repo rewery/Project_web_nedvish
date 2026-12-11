@@ -1309,7 +1309,7 @@ function fairCatalogAnalysis(p){
  var perSqm=robustMedian(comparable.map(function(item){return item.priceRub/item.area}));
  if(!(perSqm>0))return null;
  var deviation=(price/area-perSqm)/perSqm*100;
- var categoryLabels={studio:'Студии',1_small:'1-комнатные до 35 м²',1_medium:'1-комнатные 36–45 м²',1_large:'1-комнатные от 46 м²',2_small:'2-комнатные до 45 м²',2_medium:'2-комнатные 46–60 м²',2_large:'2-комнатные от 61 м²',3plus_small:'3+ комнаты до 60 м²',3plus_medium:'3+ комнаты 61–80 м²',3plus_large:'3+ комнаты от 81 м²'};
+ var categoryLabels={studio:'Студии','1_small':'1-комнатные до 35 м²','1_medium':'1-комнатные 36–45 м²','1_large':'1-комнатные от 46 м²','2_small':'2-комнатные до 45 м²','2_medium':'2-комнатные 46–60 м²','2_large':'2-комнатные от 61 м²','3plus_small':'3+ комнаты до 60 м²','3plus_medium':'3+ комнаты 61–80 м²','3plus_large':'3+ комнаты от 81 м²'};
  return {medianPerSqm:perSqm,fairPrice:perSqm*area,deviation:deviation,count:comparable.length,scope:scope,category:category,categoryLabel:categoryLabels[category]||category};
 }
 function renderGrid(){

@@ -68,6 +68,4 @@ class Apartment(db.Model):
             "longitude": self.longitude,
             "listing_status": self.listing_status,
             "source_updated_at": self.source_updated_at.isoformat() if self.source_updated_at else None,
-            "neighborhood_data": self.neighborhood_data,
-            "neighborhood_checked_at": self.neighborhood_checked_at.isoformat() if self.neighborhood_checked_at else None,
         }

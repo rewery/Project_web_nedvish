@@ -964,7 +964,7 @@ function normalizeApartment(p){
  return {id:String(p.id||'listing'),rooms:p.rooms,price:Number(p.price||0)/1000000,priceRub:Number(p.price||0),area:p.area,cond:p.building_condition||'не указано',
  kin:p.kindergarten_minutes,sch:p.school_minutes,ctr:p.center_km,metro:p.metro_minutes,floor:p.floor,totalFloors:p.total_floors,city:p.city||'',source:p.source||'demo',
  address:p.address||'',district:p.district||'',buildingType:p.building_type||'',yearBuilt:p.year_built||null,description:p.description||'',photos:Array.isArray(p.photos)?p.photos:[],listingUrl:p.listing_url||'',latitude:p.latitude,longitude:p.longitude,listingStatus:p.listing_status||'active',
- market:p.market_analysis||null,market_analysis:p.market_analysis||null,dev:p.market_analysis&&p.market_analysis.deviation_percent!=null?p.market_analysis.deviation_percent:null,preferenceScore:p.preference_score,preferenceReasons:p.preference_reasons||[],hue:(String(p.id||'x').charCodeAt(0)*17)%360};
+ market:p.market_analysis||null,market_analysis:p.market_analysis||null,dev:p.market_analysis&&p.market_analysis.deviation_percent!=null?p.market_analysis.deviation_percent:null,preferenceScore:p.preference_score,preferenceReasons:p.preference_reasons||[],missingCriteria:p.missing_criteria||[],explanation:p.explanation||'',hue:(String(p.id||'x').charCodeAt(0)*17)%360};
 }
 function render(){
  var budget=getBudgetRange(),ta=Number($('#area').value);

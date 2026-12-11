@@ -640,7 +640,7 @@ $('#heroAsk').addEventListener('submit',function(e){
   input.value='';
   runHeroQuery(value);
 });
-$('.hero .chip[data-q]').forEach(function(c){
+$$('.hero .chip[data-q]').forEach(function(c){
   c.type='button';
   c.addEventListener('click',function(){
     runHeroQuery(c.dataset.q);

@@ -1,10 +1,13 @@
 import unittest
 from unittest.mock import Mock, patch
 
-from neighborhood_service import analyze_neighborhood, NeighborhoodServiceError
+from neighborhood_service import analyze_neighborhood, NeighborhoodServiceError, clear_neighborhood_cache
 
 
 class NeighborhoodServiceTests(unittest.TestCase):
+    def setUp(self):
+        clear_neighborhood_cache()
+
     @patch("neighborhood_service.requests.post")
     def test_returns_grouped_places_and_closest_items(self, post):
         response = Mock()
@@ -41,6 +44,26 @@ class NeighborhoodServiceTests(unittest.TestCase):
             analyze_neighborhood("Несуществующий адрес, 123")
 
         self.assertEqual(raised.exception.status_code, 404)
+
+    @patch("neighborhood_service.requests.post")
+    def test_successful_analysis_is_cached_for_repeated_address(self, post):
+        response = Mock()
+        response.status_code = 200
+        response.json.return_value = {
+            "location": {"lat": 56.63, "lon": 47.89},
+            "radius_m": 500,
+            "total": 0,
+            "counts": {},
+            "places": [],
+            "source": "OpenStreetMap",
+        }
+        post.return_value = response
+
+        first = analyze_neighborhood("Йошкар-Ола, Ленинский проспект, 24")
+        second = analyze_neighborhood("  ЙОШКАР-ОЛА,   ЛЕНИНСКИЙ ПРОСПЕКТ, 24 ")
+
+        self.assertEqual(first["location"], second["location"])
+        post.assert_called_once()
 
     @patch("neighborhood_service.requests.post", side_effect=__import__("requests").Timeout())
     def test_timeout_is_reported_as_gateway_timeout(self, post):

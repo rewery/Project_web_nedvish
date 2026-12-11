@@ -449,7 +449,7 @@ footer{padding:50px 0 60px;border-top:1px solid var(--line);margin-top:70px}
         <button class="chip" data-q="Какие квартиры сейчас переоценены?">Что переоценено?</button>
         <button class="chip" data-q="Лучшая квартира для семьи с ребёнком">Для семьи с ребёнком</button>
       </div>
-      <div class="trust"><div><b class="mono" id="heroListings">—</b><span>демо-записей</span></div><div><b class="mono" id="heroCities">—</b><span>городов в демо-наборе</span></div><div><b class="mono">7</b><span>критериев подбора</span></div></div><p class="note" id="heroDataNote">Показатели обновляются по данным каталога.</p>
+      <div class="trust"><div><b class="mono" id="heroListings">—</b><span>объявлений в каталоге</span></div><div><b class="mono" id="heroCities">—</b><span>городов с объявлениями</span></div><div><b class="mono">7</b><span>критериев подбора</span></div></div><p class="note" id="heroDataNote">Показатели обновляются по данным каталога.</p>
     </div>
 
     <div class="hv" aria-hidden="true">
@@ -464,7 +464,7 @@ footer{padding:50px 0 60px;border-top:1px solid var(--line);margin-top:70px}
             <path d="M30 150a120 120 0 01240 0" fill="none" stroke="var(--panel2)" stroke-width="18" stroke-linecap="round"/>
             <path id="gArc" d="M30 150a120 120 0 01240 0" fill="none" stroke="url(#gg)" stroke-width="18" stroke-linecap="round" stroke-dasharray="377" stroke-dashoffset="377"/>
           </svg>
-          <div class="gauge-val"><b class="mono" id="heroGaugeValue">—</b><span>учебных записей в базе</span></div>
+          <div class="gauge-val"><b class="mono" id="heroGaugeValue">—</b><span>реальных объявлений в базе</span></div>
         </div>
       </div>
       <div class="float f2 glass"><div class="dot"><svg class="i"><use href="#i-shield"/></svg></div><div><b>Данные из каталога</b><span>без выдуманных объектов</span></div></div>
@@ -531,7 +531,7 @@ footer{padding:50px 0 60px;border-top:1px solid var(--line);margin-top:70px}
         <div class="kpi glass reveal"><small>Вторичный рынок · ₽/м²</small><b class="mono" id="kpiMedian">—</b><span class="tag neutral">Йошкар-Ола · 02.12.2026</span></div><div class="kpi glass reveal"><small>Первичный рынок · ₽/м²</small><b class="mono" id="kpiCount">—</b><span class="tag neutral">Йошкар-Ола · 02.12.2026</span></div><div class="kpi glass reveal"><small>Период статистики</small><b class="mono" id="kpiArea">2026 · по 02.12</b><span class="tag neutral">Последний срез · 02.12.2026</span></div>
       </div>
       <article class="card glass c-bars reveal">
-        <h3>Важно о данных</h3><p class="sub">Как отличать рыночную статистику от учебного набора</p>
+        <h3>Важно о данных</h3><p class="sub">Как отличать рыночную статистику от каталога объявлений</p>
         <div id="bars"></div>
       </article>
       <article class="card glass c-fair reveal">
@@ -588,7 +588,7 @@ footer{padding:50px 0 60px;border-top:1px solid var(--line);margin-top:70px}
         <button class="chip" data-r="2" aria-pressed="false">2 комн.</button>
         <button class="chip" data-r="3" aria-pressed="false">3+ комн.</button>
       </div>
-      <div style="display:flex;gap:10px;align-items:center"><span class="tag neutral">Демо-данные</span>
+      <div style="display:flex;gap:10px;align-items:center"><span class="tag neutral">Реальные объявления</span>
         <select class="sel" id="sort" aria-label="Сортировка"><option value="dev">Сначала выгодные</option><option value="price">Сначала дешёвые</option><option value="area">Сначала большие</option></select>
       </div>
     </div>
@@ -649,7 +649,7 @@ var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelect
 var fmt=function(n,d){return n.toFixed(d==null?1:d).replace('.',',')};
 var clamp=function(v,a,b){return Math.max(a,Math.min(b,v))};
 
-/* ---------- DATA (демо) ---------- */
+/* ---------- DATA (из базы FAIR) ---------- */
 var L=[],A=[],catalogMedian=null,assistantFilters={},assistantHistory=[];
 var CND={'Требует ремонта':25,'Удовлетворительное':50,'Хорошее':75,'После капремонта':95};
 L.forEach(function(p){p.dev=(p.price-p.market)/p.market*100});
@@ -942,23 +942,24 @@ function renderGrid(){
  $('#grid').innerHTML=rows.length?rows.map(function(p){
   var room=p.rooms==null?'Комнатность не указана':(p.rooms===0?'Студия':p.rooms+'-комн.');
   var sqm=p.priceRub>0&&p.area>0?apiNumber(p.priceRub/p.area,0)+' ₽/м²':'Цена за м² не рассчитана';
-  return '<article class="prop glass" role="button" tabindex="0" data-property-id="'+esc(String(p.id))+'" aria-label="Открыть подробности: '+esc(room)+' квартира, '+apiMillion(p.priceRub)+'"><div class="art">'+art(p)+'</div><div class="body"><div class="row"><span class="p">'+apiMillion(p.priceRub)+'</span><span class="tag neutral">'+(p.source==='demo'?'Демо-запись':'Добавлена вручную')+'</span></div><div style="font-weight:700">'+esc(room)+' · '+apiNumber(p.area,1)+' м²</div><div class="pm">'+sqm+'</div><div class="meta"><span><svg class="i"><use href="#i-kid"/></svg>'+apiNumber(p.kin)+' мин до сада</span><span><svg class="i"><use href="#i-school"/></svg>'+apiNumber(p.sch)+' мин до школы</span></div><div class="pm">'+esc(p.city||'Город не указан')+' · '+esc(p.cond||'Состояние не указано')+'</div><div class="detail-link"><span>Подробный анализ объекта</span><span>→</span></div></div></article>';
+  return '<article class="prop glass" role="button" tabindex="0" data-property-id="'+esc(String(p.id))+'" aria-label="Открыть подробности: '+esc(room)+' квартира, '+apiMillion(p.priceRub)+'"><div class="art">'+art(p)+'</div><div class="body"><div class="row"><span class="p">'+apiMillion(p.priceRub)+'</span><span class="tag neutral">'+(p.source==='manual'?'Добавлено вручную':'Объявление из источника')+'</span></div><div style="font-weight:700">'+esc(room)+' · '+apiNumber(p.area,1)+' м²</div><div class="pm">'+sqm+'</div><div class="meta"><span><svg class="i"><use href="#i-kid"/></svg>'+apiNumber(p.kin)+' мин до сада</span><span><svg class="i"><use href="#i-school"/></svg>'+apiNumber(p.sch)+' мин до школы</span></div><div class="pm">'+esc(p.city||'Город не указан')+' · '+esc(p.cond||'Состояние не указано')+'</div><div class="detail-link"><span>Подробный анализ объекта</span><span>→</span></div></div></article>';
  }).join(''):'<div class="empty-state">По выбранному фильтру квартир нет.</div>';
 }
 function openPropertyDetails(id){
  var p=A.filter(function(x){return String(x.id)===String(id)})[0];if(!p)return;
  var titleText=p.rooms==null?'Квартира':(p.rooms===0?'Студия':p.rooms+'-комнатная квартира');
  var pricePer=p.priceRub>0&&p.area>0?p.priceRub/p.area:null;
- var reference=null;
- var deviation=reference&&p.priceRub>0?(p.priceRub-reference)/reference*100:null;
- var verdict='Нет независимой оценки',kind='neutral',explain='В демо-каталоге нет реальных сопоставимых объявлений. Для контекста: ориентир цены предложения на вторичном рынке Йошкар-Олы — 131 607 ₽/м² (18 ноября 2026, Restate). Это не цена сделки.';
+ var comparable=A.filter(function(item){return item.city===p.city&&item.priceRub>0&&item.area>0;});
+ var reference=medianOf(comparable.map(function(item){return item.priceRub/item.area;}));
+ var deviation=reference!==null&&pricePer!==null?(pricePer-reference)/reference*100:null;
+ var verdict='Недостаточно данных для сравнения',kind='neutral',explain=reference!==null?'Цена за м² сравнивается с медианой объявлений того же города в каталоге FAIR. Это ориентир по предложениям, а не оценка цены сделки.':'В каталоге пока недостаточно сопоставимых объявлений для расчёта медианы по этому городу.';
  if(deviation!==null){if(deviation < -10){verdict='Ниже медианы каталога';kind='good';explain='Цена объявления ниже расчётного ориентира по медиане цены за м² в текущем каталоге.'}else if(deviation>10){verdict='Выше медианы каталога';kind='warn';explain='Цена объявления выше расчётного ориентира по медиане цены за м² в текущем каталоге.'}else{verdict='Близко к медиане каталога';kind='good';explain='Цена объявления находится в пределах 10% от расчётного ориентира каталога.'}}
  $('#propertyDialogTitle').textContent=titleText+' · '+apiNumber(p.area,1)+' м²';
   var addressLabel=[p.address,p.district,p.city].filter(Boolean).join(', ');
   var buildingDetails=[p.buildingType,p.yearBuilt?'год постройки '+p.yearBuilt:'',p.floor!=null?'этаж '+p.floor+(p.totalFloors?' из '+p.totalFloors:''):''].filter(Boolean).join(' · ');
   var sourceLink=(p.listingUrl.indexOf('https://')===0||p.listingUrl.indexOf('http://')===0)?'<p style="margin-top:8px"><a href="'+esc(p.listingUrl)+'" target="_blank" rel="noopener" style="color:var(--accent)">Открыть источник объявления ↗</a></p>':'';
   var photoGallery=Array.isArray(p.photos)&&p.photos.length?'<div class="property-photo-gallery">'+p.photos.map(function(photo){var url=typeof photo==='string'?photo:photo&&photo.url;return typeof url==='string'&&(url.indexOf('https://')===0||url.indexOf('http://')===0)?'<img src="'+esc(url)+'" alt="Фото квартиры" loading="lazy" referrerpolicy="no-referrer">':''}).join('')+'</div>':'';
-  $('#propertyDialogBody').innerHTML='<div class="property-visual"><div class="art">'+art(p)+'</div></div>'+photoGallery+'<div><div class="property-muted">Цена в объявлении</div><div class="property-price">'+apiMoney(p.priceRub)+'</div><span class="tag neutral">'+esc(p.city||'Город не указан')+'</span><div class="property-stat-grid"><div class="property-stat"><span>Комнатность</span><b>'+(p.rooms==null?'Не указана':p.rooms===0?'Студия':p.rooms)+'</b></div><div class="property-stat"><span>Площадь</span><b>'+apiNumber(p.area,1)+' м²</b></div><div class="property-stat"><span>Цена за м²</span><b>'+(pricePer===null?'—':apiMoney(pricePer))+'</b></div><div class="property-stat"><span>Состояние</span><b>'+esc(p.cond||'Не указано')+'</b></div></div><p style="margin-top:10px">'+esc(addressLabel||'Адрес пока не указан')+'</p><p class="property-muted" style="margin-top:6px">'+esc(buildingDetails)+'</p>'+sourceLink+'</div><div class="property-analysis"><h4>Сравнение с каталогом FAIR</h4><span class="tag '+kind+'">'+verdict+'</span><p>'+explain+'</p><p style="margin-top:8px">'+(reference===null?'Ориентир объявлений: 131 607 ₽/м² (Йошкар-Ола, 18.11.2026, Restate). Не цена сделки.': 'Ориентир для объекта: '+apiMoney(reference)+'. Отклонение: '+(deviation>0?'+':'')+apiNumber(deviation,1)+'%.')+'</p><p style="margin-top:8px;font-size:12px">Это предварительное сравнение по текущему каталогу, а не независимая оценка рыночной стоимости.</p></div><div class="property-analysis"><h4>Окружение и характеристики</h4><div class="property-stat-grid"><div class="property-stat"><span>До детского сада</span><b>'+apiNumber(p.kin)+' мин</b></div><div class="property-stat"><span>До школы</span><b>'+apiNumber(p.sch)+' мин</b></div><div class="property-stat"><span>До центра</span><b>'+apiNumber(p.ctr,1)+' км</b></div><div class="property-stat"><span>Источник</span><b>'+(p.source==='demo'?'Демонстрационные данные':'Пользовательские данные')+'</b></div></div></div>';
+  $('#propertyDialogBody').innerHTML='<div class="property-visual"><div class="art">'+art(p)+'</div></div>'+photoGallery+'<div><div class="property-muted">Цена в объявлении</div><div class="property-price">'+apiMoney(p.priceRub)+'</div><span class="tag neutral">'+esc(p.city||'Город не указан')+'</span><div class="property-stat-grid"><div class="property-stat"><span>Комнатность</span><b>'+(p.rooms==null?'Не указана':p.rooms===0?'Студия':p.rooms)+'</b></div><div class="property-stat"><span>Площадь</span><b>'+apiNumber(p.area,1)+' м²</b></div><div class="property-stat"><span>Цена за м²</span><b>'+(pricePer===null?'—':apiMoney(pricePer))+'</b></div><div class="property-stat"><span>Состояние</span><b>'+esc(p.cond||'Не указано')+'</b></div></div><p style="margin-top:10px">'+esc(addressLabel||'Адрес пока не указан')+'</p><p class="property-muted" style="margin-top:6px">'+esc(buildingDetails)+'</p>'+sourceLink+'</div><div class="property-analysis"><h4>Сравнение с каталогом FAIR</h4><span class="tag '+kind+'">'+verdict+'</span><p>'+explain+'</p><p style="margin-top:8px">'+(reference===null?'Медиана каталога пока недоступна: недостаточно сопоставимых объявлений.':'Медиана объявлений по городу: '+apiMoney(reference)+' за м². Отклонение: '+(deviation>0?'+':'')+apiNumber(deviation,1)+'%.')+'</p><p style="margin-top:8px;font-size:12px">Это предварительное сравнение по текущему каталогу, а не независимая оценка рыночной стоимости.</p></div><div class="property-analysis"><h4>Окружение и характеристики</h4><div class="property-stat-grid"><div class="property-stat"><span>До детского сада</span><b>'+apiNumber(p.kin)+' мин</b></div><div class="property-stat"><span>До школы</span><b>'+apiNumber(p.sch)+' мин</b></div><div class="property-stat"><span>До центра</span><b>'+apiNumber(p.ctr,1)+' км</b></div><div class="property-stat"><span>Источник</span><b>'+(p.source==='manual'?'Добавлено вручную':'Объявление из источника')+'</b></div></div></div>';
   $('#propertyDialogBody').insertAdjacentHTML('beforeend','<div class="property-analysis"><h4>Анализ района</h4><p>Посмотреть инфраструктуру, жилые дома и объекты рядом с этим адресом.</p><button class="btn btn-primary" id="propertyAnalyzeNeighborhood" type="button" '+(p.address?'':'disabled')+'>Анализировать окружение</button></div>'+(p.description?'<div class="property-analysis"><h4>Описание</h4><p>'+esc(p.description)+'</p></div>':''));
   var geoButton=$('#propertyAnalyzeNeighborhood');if(geoButton)geoButton.addEventListener('click',function(){if(!p.address)return;$('#neighborhoodAddress').value=[p.city,p.address].filter(Boolean).join(', ');closePropertyDetails();document.querySelector('#neighborhoodForm').scrollIntoView({behavior:'smooth',block:'start'});runNeighborhoodAnalysis()});
  var modal=$('#propertyModal');modal.classList.add('open');modal.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';$('#propertyClose').focus();
@@ -976,7 +977,7 @@ function drawMarketBenchmarks(){
   var values=[{name:'Вторичный рынок · объявления',value:Number(latest.secondary_price_per_sqm)||0},{name:'Новостройки · объявления',value:Number(latest.new_buildings_price_per_sqm)||0}],max=Math.max.apply(null,values.map(function(x){return x.value}))||1;
   $('#bars').innerHTML=values.map(function(x){return '<div class="bar-row"><span>'+x.name+'</span><div class="track"><div class="fill" style="width:'+Math.max(3,x.value/max*100)+'%"></div></div><span class="mono">'+apiNumber(x.value/1000,1)+' тыс.</span></div>'}).join('');
   var q1=tx.secondary_market&&tx.secondary_market['2026_q1'],q2=tx.secondary_market&&tx.secondary_market['2026_q2'],rolling=tx.secondary_market&&tx.secondary_market.rolling_2025_q3_2026_q2;
-  var extra='<p class="property-muted" style="margin-top:12px">Цены предложения в объявлениях, не цены сделок. Демо-каталог FAIR не участвует в расчёте этих показателей.</p>';
+  var extra='<p class="property-muted" style="margin-top:12px">Цены предложения в объявлениях, не цены сделок. Эти показатели внешнего источника не смешиваются с ценами объявлений в каталоге FAIR.</p>';
   if(q1&&q2&&rolling){
     extra+='<div class="market-deals" style="margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:14px"><b>Отдельно: зарегистрированные сделки</b><p class="property-muted" style="margin-top:6px">Вторичный рынок · медианная цена за м²</p><p style="margin-top:8px">I кв. 2026 — <b>'+apiNumber(q1.median_price_per_sqm)+' ₽/м²</b> · '+apiNumber(q1.transactions)+' сделок</p><p>II кв. 2026 — <b>'+apiNumber(q2.median_price_per_sqm)+' ₽/м²</b> · '+apiNumber(q2.transactions)+' сделок</p><p class="property-muted" style="margin-top:6px">За 3 кв. 2025 — 2 кв. 2026: '+apiNumber(rolling.median_price_per_sqm)+' ₽/м², +'+apiNumber(rolling.annual_change_percent,0)+'% за год. Это отдельная выборка по данным Росреестра.</p><a href="'+tx.source_url+'" target="_blank" rel="noopener" style="color:var(--accent);text-decoration:underline">Источник: '+tx.source_name+'</a></div>';
   }
@@ -999,7 +1000,7 @@ function fair(){
 function renderAnalytics(){
  var cities={};A.forEach(function(p){if(p.city)cities[p.city]=true});
  setText('heroListings',String(A.length));setText('heroCities',String(Object.keys(cities).length));setText('heroGaugeValue',String(A.length));
- setText('heroDataNote','В каталоге '+A.length+' учебных записей. Рыночные показатели ниже получены из отдельного внешнего источника.');
+ setText('heroDataNote','В каталоге FAIR '+A.length+' реальных объявлений. Рыночные показатели ниже получены из отдельного внешнего источника.');
  apiRequest('/api/market-stats?refresh=20261210', {cache:'no-store'}).then(function(data){
   if(!data||!Array.isArray(data.observations)||!data.latest)throw new Error('Некорректный формат статистики');
   var latest=data.latest,observations=data.observations;
@@ -1017,13 +1018,13 @@ function renderAnalytics(){
   drawChart(observations.length);drawMarketBenchmarks();
   var change=data.change_from_first_observation_percent||{};
   setText('kpiArea','14 янв. — 2 дек. 2026');
-  setText('heroDataNote','С 14 января по 2 декабря 2026: вторичный рынок '+(change.secondary>0?'+':'')+apiNumber(change.secondary,1)+'%; новостройки '+(change.new_buildings>0?'+':'')+apiNumber(change.new_buildings,1)+'%. В каталоге '+A.length+' учебных записей.');
+  setText('heroDataNote','С 14 января по 2 декабря 2026: вторичный рынок '+(change.secondary>0?'+':'')+apiNumber(change.secondary,1)+'%; новостройки '+(change.new_buildings>0?'+':'')+apiNumber(change.new_buildings,1)+'%. В каталоге FAIR '+A.length+' реальных объявлений.');
  }).catch(function(error){
   console.error('FAIR market statistics failed to load:',error);
   catalogMedian=null;setText('heroPrice','Нет данных');setText('heroMedian','Нет данных');
   setText('heroPropertyInfo','Не удалось загрузить внешний источник статистики.');
   setText('kpiMedian','—');setText('kpiCount','—');
-  $('#bars').innerHTML='<p class="property-muted">Статистика временно недоступна. Каталог FAIR содержит только учебные записи.</p>';
+  $('#bars').innerHTML='<p class="property-muted">Статистика временно недоступна. Каталог объявлений FAIR продолжает работать отдельно.</p>';
   var slider=$('#fairRange');if(slider)slider.disabled=true;
  });
 }
@@ -1054,14 +1055,14 @@ function buildBackendProfile(){
 }
 async function runRecommendations(){
  statusText('recommendationStatus','Рассчитываем подбор на сервере…');$('#resList').innerHTML='';
- try{var data=await apiRequest('/api/recommendations/evaluate-demo',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({profile:buildBackendProfile()})});
-  renderServerResults(data);statusText('recommendationStatus','Подбор завершён по учебному набору PostgreSQL. Результат не отражает актуальные предложения рынка.');
+ try{var data=await apiRequest('/api/recommendations/evaluate-catalog',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({profile:buildBackendProfile()})});
+  renderServerResults(data);statusText('recommendationStatus','Подбор рассчитан по объявлениям из базы FAIR. Оценка зависит от полноты характеристик и сопоставимых данных.');
  }catch(error){statusText('recommendationStatus','Не удалось рассчитать подбор: '+error.message,true);$('#resList').innerHTML='<div class="empty-state">Проверьте доступность backend и базы данных.</div>'}
 }
 $('#runRecommendations')?.addEventListener('click',runRecommendations);
 function miniCards(list){
  return list.map(function(p){
-  var sourceLabel=p.source==='demo'?'демо-данные':(p.source==='manual'?'добавлено вручную':'');
+  var sourceLabel=p.source==='manual'?'добавлено вручную':'объявление из источника';
   var details=[esc(p.city||''),apiMillion(p.priceRub),p.area==null?'':apiNumber(p.area,1)+' м²',sourceLabel,
    p.floor==null?'':('этаж '+p.floor+(p.totalFloors?' из '+p.totalFloors:''))].filter(Boolean).join(' · ');
   var reasons=(p.preferenceReasons||[]).map(esc).join(' · '),market=p.market_analysis||p.market||null,marketLine='';
@@ -1128,7 +1129,7 @@ async function ask(q,chatRoot){
 }
 async function loadLiveData(){
  statusText('catalogStatus','Загружаем каталог из базы данных…');
- try{var data=await apiRequest('/api/apartments');A=(data.apartments||[]).map(normalizeApartment);L=A;renderGrid();renderAnalytics();renderCriteria();side();statusText('catalogStatus','Демо-каталог: '+A.length+' учебных записей. Не реальные объявления.')}
+ try{var data=await apiRequest('/api/apartments');A=(data.apartments||[]).map(normalizeApartment);L=A;renderGrid();renderAnalytics();renderCriteria();side();statusText('catalogStatus','Каталог FAIR: '+A.length+' объявлений загружено из базы.')}
  catch(error){statusText('catalogStatus','Не удалось загрузить каталог: '+error.message,true);$('#grid').innerHTML='<div class="empty-state">Каталог недоступен. Проверьте backend и подключение базы данных.</div>';setText('heroDataNote','Не удалось получить данные с сервера.')}
 }
 var fairGeoMap=null,fairGeoLayer=null;

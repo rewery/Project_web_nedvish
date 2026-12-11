@@ -451,6 +451,25 @@ footer{padding:50px 0 60px;border-top:1px solid var(--line);margin-top:70px}
 @media(max-width:600px){.neighborhood-panel{padding:16px}.neighborhood-input-row{grid-template-columns:1fr}.neighborhood-input-row .btn{width:100%}#fairGeoMap{height:340px}.neighborhood-stats{gap:6px}.neighborhood-stat{padding:8px 10px}}
 
 .catalog-fair-line{font-size:12px;line-height:1.45;color:var(--muted);margin-top:7px;min-height:34px}.prop[role=button]{cursor:pointer}.prop[role=button]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+
+/* FAIR listing cards: concise mini labels and proportionate property photography */
+.mini .mini-copy{min-width:0;flex:1}
+.mini .mini-copy>b{font-size:14px;line-height:1.35}
+.mini .mini-copy>small{display:block;line-height:1.4;overflow-wrap:anywhere}
+.mini .m-art{width:64px;height:64px;flex:none;aspect-ratio:1/1}
+.mini .m-art img,.mini .m-art svg{width:100%;height:100%;object-fit:cover}
+.assistant-property-media{min-width:0;min-height:0}
+.assistant-property-hero{width:100%;height:clamp(280px,52vh,460px);min-height:260px;max-height:460px;aspect-ratio:4/3;border-radius:20px;overflow:hidden;background:var(--bg);display:grid;place-items:center}
+.assistant-property-hero img{width:100%;height:100%;max-width:100%;max-height:100%;object-fit:cover;object-position:center;display:block}
+.assistant-gallery-thumbs{flex:none;max-height:82px}
+.assistant-gallery-thumbs button{width:88px;height:64px;flex:none}
+@media(max-width:760px){
+ .assistant-property-layout{display:flex;flex-direction:column;gap:12px;padding:10px;overflow:auto}
+ .assistant-property-media{flex:none;width:100%}
+ .assistant-property-hero{height:clamp(220px,34vh,300px);min-height:220px;max-height:300px;aspect-ratio:4/3}
+ .assistant-property-scroll{overflow:visible;padding:0 2px 22px}
+ .assistant-gallery-thumbs button{width:76px;height:56px}
+}
 </style>
 </head>
 <body>
@@ -1203,14 +1222,15 @@ function miniCards(list,chatRoot){
  return list.map(function(p,index){
   assistantListingsById[String(p.id)]=p;
   var sourceLabel=p.source==='manual'?'добавлено вручную':'объявление из источника';
+  var displayTitle=p.rooms==null?'Квартира':p.rooms===0?'Студия':p.rooms+'-комн. квартира';
   var details=[esc(p.city||''),apiMillion(p.priceRub),p.area==null?'':apiNumber(p.area,1)+' м²',sourceLabel,
    p.floor==null?'':('этаж '+p.floor+(p.totalFloors?' из '+p.totalFloors:''))].filter(Boolean).join(' · ');
-  var reasons=(p.preferenceReasons||[]).map(esc).join(' · '),market=p.market_analysis||p.market||null,marketLine='';
+  var reasons=(p.preferenceReasons||[]).filter(function(reason){return !/(не\s*хватает|недостаточно|не\s*указан|нужно\s*указать).*(район|цен|площад)|(?:район|цен|площад).*(не\s*хватает|недостаточно|не\s*указан|нужно\s*указать)/i.test(String(reason))}).map(esc).join(' · '),market=p.market_analysis||p.market||null,marketLine='';
   if(market&&market.status==='estimated'&&market.deviation_percent!=null){
    var deviation=Number(market.deviation_percent);
    marketLine='<small class="market-comparison">'+(deviation>0?'Выше':'Ниже')+' оценки аналогов на '+Math.abs(deviation).toFixed(1).replace('.',',')+'% · ориентир '+apiMoney(market.market_price)+'</small>';
   }else if(market&&market.reason){marketLine='<small class="market-comparison">'+esc(market.reason)+'</small>'}
-  return '<button type="button" class="mini" data-assistant-listing="'+esc(p.id)+'" data-collection-id="'+collectionId+'" data-listing-index="'+index+'" aria-label="Открыть карточку квартиры '+esc(title(p))+'"><span class="m-art">'+art(p)+'</span><span class="mini-copy"><b>'+esc(title(p))+'</b><small>'+details+'</small>'+marketLine+(p.preferenceScore!=null?'<small class="preference-score">Совпадение: '+apiNumber(p.preferenceScore,0)+'/100</small>':'')+(reasons?'<small class="preference-reasons">Подходит: '+reasons+'</small>':'')+'<small class="mini-open-hint">Открыть карточку · '+(index+1)+' из '+list.length+' →</small></span></button>';
+  return '<button type="button" class="mini" data-assistant-listing="'+esc(p.id)+'" data-collection-id="'+collectionId+'" data-listing-index="'+index+'" aria-label="Открыть карточку квартиры '+esc(displayTitle)+'"><span class="m-art">'+art(p)+'</span><span class="mini-copy"><b>'+esc(displayTitle)+'</b><small>'+details+'</small>'+marketLine+(p.preferenceScore!=null?'<small class="preference-score">Совпадение: '+apiNumber(p.preferenceScore,0)+'/100</small>':'')+(reasons?'<small class="preference-reasons">Подходит: '+reasons+'</small>':'')+'<small class="mini-open-hint">Открыть карточку · '+(index+1)+' из '+list.length+' →</small></span></button>';
  }).join('');
 }
 function openAssistantListing(p,chatRoot,collection,index){

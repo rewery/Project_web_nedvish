@@ -797,9 +797,9 @@ function submitHeroSearch(e){
  var chatInput=chat&&chat.querySelector('#chatInput');
  if(!assistant||!chat)return;
 
- // Move the entered prompt into the main assistant conversation and send it.
- if(chatInput)chatInput.value=value;
- input.value='';
+ // Send the prompt as a chat message; keep the composer empty to avoid duplication.
+ if(input)input.value='';
+ if(chatInput)chatInput.value='';
  if(!window.fairBusy)ask(value,chat);
 
  // Scroll to the actual chat after the message has been rendered.
@@ -1356,38 +1356,38 @@ loadLiveData();
 })();
 </script>
 <script>
-/* Reliable hero-to-assistant bridge: independent of the page's main initializer. */
+/* Hero navigation and quick prompts: always use the main assistant, never mirror text in its composer. */
 (function(){
  'use strict';
  function revealAssistant(){
   var section=document.getElementById('assistant');
   if(!section)return null;
   section.querySelectorAll('.reveal').forEach(function(node){node.classList.add('in')});
-  window.location.hash='assistant';
+  if(location.hash!=='#assistant')history.pushState(null,'','#assistant');
   section.scrollIntoView({behavior:'smooth',block:'start'});
   return section.querySelector('.chat');
  }
- function fallbackAsk(query,chat){
-  var box=chat&&chat.querySelector('.msgs');
-  if(!box)return;
-  var user=document.createElement('div');user.className='msg u';user.textContent=query;box.appendChild(user);
-  var pending=document.createElement('div');pending.className='msg a';pending.textContent='Разбираю запрос и проверяю каталог…';box.appendChild(pending);
-  box.scrollTop=box.scrollHeight;
-  fetch('/api/assistant/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:query,filters:{},history:[]})})
-   .then(function(response){if(!response.ok)throw new Error('HTTP '+response.status);return response.json()})
-   .then(function(data){pending.textContent=data.reply||'Ответ получен.'})
-   .catch(function(error){pending.textContent='Не удалось получить ответ: '+error.message+'. Попробуйте ещё раз.'});
- }
  function send(query){
-  query=String(query||'').trim();if(!query)return;
-  var chat=revealAssistant();if(!chat)return;
-  // The prompt is sent as a chat message; the composer must stay empty.
-  var input=chat.querySelector('#chatInput');
-  if(input)input.value='';
+  query=String(query||'').trim();
+  var chat=revealAssistant();
+  if(!chat)return;
+  var composer=chat.querySelector('#chatInput');
+  if(composer)composer.value='';
+  if(!query){if(composer)composer.focus({preventScroll:true});return;}
   requestAnimationFrame(function(){
    if(typeof window.fairAsk==='function')window.fairAsk(query,chat);
-   else fallbackAsk(query,chat);
-   if(input)input.value='';
+   else {
+    var box=chat.querySelector('.msgs');
+    if(!box)return;
+    var user=document.createElement('div');user.className='msg u';user.textContent=query;box.appendChild(user);
+    var pending=document.createElement('div');pending.className='msg a';pending.textContent='Разбираю запрос и проверяю каталог…';box.appendChild(pending);
+    box.scrollTop=box.scrollHeight;
+    fetch('/api/assistant/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:query,filters:{},history:[]})})
+     .then(function(response){if(!response.ok)throw new Error('HTTP '+response.status);return response.json()})
+     .then(function(data){pending.textContent=data.reply||'Ответ получен.'})
+     .catch(function(error){pending.textContent='Не удалось получить ответ: '+error.message+'. Попробуйте ещё раз.'});
+   }
+   if(composer)composer.value='';
   });
  }
  document.addEventListener('click',function(event){
@@ -1400,7 +1400,8 @@ loadLiveData();
   if(!event.target||event.target.id!=='heroAsk')return;
   event.preventDefault();event.stopImmediatePropagation();
   var input=document.getElementById('heroInput');
-  var query=input&&input.value.trim();if(input)input.value='';
+  var query=input&&input.value.trim();
+  if(input)input.value='';
   send(query);
  },true);
  var section=document.getElementById('assistant');

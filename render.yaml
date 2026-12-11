@@ -23,3 +23,5 @@ services:
         fromDatabase:
           name: project-web-nedvish-db
           property: connectionString
+      - key: GUNICORN_CMD_ARGS
+        value: "--timeout 120"

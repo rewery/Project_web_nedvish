@@ -290,9 +290,10 @@ def recommendations_evaluate():
 
 
 
+@app.route('/api/recommendations/evaluate-catalog', methods=['POST'])
 @app.route('/api/recommendations/evaluate-demo', methods=['POST'])
 def recommendations_evaluate_demo():
-    """Запускает подбор по демонстрационной базе квартир из PostgreSQL."""
+    """Выполняет подбор по объявлениям из основной базы FAIR в PostgreSQL."""
 
     payload = request.get_json(silent=True)
 
@@ -716,7 +717,7 @@ def delete_apartment(apartment_id):
 
 
 def initialize_database():
-    """Create schema and synchronize the explicitly synthetic demo catalogue."""
+    """Create schema and keep the real FAIR listings as the only public catalogue."""
     from sqlalchemy import text
 
     with app.app_context():
@@ -737,20 +738,25 @@ def initialize_database():
             connection.execute(text("ALTER TABLE apartments ADD COLUMN IF NOT EXISTS listing_status VARCHAR(30) NOT NULL DEFAULT 'active'"))
             connection.execute(text("ALTER TABLE apartments ADD COLUMN IF NOT EXISTS source_updated_at TIMESTAMPTZ"))
             connection.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS uq_apartments_source_external_id ON apartments (source, source_id) WHERE source_id IS NOT NULL"))
-        # Serialize idempotent demo upserts across Gunicorn workers. This refreshes
-        # existing demo rows too, so newly added floor fields reach an already-seeded DB.
+        # Remove only the known synthetic sample IDs. Imported numeric listing IDs,
+        # manually added records, and their Supabase photo URLs are preserved.
         with db.engine.begin() as connection:
             connection.execute(text("SELECT pg_advisory_xact_lock(20261210)"))
-            from import_demo_data import import_apartments
-            import_apartments()
-            total = db.session.query(Apartment).count()
-            complete_floor_data = db.session.query(Apartment).filter(
-                Apartment.floor.isnot(None),
-                Apartment.total_floors.isnot(None),
-            ).count()
+            removed_synthetic = connection.execute(
+                text("DELETE FROM apartments WHERE id LIKE 'yola-%'")
+            ).rowcount
+            total = connection.execute(
+                text("SELECT COUNT(*) FROM apartments")
+            ).scalar_one()
+            with_photos = connection.execute(text("""
+                SELECT COUNT(*)
+                FROM apartments
+                WHERE photos IS NOT NULL
+                  AND photos::text NOT IN ('[]', 'null')
+            """)).scalar_one()
             app.logger.warning(
-                "FAIR catalogue initialized: apartments=%s complete_floor_data=%s",
-                total, complete_floor_data,
+                "FAIR production catalogue initialized: apartments=%s synthetic_removed=%s with_photos=%s",
+                total, removed_synthetic, with_photos,
             )
 
 

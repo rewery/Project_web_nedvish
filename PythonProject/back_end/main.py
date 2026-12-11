@@ -296,6 +296,61 @@ def recommendations_evaluate_demo():
             profile.get('budget')
         )
 
+        # Гео-проверка школ/садов включается только если пользователь отметил
+        # соответствующий критерий. Используем тот же Geo MVP: адрес -> координаты
+        # -> реальные POI OpenStreetMap в радиусе 500 м.
+        priorities = profile.get("priorities") or {}
+        school_enabled = bool((priorities.get("school") or {}).get("weight", 0))
+        kindergarten_enabled = bool((priorities.get("kindergarten") or {}).get("weight", 0))
+        geo_checked = 0
+        geo_failed = 0
+        if school_enabled or kindergarten_enabled:
+            geo_cache = {}
+            for row in filtered:
+                if not row.get("address"):
+                    continue
+                latitude, longitude = row.get("latitude"), row.get("longitude")
+                try:
+                    if latitude is None or longitude is None:
+                        address_key = " ".join(str(part) for part in (row.get("city"), row.get("address")) if part).casefold()
+                        if address_key not in geo_cache:
+                            geo_cache[address_key] = analyze_neighborhood(", ".join(
+                                str(part) for part in (row.get("city"), row.get("address")) if part
+                            ))
+                        geo = geo_cache[address_key]
+                        latitude = float(geo["location"]["lat"])
+                        longitude = float(geo["location"]["lon"])
+                        apartment = db.session.get(Apartment, str(row.get("id")))
+                        if apartment is not None:
+                            apartment.latitude = latitude
+                            apartment.longitude = longitude
+                    else:
+                        # Coordinates are already known; query the same Geo service
+                        # by address to retrieve actual nearby schools/kindergartens.
+                        geo = analyze_neighborhood(", ".join(
+                            str(part) for part in (row.get("city"), row.get("address")) if part
+                        ))
+                    geo_checked += 1
+                    school_distances = [
+                        int(place["distance_m"]) for place in geo.get("places", [])
+                        if place.get("education_type") == "school" and isinstance(place.get("distance_m"), (int, float))
+                    ]
+                    kindergarten_distances = [
+                        int(place["distance_m"]) for place in geo.get("places", [])
+                        if place.get("education_type") == "kindergarten" and isinstance(place.get("distance_m"), (int, float))
+                    ]
+                    row["school_distance_m"] = min(school_distances) if school_distances else None
+                    row["kindergarten_distance_m"] = min(kindergarten_distances) if kindergarten_distances else None
+                except (NeighborhoodServiceError, KeyError, TypeError, ValueError):
+                    geo_failed += 1
+                    row["school_distance_m"] = None
+                    row["kindergarten_distance_m"] = None
+            try:
+                db.session.commit()
+            except SQLAlchemyError:
+                db.session.rollback()
+                app.logger.exception("Could not persist geocoded apartment coordinates")
+
         # Расчёт оценок критериев.
         enriched = []
 
@@ -337,6 +392,7 @@ def recommendations_evaluate_demo():
                 "source", "source_id", "floor", "total_floors", "building_type",
                 "year_built", "latitude", "longitude", "center_km",
                 "kindergarten_minutes", "school_minutes", "building_condition",
+                "school_distance_m", "kindergarten_distance_m",
             ):
                 result[field] = source.get(field)
 
@@ -347,7 +403,10 @@ def recommendations_evaluate_demo():
             "rejected_by_budget": rejected,
             "price_scoring_status": "market_relative_when_comparable_data_exists",
             "center_distance_method": "Haversine: address coordinates to Government of Mari El, Leninsky Prospekt 29",
-            "center_unavailable": sum(1 for row in properties if row.get("center_km") is None)
+            "center_unavailable": sum(1 for row in properties if row.get("center_km") is None),
+            "geo_education_checked": geo_checked,
+            "geo_education_failed": geo_failed,
+            "geo_education_radius_m": 500
         })
 
     except SQLAlchemyError:

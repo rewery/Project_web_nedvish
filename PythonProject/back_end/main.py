@@ -15,12 +15,17 @@ from apartment_model import Apartment
 from sqlalchemy.exc import SQLAlchemyError
 from uuid import uuid4
 from math import radians, sin, cos, asin, sqrt
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import datetime, timedelta, timezone
 
 
 
 # Географический центр FAIR: Дом Правительства Республики Марий Эл,
 # Ленинский проспект, 29, Йошкар-Ола.
 GOVERNMENT_CENTER = (56.6307, 47.8848)
+GEO_EDUCATION_RADIUS_M = 500
+NEIGHBORHOOD_CACHE_TTL = timedelta(days=14)
+NEIGHBORHOOD_FETCH_WORKERS = 12
 
 
 def _distance_to_government_center_km(latitude, longitude):
@@ -296,57 +301,73 @@ def recommendations_evaluate_demo():
             profile.get('budget')
         )
 
-        # Гео-проверка школ/садов включается только если пользователь отметил
-        # соответствующий критерий. Используем тот же Geo MVP: адрес -> координаты
-        # -> реальные POI OpenStreetMap в радиусе 500 м.
+        # Гео-проверка школ/садов включается только при активном приоритете.
+        # Успешные ответы сохраняются в PostgreSQL на 14 дней.
         priorities = profile.get("priorities") or {}
         school_enabled = bool((priorities.get("school") or {}).get("weight", 0))
         kindergarten_enabled = bool((priorities.get("kindergarten") or {}).get("weight", 0))
         geo_checked = 0
         geo_failed = 0
         if school_enabled or kindergarten_enabled:
-            geo_cache = {}
+            now = datetime.now(timezone.utc)
+            geo_by_address = {}
+            addresses_to_fetch = {}
+            for row in filtered:
+                address = row.get("address")
+                if not address:
+                    geo_failed += 1
+                    continue
+                address_key = " ".join(
+                    str(part) for part in (row.get("city"), address) if part
+                ).casefold()
+                cached_data = row.get("neighborhood_data")
+                checked_at = row.get("neighborhood_checked_at")
+                is_fresh = False
+                if isinstance(cached_data, dict) and checked_at:
+                    try:
+                        checked_time = datetime.fromisoformat(checked_at)
+                        if checked_time.tzinfo is None:
+                            checked_time = checked_time.replace(tzinfo=timezone.utc)
+                        is_fresh = now - checked_time < NEIGHBORHOOD_CACHE_TTL
+                    except (TypeError, ValueError):
+                        is_fresh = False
+                if is_fresh:
+                    geo_by_address[address_key] = cached_data
+                else:
+                    addresses_to_fetch[address_key] = ", ".join(
+                        str(part) for part in (row.get("city"), address) if part
+                    )
+
+            # Ограниченная параллельность сокращает время первого геоподбора.
+            if addresses_to_fetch:
+                with ThreadPoolExecutor(max_workers=NEIGHBORHOOD_FETCH_WORKERS) as executor:
+                    future_to_key = {
+                        executor.submit(analyze_neighborhood, address): key
+                        for key, address in addresses_to_fetch.items()
+                    }
+                    for future in as_completed(future_to_key):
+                        key = future_to_key[future]
+                        try:
+                            geo_by_address[key] = future.result()
+                        except NeighborhoodServiceError:
+                            app.logger.warning("Geo lookup failed for one FAIR listing", exc_info=True)
+                        except Exception:
+                            app.logger.exception("Unexpected Geo lookup failure for one FAIR listing")
+
             for row in filtered:
                 if not row.get("address"):
-                    continue
-                latitude, longitude = row.get("latitude"), row.get("longitude")
-                try:
-                    address_key = " ".join(
-                        str(part) for part in (row.get("city"), row.get("address")) if part
-                    ).casefold()
-                    if address_key not in geo_cache:
-                        geo_cache[address_key] = analyze_neighborhood(", ".join(
-                            str(part) for part in (row.get("city"), row.get("address")) if part
-                        ))
-                    geo = geo_cache[address_key]
-                    geo_latitude = float(geo["location"]["lat"])
-                    geo_longitude = float(geo["location"]["lon"])
-                    if latitude is None or longitude is None:
-                        latitude, longitude = geo_latitude, geo_longitude
-                        apartment = db.session.get(Apartment, str(row.get("id")))
-                        if apartment is not None:
-                            apartment.latitude = latitude
-                            apartment.longitude = longitude
-                    geo_checked += 1
-                    school_distances = [
-                        int(place["distance_m"]) for place in geo.get("places", [])
-                        if place.get("education_type") == "school" and isinstance(place.get("distance_m"), (int, float))
-                    ]
-                    kindergarten_distances = [
-                        int(place["distance_m"]) for place in geo.get("places", [])
-                        if place.get("education_type") == "kindergarten" and isinstance(place.get("distance_m"), (int, float))
-                    ]
-                    row["school_distance_m"] = min(school_distances) if school_distances else None
-                    row["kindergarten_distance_m"] = min(kindergarten_distances) if kindergarten_distances else None
-                    # A successful map query with no matching school/kindergarten
-                    # means "not found within 1 km", not "criterion unverified".
-                    row["school_geo_checked"] = True
-                    row["kindergarten_geo_checked"] = True
-                    # При активном гео-приоритете не подменяем отсутствие объекта
-                    # устаревшими/демонстрационными минутами из объявления.
+                    row["school_distance_m"] = None
+                    row["kindergarten_distance_m"] = None
+                    row["school_geo_checked"] = False
+                    row["kindergarten_geo_checked"] = False
                     row["school_minutes"] = None
                     row["kindergarten_minutes"] = None
-                except (NeighborhoodServiceError, KeyError, TypeError, ValueError):
+                    continue
+                address_key = " ".join(
+                    str(part) for part in (row.get("city"), row.get("address")) if part
+                ).casefold()
+                geo = geo_by_address.get(address_key)
+                if not isinstance(geo, dict):
                     geo_failed += 1
                     row["school_distance_m"] = None
                     row["kindergarten_distance_m"] = None
@@ -354,11 +375,61 @@ def recommendations_evaluate_demo():
                     row["kindergarten_geo_checked"] = False
                     row["school_minutes"] = None
                     row["kindergarten_minutes"] = None
+                    continue
+
+                try:
+                    location = geo["location"]
+                    geo_latitude = float(location["lat"])
+                    geo_longitude = float(location["lon"])
+                    if row.get("latitude") is None:
+                        row["latitude"] = geo_latitude
+                    if row.get("longitude") is None:
+                        row["longitude"] = geo_longitude
+                    row["neighborhood_data"] = geo
+                    row["neighborhood_checked_at"] = now.isoformat()
+                    geo_checked += 1
+
+                    school_distances = [
+                        int(place["distance_m"]) for place in geo.get("places", [])
+                        if place.get("education_type") == "school"
+                        and isinstance(place.get("distance_m"), (int, float))
+                        and 0 <= place["distance_m"] <= GEO_EDUCATION_RADIUS_M
+                    ]
+                    kindergarten_distances = [
+                        int(place["distance_m"]) for place in geo.get("places", [])
+                        if place.get("education_type") == "kindergarten"
+                        and isinstance(place.get("distance_m"), (int, float))
+                        and 0 <= place["distance_m"] <= GEO_EDUCATION_RADIUS_M
+                    ]
+                    row["school_distance_m"] = min(school_distances) if school_distances else None
+                    row["kindergarten_distance_m"] = min(kindergarten_distances) if kindergarten_distances else None
+                    row["school_geo_checked"] = True
+                    row["kindergarten_geo_checked"] = True
+                    row["school_minutes"] = None
+                    row["kindergarten_minutes"] = None
+
+                    apartment = db.session.get(Apartment, str(row.get("id")))
+                    if apartment is not None:
+                        apartment.neighborhood_data = geo
+                        apartment.neighborhood_checked_at = now
+                        if apartment.latitude is None:
+                            apartment.latitude = geo_latitude
+                        if apartment.longitude is None:
+                            apartment.longitude = geo_longitude
+                except (KeyError, TypeError, ValueError):
+                    geo_failed += 1
+                    row["school_distance_m"] = None
+                    row["kindergarten_distance_m"] = None
+                    row["school_geo_checked"] = False
+                    row["kindergarten_geo_checked"] = False
+                    row["school_minutes"] = None
+                    row["kindergarten_minutes"] = None
+
             try:
                 db.session.commit()
             except SQLAlchemyError:
                 db.session.rollback()
-                app.logger.exception("Could not persist geocoded apartment coordinates")
+                app.logger.exception("Could not persist FAIR neighborhood cache and geocoded coordinates")
 
         # Расчёт оценок критериев.
         enriched = []
@@ -416,7 +487,7 @@ def recommendations_evaluate_demo():
             "center_unavailable": sum(1 for row in properties if row.get("center_km") is None),
             "geo_education_checked": geo_checked,
             "geo_education_failed": geo_failed,
-            "geo_education_radius_m": 1000
+            "geo_education_radius_m": GEO_EDUCATION_RADIUS_M
         })
 
     except SQLAlchemyError:
@@ -832,6 +903,8 @@ def initialize_database():
             connection.execute(text("ALTER TABLE apartments ADD COLUMN IF NOT EXISTS longitude DOUBLE PRECISION"))
             connection.execute(text("ALTER TABLE apartments ADD COLUMN IF NOT EXISTS listing_status VARCHAR(30) NOT NULL DEFAULT 'active'"))
             connection.execute(text("ALTER TABLE apartments ADD COLUMN IF NOT EXISTS source_updated_at TIMESTAMPTZ"))
+            connection.execute(text("ALTER TABLE apartments ADD COLUMN IF NOT EXISTS neighborhood_data JSON"))
+            connection.execute(text("ALTER TABLE apartments ADD COLUMN IF NOT EXISTS neighborhood_checked_at TIMESTAMPTZ"))
             connection.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS uq_apartments_source_external_id ON apartments (source, source_id) WHERE source_id IS NOT NULL"))
         # Remove only the known synthetic sample IDs. Imported numeric listing IDs,
         # manually added records, and their Supabase photo URLs are preserved.

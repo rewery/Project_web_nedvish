@@ -92,7 +92,7 @@ def page_templates(filename):
 
 @app.route('/api/market-stats')
 def market_stats():
-    """Fetch current published Yoshkar-Ola asking-price series from Restate."""
+    """Return the latest published asking-price observations from Restate."""
     import re
     from datetime import datetime
     import requests
@@ -100,29 +100,45 @@ def market_stats():
 
     source_url = "https://yoshkar-ola.restate.ru/graph/"
     try:
-        response = requests.get(source_url, headers={"User-Agent": "FAIR-market-analytics/1.0"}, timeout=15)
+        response = requests.get(
+            source_url,
+            headers={"User-Agent": "Mozilla/5.0 (compatible; FAIR-market-analytics/1.0)"},
+            timeout=20,
+        )
         response.raise_for_status()
         soup = BeautifulSoup(response.text, "html.parser")
     except requests.RequestException:
         app.logger.exception("Could not fetch live Restate statistics")
-        return jsonify({"error": "Источник Restate временно недоступен. Демонстрационные данные не используются."}), 503
+        return jsonify({"error": "Источник Restate временно недоступен."}), 503
 
-    months = {"января":1,"февраля":2,"марта":3,"апреля":4,"мая":5,"июня":6,"июля":7,"августа":8,"сентября":9,"октября":10,"ноября":11,"декабря":12}
+    months = {
+        "января": 1, "февраля": 2, "марта": 3, "апреля": 4,
+        "мая": 5, "июня": 6, "июля": 7, "августа": 8,
+        "сентября": 9, "октября": 10, "ноября": 11, "декабря": 12,
+    }
 
     def parse_date(value):
         match = re.search(r"(\d{1,2})\s+([а-яё]+)\s+(\d{4})", value.lower())
-        if not match or match.group(2) not in months:
+        if not match:
             return None
-        return datetime(int(match.group(3)), months[match.group(2)], int(match.group(1))).date()
+        month = months.get(match.group(2))
+        if not month:
+            return None
+        try:
+            return datetime(int(match.group(3)), month, int(match.group(1))).date()
+        except ValueError:
+            return None
 
     def parse_number(value):
         cleaned = value.replace("\xa0", " ").replace(" ", "").replace(",", ".")
         match = re.search(r"\d+(?:\.\d+)?", cleaned)
         return float(match.group(0)) if match else None
 
+    # Include descendant cells: Restate wraps rows in tbody and may add nested markup.
+    # Actual columns: date, new-buildings price, change, secondary price, change.
     by_date = {}
     for row in soup.find_all("tr"):
-        cells = row.find_all(["td", "th"], recursive=False)
+        cells = row.find_all(["td", "th"])
         if len(cells) < 5:
             continue
         date = parse_date(cells[0].get_text(" ", strip=True))
@@ -132,41 +148,66 @@ def market_stats():
         secondary = parse_number(cells[3].get_text(" ", strip=True))
         if primary is None or secondary is None:
             continue
-        by_date[date.isoformat()] = {"date":date.isoformat(),"new_buildings_price_per_sqm":primary,"secondary_price_per_sqm":secondary}
+        by_date[date.isoformat()] = {
+            "date": date.isoformat(),
+            "new_buildings_price_per_sqm": primary,
+            "secondary_price_per_sqm": secondary,
+        }
 
-    observations = sorted(by_date.values(), key=lambda item:item["date"])[-24:]
+    observations = sorted(by_date.values(), key=lambda item: item["date"])[-24:]
     if len(observations) < 2:
-        app.logger.error("Could not parse a valid Restate time series")
-        return jsonify({"error":"Не удалось извлечь временной ряд Restate. Демонстрационные значения отключены."}), 502
+        app.logger.error(
+            "Restate parser found %s observations; page title=%r",
+            len(observations), soup.title.get_text(" ", strip=True) if soup.title else None,
+        )
+        return jsonify({
+            "error": "Restate загрузился, но временной ряд не удалось разобрать.",
+            "observations_count": len(observations),
+            "source_url": source_url,
+        }), 502
 
     first, latest = observations[0], observations[-1]
+
     def change_percent(key):
         return round((latest[key] / first[key] - 1) * 100, 2)
 
     transaction_benchmarks = {
-        "source_name":"КвартаЛаб по открытым данным Росреестра",
-        "source_url":"https://kvartalab.ru/ceny/goroda/yoshkar-ola",
-        "updated_at":"2026-07-29",
-        "secondary_market":{
-            "2026_q1":{"median_price_per_sqm":95084,"transactions":894},
-            "2026_q2":{"median_price_per_sqm":101945,"transactions":913},
-            "rolling_2025_q3_2026_q2":{"median_price_per_sqm":92661,"independent_observations":2877,"annual_change_percent":17}
-        }
+        "source_name": "КвартаЛаб по открытым данным Росреестра",
+        "source_url": "https://kvartalab.ru/ceny/goroda/yoshkar-ola",
+        "updated_at": "2026-07-29",
+        "secondary_market": {
+            "2026_q1": {"median_price_per_sqm": 95084, "transactions": 894},
+            "2026_q2": {"median_price_per_sqm": 101945, "transactions": 913},
+            "rolling_2025_q3_2026_q2": {
+                "median_price_per_sqm": 92661,
+                "independent_observations": 2877,
+                "annual_change_percent": 17,
+            },
+        },
     }
     return jsonify({
-        "city":"Йошкар-Ола","region":"Республика Марий Эл",
-        "period":first["date"]+" — "+latest["date"],"latest_date":latest["date"],
-        "metric":"asking_price_per_sqm","metric_label":"Цена предложения в объявлениях, ₽/м²",
-        "source_name":"Restate — индекс рынка недвижимости Йошкар-Олы","source_url":source_url,
-        "source_update_frequency":"Restate обновляет индекс примерно раз в две недели",
-        "observations":observations,"latest":latest,
-        "change_from_first_observation_percent":{
-            "new_buildings":change_percent("new_buildings_price_per_sqm"),
-            "secondary":change_percent("secondary_price_per_sqm")
+        "city": "Йошкар-Ола",
+        "region": "Республика Марий Эл",
+        "period": first["date"] + " — " + latest["date"],
+        "latest_date": latest["date"],
+        "metric": "asking_price_per_sqm",
+        "metric_label": "Цена предложения в объявлениях, ₽/м²",
+        "source_name": "Restate — индекс рынка недвижимости Йошкар-Олы",
+        "source_url": source_url,
+        "source_update_frequency": "Restate обновляет индекс примерно раз в две недели",
+        "observations": observations,
+        "latest": latest,
+        "change_from_first_observation_percent": {
+            "new_buildings": change_percent("new_buildings_price_per_sqm"),
+            "secondary": change_percent("secondary_price_per_sqm"),
         },
-        "transaction_benchmarks":transaction_benchmarks,
-        "methodology_note":"Ряд загружается с опубликованной страницы Restate при запросе. Это цены предложения, а не цены зарегистрированных сделок. Сделки Росреестра показаны отдельно по квартальным срезам КвартаЛаб.",
-        "loaded_into_fair":True
+        "transaction_benchmarks": transaction_benchmarks,
+        "methodology_note": (
+            "Ряд загружается с опубликованной страницы Restate при запросе. "
+            "Это цены предложения, а не цены зарегистрированных сделок. "
+            "Сделки Росреестра показаны отдельно по квартальным срезам КвартаЛаб."
+        ),
+        "loaded_into_fair": True,
     })
 
 

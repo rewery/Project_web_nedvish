@@ -61,10 +61,6 @@ def home():
     return send_from_directory(FRONTEND_DIR, 'index.html')
 
 
-@app.route('/upload-photos')
-def upload_photos():
-    return send_from_directory(FRONTEND_DIR, 'upload-photos.html')
-
 
 @app.route('/templates/<path:filename>')
 def page_templates(filename):

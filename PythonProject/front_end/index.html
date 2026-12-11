@@ -167,8 +167,8 @@ section{padding:96px 0;position:relative}
 .mini:hover,.mini:focus-visible{border-color:var(--accent);background:var(--panel2);transform:translateY(-1px);outline:none}
 .mini:focus-visible{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
 .mini .m-art img{width:100%;height:100%;object-fit:cover;display:block}
-.assistant-property-view{position:absolute;inset:0;z-index:30;background:var(--panel);display:flex;flex-direction:column;min-height:0;animation:pop .22s ease both}
-.assistant-property-head{display:flex;align-items:center;gap:12px;padding:13px 16px;border-bottom:1px solid var(--line);background:var(--panel);flex:none}
+.assistant-property-view{position:fixed;inset:0;z-index:10000;background:var(--bg2);color:var(--text);display:flex;flex-direction:column;min-height:0;width:100vw;height:100dvh;overflow:hidden;animation:pop .22s ease both}
+.assistant-property-head{display:flex;align-items:center;gap:14px;padding:14px clamp(16px,3vw,34px);border-bottom:1px solid var(--line);background:var(--bg2);flex:none}.assistant-property-heading{min-width:0;flex:1}.assistant-property-heading small{display:block;color:var(--muted);font-size:11px}.assistant-property-heading b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.assistant-property-x{width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:26px;cursor:pointer}.assistant-property-nav{display:flex;align-items:center;justify-content:center;gap:18px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--bg2);flex:none}.assistant-property-nav button{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:11px;padding:9px 14px;font-weight:700;cursor:pointer}.assistant-property-nav button:disabled{opacity:.35;cursor:not-allowed}.assistant-property-nav span{font-size:12px;color:var(--muted);font-weight:700;min-width:54px;text-align:center}.assistant-property-layout{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(340px,.9fr);gap:clamp(16px,3vw,34px);padding:clamp(14px,2.4vw,30px);min-height:0;flex:1;overflow:hidden}.assistant-property-media{min-height:0;display:flex;flex-direction:column;gap:12px}.assistant-property-scroll{overflow:auto;padding:0 6px 24px 0;min-height:0}.assistant-property-hero{height:100%;min-height:260px;max-height:calc(100dvh - 190px);border-radius:22px;overflow:hidden;background:var(--bg);position:relative}.assistant-property-hero img{width:100%;height:100%;object-fit:contain;display:block}.assistant-gallery-thumbs{flex:none;display:flex;gap:9px;overflow:auto;padding:2px 0 6px}.assistant-gallery-thumbs button{width:88px;height:66px;flex:none;border-radius:11px;overflow:hidden;border:2px solid transparent;padding:0;background:var(--bg);cursor:pointer}.assistant-property-price{font-size:30px;font-weight:850;letter-spacing:-.04em;color:var(--text)}
 .assistant-property-back{border:1px solid var(--line);border-radius:11px;padding:9px 12px;font-weight:700;color:var(--text);background:var(--panel2);white-space:nowrap}
 .assistant-property-head small{display:block;color:var(--muted);font-size:11px}
 .assistant-property-head b{font-size:14px}
@@ -198,7 +198,7 @@ section{padding:96px 0;position:relative}
 .assistant-property-actions a,.assistant-property-actions button{flex:1;text-align:center;padding:12px;border-radius:12px;font-weight:750;font-size:13px}
 .assistant-property-source{background:var(--accent);color:var(--accent-ink)}
 .assistant-property-close{border:1px solid var(--line);background:var(--panel2);color:var(--text)}
-@media(max-width:640px){.assistant-property-hero{height:190px}.assistant-property-scroll{padding:12px}.assistant-property-head{padding:11px 12px}.assistant-property-title{font-size:20px}}
+@media(max-width:760px){.assistant-property-head{padding:10px 12px;gap:8px}.assistant-property-heading b{font-size:13px}.assistant-property-back{padding:8px 10px;font-size:12px}.assistant-property-x{width:36px;height:36px}.assistant-property-nav{gap:8px;padding:8px}.assistant-property-nav button{padding:8px 10px;font-size:11px}.assistant-property-layout{display:flex;flex-direction:column;gap:12px;padding:10px;overflow:auto}.assistant-property-media{flex:none}.assistant-property-hero{height:42vh;min-height:220px;max-height:480px}.assistant-property-scroll{overflow:visible;padding:0 2px 22px}.assistant-gallery-thumbs button{width:70px;height:54px}.assistant-property-price{font-size:25px}.assistant-property-title{font-size:20px}}
 @media(max-width:640px){.chat .chat-head{grid-template-columns:34px minmax(0,1fr) auto;gap:8px;padding:12px 12px}.chat .chat-head>.avatar{width:34px;height:34px}.chat .chat-head>div:nth-child(2)>b{font-size:13px}.chat .chat-head>div:nth-child(2)>span{font-size:10.5px}.chat .chat-head>.chat-reset{font-size:10.5px;padding:7px 8px;max-width:92px;white-space:normal;line-height:1.2;text-align:center}}
 
 .mini .m-art{width:46px;height:46px;border-radius:12px;overflow:hidden;flex:none}
@@ -611,14 +611,14 @@ footer{padding:50px 0 60px;border-top:1px solid var(--line);margin-top:70px}
           <div class="range-values"><span>От <b id="budgetMinO">3,0</b> млн ₽</span><span>До <b id="budgetMaxO">8,0</b> млн ₽</span></div>
           <div class="dual-range" id="budgetRange" style="--range-start:14.3%;--range-end:50%">
             <div class="dual-range-track"></div><div class="dual-range-fill"></div>
-            <input type="range" id="budgetMin" min="1" max="15" step="0.5" value="3" aria-label="Минимальный бюджет, млн рублей">
-            <input type="range" id="budgetMax" min="1" max="15" step="0.5" value="8" aria-label="Максимальный бюджет, млн рублей">
+            <input type="range" id="budgetMin" min="1" max="30" step="0.5" value="3" aria-label="Минимальный бюджет, млн рублей">
+            <input type="range" id="budgetMax" min="1" max="30" step="0.5" value="8" aria-label="Максимальный бюджет, млн рублей">
           </div>
           <p class="range-hint">Перетащите оба края диапазона, чтобы задать минимальную и максимальную стоимость.</p>
         </div>
         <div class="field">
           <div class="field-top"><label for="area">Желаемая площадь</label><output id="areaO">50 м²</output></div>
-          <input type="range" id="area" min="25" max="105" step="1" value="50">
+          <input type="range" id="area" min="25" max="150" step="1" value="50">
           <p style="font-size:12.5px;color:var(--faint)">В пределах ±5 м² оценка максимальная, дальше минус 5 баллов за каждый м².</p>
         </div>
         <div id="crits"></div>
@@ -1145,17 +1145,28 @@ function side(){
  $('#side').innerHTML='<h3>Что нужно для карты</h3><p style="color:var(--muted)">Для отображения реальной карты API должен передавать адрес или координаты каждой квартиры. Текущий frontend не меняет серверные контракты.</p><div class="tag neutral">'+A.length+' квартир в каталоге</div>';
 }
 function renderServerResults(data,target){
- target=target||$('#resList');var rows=Array.isArray(data.results)?data.results:[];
- setText('rej','Найдено: '+(data.count==null?rows.length:data.count)+' · исключено по бюджету: '+(data.rejected_by_budget||0));
- if(!rows.length){target.innerHTML='<div class="empty-state">По этим параметрам квартир не найдено. Измените бюджет или приоритеты.</div>';return}
- target.innerHTML=rows.slice(0,10).map(function(row,index){
-  var rating=row.rating,market=row.market_analysis||{},warning=market.warning&&market.warning.label;
-  var details=(row.criterion_details||[]).map(function(d){return '<div class="data-list-item"><strong>'+esc(d.label)+'</strong><span>'+apiNumber(d.score,1)+'/100 · вес '+apiNumber(d.weight)+'</span></div>'}).join('');
-  var missing=(row.missing_criteria||[]).length?'<p class="rej">Нет данных: '+esc(row.missing_criteria.join(', '))+'</p>':'';
-  var marketText=market.status==='estimated'?'Ориентир '+apiMoney(market.market_price)+' · отклонение '+(market.deviation_percent>0?'+':'')+apiNumber(market.deviation_percent,1)+'%':(market.reason||'Рыночная оценка недоступна');
-  var safeId=String(row.id||('listing-'+index)),p={id:safeId,hue:(safeId.charCodeAt(0)*17)%360};
-  return '<article class="res glass"><span class="rk mono">'+(index+1)+'</span><div class="art">'+art(p)+'</div><div><h4>'+esc(row.title||'Квартира')+' <small>'+esc(safeId)+'</small></h4><div class="price">'+apiMillion(row.price)+'</div><div class="rej">'+(row.rooms==null?'Комнатность не указана':row.rooms+' комн.')+' · '+apiNumber(row.area,1)+' м²</div>'+(warning?'<p class="tag warn" style="margin-top:8px">'+esc(warning)+'</p>':'')+'<p class="rej" style="margin-top:7px">'+esc(marketText)+'</p><p class="rej" style="margin-top:7px">'+esc(row.explanation||'Оценка рассчитана по доступным данным.')+'</p>'+missing+(details?'<details style="margin-top:9px"><summary style="cursor:pointer;color:var(--muted);font-size:13px">Разбивка по критериям</summary><div class="data-list" style="margin-top:10px">'+details+'</div></details>':'')+'</div><div class="ring" style="--p:'+(rating==null?0:Math.max(0,Math.min(100,rating)))+'"><span>'+(rating==null?'—':apiNumber(rating))+'</span></div></article>';
- }).join('');
+ target=target||$('#resList');
+ var rows=Array.isArray(data.results)?data.results:[];
+ setText('rej','Найдено: '+(data.count==null?rows.length:data.count)+' из '+(data.catalog_total==null?'базы':data.catalog_total)+' · исключено по бюджету: '+(data.rejected_by_budget||0));
+ if(!rows.length){
+  target.innerHTML='<div class="empty-state">В активной базе FAIR нет квартир, подходящих под этот диапазон. Проверьте бюджет, площадь и заполненность каталога.</div>';
+  return;
+ }
+ var normalized=rows.map(function(row){
+  var p=normalizeApartment(row);
+  p.preferenceScore=row.rating;
+  p.preferenceReasons=(row.criterion_details||[]).map(function(item){return item.label+': '+apiNumber(item.score,0)+'/100'});
+  p.missingCriteria=row.missing_criteria||[];
+  p.explanation=row.explanation||'Оценка рассчитана по данным объявления.';
+  p.market_analysis=row.market_analysis||null;
+  p.market=row.market_analysis||null;
+  return p;
+ });
+ target.innerHTML=miniCards(normalized,target);
+ bindAssistantListingCards(target);
+ if(data.center_unavailable){
+  statusText('recommendationStatus','Подбор по активным объявлениям базы. Для '+data.center_unavailable+' объектов ещё нет координат адреса: близость к Дому Правительства не учитывалась до геокодирования.');
+ }
 }
 function buildBackendProfile(){
  var map={price:'price',area:'area',cond:'building_condition',metro:'metro',kin:'kindergarten',sch:'school',ctr:'city_center'},priorities={};
@@ -1172,10 +1183,15 @@ async function runRecommendations(){
 $('#runRecommendations')?.addEventListener('click',runRecommendations);
 var assistantListingsById=window.assistantListingsById||Object.create(null);
 window.assistantListingsById=assistantListingsById;
+var assistantListingCollections=window.assistantListingCollections||Object.create(null);
+window.assistantListingCollections=assistantListingCollections;
+var assistantCollectionSeq=0;
 function miniCards(list,chatRoot){
- if(!window.assistantListingsById||typeof window.assistantListingsById!=='object')window.assistantListingsById=Object.create(null);
- assistantListingsById=window.assistantListingsById;
- return list.map(function(p){
+ assistantListingsById=window.assistantListingsById||Object.create(null);
+ assistantListingCollections=window.assistantListingCollections||Object.create(null);
+ var collectionId='fair-list-'+(++assistantCollectionSeq);
+ assistantListingCollections[collectionId]=list.slice();
+ return list.map(function(p,index){
   assistantListingsById[String(p.id)]=p;
   var sourceLabel=p.source==='manual'?'добавлено вручную':'объявление из источника';
   var details=[esc(p.city||''),apiMillion(p.priceRub),p.area==null?'':apiNumber(p.area,1)+' м²',sourceLabel,
@@ -1185,54 +1201,66 @@ function miniCards(list,chatRoot){
    var deviation=Number(market.deviation_percent);
    marketLine='<small class="market-comparison">'+(deviation>0?'Выше':'Ниже')+' оценки аналогов на '+Math.abs(deviation).toFixed(1).replace('.',',')+'% · ориентир '+apiMoney(market.market_price)+'</small>';
   }else if(market&&market.reason){marketLine='<small class="market-comparison">'+esc(market.reason)+'</small>'}
-  var image=art(p);
-  return '<button type="button" class="mini" data-assistant-listing="'+esc(p.id)+'" aria-label="Открыть карточку квартиры '+esc(title(p))+'"><span class="m-art">'+image+'</span><span class="mini-copy"><b>'+esc(title(p))+'</b><small>'+details+'</small>'+marketLine+(p.preferenceScore!=null?'<small class="preference-score">Совпадение с пожеланиями: '+apiNumber(p.preferenceScore,0)+'/100</small>':'')+(reasons?'<small class="preference-reasons">Подходит: '+reasons+'</small>':'')+'<small class="mini-open-hint">Открыть подробную карточку →</small></span></button>';
+  return '<button type="button" class="mini" data-assistant-listing="'+esc(p.id)+'" data-collection-id="'+collectionId+'" data-listing-index="'+index+'" aria-label="Открыть карточку квартиры '+esc(title(p))+'"><span class="m-art">'+art(p)+'</span><span class="mini-copy"><b>'+esc(title(p))+'</b><small>'+details+'</small>'+marketLine+(p.preferenceScore!=null?'<small class="preference-score">Совпадение: '+apiNumber(p.preferenceScore,0)+'/100</small>':'')+(reasons?'<small class="preference-reasons">Подходит: '+reasons+'</small>':'')+'<small class="mini-open-hint">Открыть карточку · '+(index+1)+' из '+list.length+' →</small></span></button>';
  }).join('');
 }
-function openAssistantListing(p,chatRoot){
- if(!p||!chatRoot)return;
- var old=chatRoot.querySelector('.assistant-property-view');if(old)old.remove();
- var photos=(Array.isArray(p.photos)?p.photos:[]).map(function(photo){return typeof photo==='string'?photo:photo&&photo.url}).filter(function(url){return typeof url==='string'&&(url.indexOf('https://')===0||url.indexOf('http://')===0)});
- var safePhotos=photos.map(esc),cover=safePhotos[0]||'';
- var roomText=p.rooms==null?'Комнатность не указана':p.rooms===0?'Студия':p.rooms+'-комнатная квартира';
- var address=[p.address,p.district,p.city].filter(Boolean).join(', ');
- var pricePer=p.priceRub>0&&p.area>0?apiMoney(p.priceRub/p.area)+' / м²':'Нет данных';
- var facts=[
-  ['Площадь',p.area==null?'Не указана':apiNumber(p.area,1)+' м²'],
-  ['Комнатность',p.rooms==null?'Не указана':p.rooms===0?'Студия':String(p.rooms)],
-  ['Этаж',p.floor==null?'Не указан':String(p.floor)+(p.totalFloors?' из '+p.totalFloors:'')],
-  ['Цена за м²',pricePer],
-  ['Тип дома',p.buildingType||'Нет данных'],
-  ['Год постройки',p.yearBuilt||'Нет данных']
- ];
- var reasons=Array.isArray(p.preferenceReasons)?p.preferenceReasons.filter(Boolean):[];
- var missing=Array.isArray(p.missingCriteria)?p.missingCriteria.filter(Boolean):[];
- var explanation=p.explanation||'Квартира попала в результаты по доступным параметрам запроса. Подробности соответствия приведены ниже.';
- var fitItems=reasons.length?reasons.map(function(reason){return '<div class="assistant-fit-item"><span class="fit-dot">✓</span><span>'+esc(reason)+'</span></div>'}).join(''):'<div class="assistant-fit-item"><span class="fit-dot">✓</span><span>'+esc(explanation)+'</span></div>';
- if(missing.length)fitItems+=missing.map(function(reason){return '<div class="assistant-fit-item missing"><span class="fit-dot">!</span><span>Нет данных: '+esc(reason)+'</span></div>'}).join('');
- var source=(p.listingUrl&&/^https?:\/\//i.test(p.listingUrl))?'<a class="assistant-property-source" href="'+esc(p.listingUrl)+'" target="_blank" rel="noopener">Открыть оригинал объявления ↗</a>':'';
- var view=document.createElement('section');view.className='assistant-property-view';view.setAttribute('aria-label','Карточка квартиры');
- view.innerHTML='<div class="assistant-property-head"><button type="button" class="assistant-property-back">← Назад в чат</button><div><small>FAIR · карточка объекта</small><b>Подробная информация</b></div></div><div class="assistant-property-scroll"><div class="assistant-property-hero">'+(cover?'<img class="assistant-property-cover" src="'+cover+'" alt="Фотография квартиры" loading="eager">':'<div class="assistant-no-photo">Фотографии для этого объявления не загружены</div>')+'</div>'+(safePhotos.length>1?'<div class="assistant-gallery-thumbs">'+safePhotos.map(function(url,index){return '<button type="button" data-photo-index="'+index+'" aria-label="Показать фото '+(index+1)+'" aria-pressed="'+(index===0?'true':'false')+'"><img src="'+url+'" alt=""></button>'}).join('')+'</div>':'')+'<h3 class="assistant-property-title">'+esc(roomText)+' · '+(p.area==null?'—':apiNumber(p.area,1)+' м²')+'</h3><div class="assistant-property-price">'+apiMoney(p.priceRub)+'</div><p class="assistant-property-sub">'+esc(address||'Адрес не указан')+'</p><div class="assistant-property-stats">'+facts.map(function(f){return '<div class="assistant-property-stat"><small>'+esc(f[0])+'</small><b>'+esc(String(f[1]))+'</b></div>'}).join('')+'</div><section class="assistant-property-section"><h4>Почему FAIR рекомендует эту квартиру</h4><div class="assistant-fit-list">'+fitItems+'</div></section><section class="assistant-property-section"><h4>Описание объявления</h4><p>'+(p.description?esc(p.description).replace(/\n/g,'<br>'):'Подробное описание в исходном объявлении не указано.')+'</p></section><section class="assistant-property-section"><h4>Условия и дополнительные сведения</h4><p>'+esc([p.cond&&('Состояние: '+p.cond),p.floor!=null&&('Этаж: '+p.floor+(p.totalFloors?' из '+p.totalFloors:'')),p.source==='manual'?'Добавлено вручную':'Данные из источника объявления'].filter(Boolean).join(' · ')||'Дополнительные сведения отсутствуют.')+'</p></section><div class="assistant-property-actions">'+source+'<button type="button" class="assistant-property-close">Вернуться к подбору</button></div></div>';
- chatRoot.appendChild(view);
- view.querySelector('.assistant-property-back').addEventListener('click',function(){view.remove()});
- view.querySelector('.assistant-property-close').addEventListener('click',function(){view.remove()});
- view.querySelectorAll('[data-photo-index]').forEach(function(button){
-  button.addEventListener('click',function(){
-   var index=Number(button.dataset.photoIndex),coverEl=view.querySelector('.assistant-property-cover');
-   if(coverEl&&safePhotos[index])coverEl.src=safePhotos[index];
-   view.querySelectorAll('[data-photo-index]').forEach(function(item){item.setAttribute('aria-pressed',item===button?'true':'false')});
+function openAssistantListing(p,chatRoot,collection,index){
+ if(!p)return;
+ var old=document.querySelector('.assistant-property-view');if(old)old.remove();
+ collection=Array.isArray(collection)&&collection.length?collection:[p];
+ index=Math.max(0,Math.min(collection.length-1,Number(index)||0));
+ var view=document.createElement('section');
+ view.className='assistant-property-view';
+ view.setAttribute('role','dialog');
+ view.setAttribute('aria-modal','true');
+ view.setAttribute('aria-label','Карточка квартиры');
+ function renderCurrent(){
+  p=collection[index];
+  var photos=(Array.isArray(p.photos)?p.photos:[]).map(function(photo){return typeof photo==='string'?photo:photo&&photo.url}).filter(function(url){return typeof url==='string'&&/^https?:\/\//i.test(url)});
+  var safePhotos=photos.map(esc),cover=safePhotos[0]||'';
+  var roomText=p.rooms==null?'Квартира':p.rooms===0?'Студия':p.rooms+'-комнатная квартира';
+  var address=[p.address,p.district,p.city].filter(Boolean).join(', ');
+  var pricePer=p.priceRub>0&&p.area>0?apiMoney(p.priceRub/p.area)+' / м²':'Нет данных';
+  var facts=[['Площадь',p.area==null?'Не указана':apiNumber(p.area,1)+' м²'],['Комнатность',p.rooms==null?'Не указана':p.rooms===0?'Студия':String(p.rooms)],['Этаж',p.floor==null?'Не указан':String(p.floor)+(p.totalFloors?' из '+p.totalFloors:'')],['Цена за м²',pricePer],['Тип дома',p.buildingType||'Нет данных'],['Год постройки',p.yearBuilt||'Нет данных'],['До Дома Правительства',p.ctr!=null?apiNumber(p.ctr,2)+' км':'Нужно геокодировать адрес']];
+  var reasons=Array.isArray(p.preferenceReasons)?p.preferenceReasons.filter(Boolean):[];
+  var missing=Array.isArray(p.missingCriteria)?p.missingCriteria.filter(Boolean):[];
+  var fitItems=reasons.length?reasons.map(function(reason){return '<div class="assistant-fit-item"><span class="fit-dot">✓</span><span>'+esc(reason)+'</span></div>'}).join(''):'<div class="assistant-fit-item"><span class="fit-dot">✓</span><span>'+esc(p.explanation||'Квартира соответствует доступным параметрам запроса.')+'</span></div>';
+  if(missing.length)fitItems+=missing.map(function(reason){return '<div class="assistant-fit-item missing"><span class="fit-dot">!</span><span>Нет данных: '+esc(reason)+'</span></div>'}).join('');
+  var source=(p.listingUrl&&/^https?:\/\//i.test(p.listingUrl))?'<a class="assistant-property-source" href="'+esc(p.listingUrl)+'" target="_blank" rel="noopener">Открыть оригинал объявления ↗</a>':'';
+  var nav=collection.length>1?'<div class="assistant-property-nav"><button type="button" data-card-prev '+(index===0?'disabled':'')+' aria-label="Предыдущая квартира">← Предыдущая</button><span>'+ (index+1)+' / '+collection.length+'</span><button type="button" data-card-next '+(index===collection.length-1?'disabled':'')+' aria-label="Следующая квартира">Следующая →</button></div>':'<div class="assistant-property-nav"><span>Карточка из FAIR</span></div>';
+  view.innerHTML='<header class="assistant-property-head"><button type="button" class="assistant-property-back">← Назад в чат</button><div class="assistant-property-heading"><small>FAIR · карточка объекта</small><b>'+esc(roomText)+' · '+(p.area==null?'—':apiNumber(p.area,1)+' м²')+'</b></div><button type="button" class="assistant-property-x" aria-label="Закрыть карточку">×</button></header>'+nav+'<div class="assistant-property-layout"><div class="assistant-property-media"><div class="assistant-property-hero">'+(cover?'<img class="assistant-property-cover" src="'+cover+'" alt="Фотография квартиры" loading="eager">':'<div class="assistant-no-photo">Фотографии для этого объявления не загружены</div>')+'</div>'+(safePhotos.length>1?'<div class="assistant-gallery-thumbs">'+safePhotos.map(function(url,i){return '<button type="button" data-photo-index="'+i+'" aria-label="Фото '+(i+1)+'" aria-pressed="'+(i===0?'true':'false')+'"><img src="'+url+'" alt=""></button>'}).join('')+'</div>':'')+'</div><div class="assistant-property-scroll"><div class="assistant-property-price">'+apiMoney(p.priceRub)+'</div><p class="assistant-property-sub">'+esc(address||'Адрес не указан')+'</p><div class="assistant-property-stats">'+facts.map(function(f){return '<div class="assistant-property-stat"><small>'+esc(f[0])+'</small><b>'+esc(String(f[1]))+'</b></div>'}).join('')+'</div><section class="assistant-property-section"><h4>Почему FAIR рекомендует эту квартиру</h4><div class="assistant-fit-list">'+fitItems+'</div></section><section class="assistant-property-section"><h4>Описание объявления</h4><p>'+(p.description?esc(p.description).replace(/\n/g,'<br>'):'Подробное описание не указано.')+'</p></section><section class="assistant-property-section"><h4>Дополнительные сведения</h4><p>'+esc([p.cond&&('Состояние: '+p.cond),p.floor!=null&&('Этаж: '+p.floor+(p.totalFloors?' из '+p.totalFloors:'')),p.source==='manual'?'Добавлено вручную':'Объявление из источника'].filter(Boolean).join(' · ')||'Нет данных.')+'</p>'+source+'</section><div class="assistant-property-actions"><button type="button" class="assistant-property-close">Вернуться к переписке</button></div></div></div>';
+  view.querySelector('.assistant-property-back').addEventListener('click',close);
+  view.querySelector('.assistant-property-x').addEventListener('click',close);
+  view.querySelector('.assistant-property-close').addEventListener('click',close);
+  var prev=view.querySelector('[data-card-prev]'),next=view.querySelector('[data-card-next]');
+  if(prev)prev.addEventListener('click',function(){if(index>0){index--;renderCurrent()}});
+  if(next)next.addEventListener('click',function(){if(index<collection.length-1){index++;renderCurrent()}});
+  view.querySelectorAll('[data-photo-index]').forEach(function(button){
+   button.addEventListener('click',function(){
+    var photoIndex=Number(button.dataset.photoIndex),coverEl=view.querySelector('.assistant-property-cover');
+    if(coverEl&&safePhotos[photoIndex])coverEl.src=safePhotos[photoIndex];
+    view.querySelectorAll('[data-photo-index]').forEach(function(item){item.setAttribute('aria-pressed',item===button?'true':'false')});
+   });
   });
- });
+ }
+ function close(){view.remove();document.body.style.overflow='';document.removeEventListener('keydown',onKey);if(chatRoot){var focusTarget=chatRoot.querySelector('[data-assistant-listing]');if(focusTarget)focusTarget.focus()}}
+ function onKey(event){if(event.key==='Escape'){event.preventDefault();close()}else if(event.key==='ArrowRight'&&index<collection.length-1){index++;renderCurrent()}else if(event.key==='ArrowLeft'&&index>0){index--;renderCurrent()}}
+ renderCurrent();
+ document.body.appendChild(view);
+ document.body.style.overflow='hidden';
+ document.addEventListener('keydown',onKey);
  view.querySelector('.assistant-property-back').focus();
 }
-function bindAssistantListingCards(chatRoot){
- var msgs=chatRoot.querySelector('.msgs');if(!msgs||msgs.dataset.listingCardsBound)return;
- msgs.dataset.listingCardsBound='1';
- msgs.addEventListener('click',function(event){
-  var card=event.target.closest('[data-assistant-listing]');if(!card)return;
-  assistantListingsById=window.assistantListingsById||assistantListingsById||Object.create(null);
-  var listing=assistantListingsById[String(card.dataset.assistantListing)];
-  if(listing)openAssistantListing(listing,chatRoot);
+function bindAssistantListingCards(root){
+ var target=root&&root.querySelector&&root.querySelector('.msgs')||root;
+ if(!target||target.dataset.listingCardsBound)return;
+ target.dataset.listingCardsBound='1';
+ target.addEventListener('click',function(event){
+  var card=event.target.closest('[data-assistant-listing]');if(!card||!target.contains(card))return;
+  var collection=(window.assistantListingCollections||{})[card.dataset.collectionId]||[];
+  var index=Number(card.dataset.listingIndex)||0;
+  var listing=collection[index]||(window.assistantListingsById||{})[String(card.dataset.assistantListing)];
+  if(listing)openAssistantListing(listing,root,collection,index);
  });
 }
 

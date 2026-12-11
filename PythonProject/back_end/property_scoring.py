@@ -105,41 +105,89 @@ def price_score_from_market_deviation(deviation_percent: Any) -> float | None:
     return round(max(0.0, min(100.0, 50.0 - deviation * PRICE_SCORE_SLOPE)), 1)
 
 
+def _market_category(rooms: Any, area: Any) -> str | None:
+    """One of ten transparent room-count/area segments used for price comparisons."""
+    room_count = _positive_number(rooms)
+    sqm = _positive_number(area)
+    if room_count is None or sqm is None:
+        return None
+    room_count = int(room_count)
+    if room_count == 0:
+        return "studio"
+    if room_count == 1:
+        return "1_small" if sqm <= 35 else "1_medium" if sqm <= 45 else "1_large"
+    if room_count == 2:
+        return "2_small" if sqm <= 45 else "2_medium" if sqm <= 60 else "2_large"
+    return "3plus_small" if sqm <= 60 else "3plus_medium" if sqm <= 80 else "3plus_large"
+
+
+def _robust_median(values: list[float]) -> float:
+    """Median price/m² with extreme outliers removed using the MAD rule."""
+    center = median(values)
+    deviations = [abs(value - center) for value in values]
+    mad = median(deviations)
+    if mad <= 0:
+        return center
+    limit = 3.0 * 1.4826 * mad
+    kept = [value for value in values if abs(value - center) <= limit]
+    return median(kept or values)
+
+
 def estimate_market_price(property_item: dict[str, Any], all_properties: list[dict[str, Any]]) -> dict[str, Any]:
-    """Оценивает цену по медиане цены/м² аналогов того же района.
+    """Estimate a listing against its room/area segment, preferring same-district peers.
 
-    Аналоги: тот же район, то же число комнат (если задано), площадь в пределах
-    +/-20%. Сам объект исключается. При отсутствии района или достаточных аналогов
-    возвращается status=insufficient_data, без выдуманной оценки.
+    Ten segments are used: studio; three area bands for 1-room, 2-room and 3+-room
+    apartments. District segment peers are preferred, then city segment peers, then
+    a broader same-room-count city group within +/-30% area. The subject is excluded.
     """
-    district = property_item.get("district")
     area = _positive_number(property_item.get("area"))
-    rooms = _positive_number(property_item.get("rooms"))
     price = _positive_number(property_item.get("price"))
-    if not district or area is None or price is None:
-        return _market_unavailable("Не хватает района, площади или цены.")
+    category = _market_category(property_item.get("rooms"), area)
+    city = str(property_item.get("city") or "").strip().casefold()
+    district = str(property_item.get("district") or "").strip().casefold()
+    if area is None or price is None or not city or category is None:
+        return _market_unavailable("Не хватает города, комнатности, площади или цены.")
 
-    peers = []
+    city_peers = []
+    district_peers = []
+    room_peers = []
+    subject_id = property_item.get("id")
     for candidate in all_properties:
-        if candidate is property_item or candidate.get("id") == property_item.get("id"):
+        if candidate is property_item or (subject_id is not None and candidate.get("id") == subject_id):
             continue
-        if str(candidate.get("district", "")).strip().casefold() != str(district).strip().casefold():
+        if str(candidate.get("city") or "").strip().casefold() != city:
             continue
         candidate_area = _positive_number(candidate.get("area"))
         candidate_price = _positive_number(candidate.get("price"))
-        candidate_rooms = _positive_number(candidate.get("rooms"))
         if candidate_area is None or candidate_price is None:
             continue
-        if abs(candidate_area - area) / area > 0.20:
-            continue
-        if rooms is not None and candidate_rooms is not None and abs(candidate_rooms - rooms) > 1:
-            continue
-        peers.append(candidate_price / candidate_area)
+        candidate_category = _market_category(candidate.get("rooms"), candidate_area)
+        price_per_sqm = candidate_price / candidate_area
+        if candidate_category == category:
+            city_peers.append(price_per_sqm)
+            if district and str(candidate.get("district") or "").strip().casefold() == district:
+                district_peers.append(price_per_sqm)
+        candidate_rooms = _positive_number(candidate.get("rooms"))
+        subject_rooms = _positive_number(property_item.get("rooms"))
+        if (subject_rooms is not None and candidate_rooms is not None
+                and int(candidate_rooms) == int(subject_rooms)
+                and abs(candidate_area - area) / area <= 0.30):
+            room_peers.append(price_per_sqm)
 
-    if len(peers) < 3:
-        return _market_unavailable("В этом районе недостаточно сопоставимых квартир (нужно минимум 3 аналога).", len(peers))
+    if len(district_peers) >= 3:
+        peers, scope = district_peers, "район · категория"
+    elif len(city_peers) >= 3:
+        peers, scope = city_peers, "город · категория"
+    elif len(room_peers) >= 3:
+        peers, scope = room_peers, "город · комнатность и площадь"
+    else:
+        return _market_unavailable(
+            "Недостаточно аналогов в категории: нужно минимум 3 объявления.",
+            max(len(district_peers), len(city_peers), len(room_peers)),
+        )
 
-    market_price = median(peers) * area
+    reference_per_sqm = _robust_median(peers)
+    market_price = reference_per_sqm * area
     deviation = (price - market_price) / market_price * 100.0
     warning = None
     if deviation > PRICE_WARNING_THRESHOLD:
@@ -149,12 +197,14 @@ def estimate_market_price(property_item: dict[str, Any], all_properties: list[di
     return {
         "status": "estimated",
         "market_price": round(market_price),
+        "reference_per_sqm": round(reference_per_sqm),
+        "category": category,
+        "scope": scope,
         "deviation_percent": round(deviation, 1),
         "warning": warning,
         "comparable_count": len(peers),
         "price_score": price_score_from_market_deviation(deviation),
     }
-
 
 def score_listing_features(item: dict[str, Any], profile: dict[str, Any]) -> dict[str, float]:
     """Считает доступные оценки критериев, не подменяя отсутствующие данные нулями."""

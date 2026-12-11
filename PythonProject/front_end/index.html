@@ -1293,7 +1293,7 @@ async function ask(q,chatRoot){
 window.fairAsk=function(query,root){return ask(query,root||chatRoots[0])};
 async function loadLiveData(){
  statusText('catalogStatus','Загружаем каталог из базы данных…');
- try{var data=await apiRequest('/api/apartments');A=(data.apartments||[]).map(normalizeApartment);L=A;renderGrid();renderAnalytics();renderCriteria();side();statusText('catalogStatus','Каталог FAIR: '+A.length+' объявлений загружено из базы.')}
+ try{var data=await apiRequest('/api/apartments');A=(data.apartments||[]).map(normalizeApartment);L=A;renderGrid();renderCriteria();side();statusText('catalogStatus','Каталог FAIR: '+A.length+' объявлений загружено из базы.')}
  catch(error){statusText('catalogStatus','Не удалось загрузить каталог: '+error.message,true);$('#grid').innerHTML='<div class="empty-state">Каталог недоступен. Проверьте backend и подключение базы данных.</div>';setText('heroDataNote','Не удалось получить данные с сервера.')}
 }
 var fairGeoMap=null,fairGeoLayer=null;

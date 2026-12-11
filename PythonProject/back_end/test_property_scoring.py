@@ -66,6 +66,28 @@ class PropertyScoringTests(unittest.TestCase):
         self.assertEqual(rows[0]['price'], 3_000_000)
         self.assertEqual(rows[-1]['id'], 'yola-50')
 
+    def test_geo_distance_in_meters_scores_school_and_kindergarten(self):
+        profile = {'target_area': 45}
+        scores = score_listing_features({
+            'area': 46,
+            'school_distance_m': 250,
+            'kindergarten_distance_m': 500,
+        }, profile)
+        self.assertEqual(scores['school'], 75.0)
+        self.assertEqual(scores['kindergarten'], 50.0)
+
+    def test_missing_geo_school_is_not_replaced_by_legacy_minutes(self):
+        profile = {
+            'target_area': 45,
+            'priorities': {'school': {'level': 'high', 'weight': 3}},
+        }
+        scores = score_listing_features({
+            'area': 46,
+            'school_distance_m': None,
+            'school_minutes': None,
+        }, profile)
+        self.assertNotIn('school', scores)
+
     def test_missing_metro_is_not_fabricated(self):
         profile = {'target_area': 45}
         scores = score_listing_features({'area': 46, 'metro_minutes': None}, profile)

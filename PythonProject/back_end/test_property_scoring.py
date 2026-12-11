@@ -88,6 +88,26 @@ class PropertyScoringTests(unittest.TestCase):
         }, profile)
         self.assertNotIn('school', scores)
 
+    def test_successful_geo_check_without_school_gets_zero_score(self):
+        scores = score_listing_features({
+            'area': 46,
+            'school_distance_m': None,
+            'school_geo_checked': True,
+            'kindergarten_distance_m': None,
+            'kindergarten_geo_checked': True,
+        }, {'target_area': 45})
+        self.assertEqual(scores['school'], 0.0)
+        self.assertEqual(scores['kindergarten'], 0.0)
+
+    def test_unverified_geo_data_is_not_treated_as_absence(self):
+        scores = score_listing_features({
+            'area': 46,
+            'school_distance_m': None,
+            'school_geo_checked': False,
+            'school_minutes': None,
+        }, {'target_area': 45})
+        self.assertNotIn('school', scores)
+
     def test_missing_metro_is_not_fabricated(self):
         profile = {'target_area': 45}
         scores = score_listing_features({'area': 46, 'metro_minutes': None}, profile)

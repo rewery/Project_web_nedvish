@@ -1092,6 +1092,22 @@ def _process_interpreted_message(message, previous_filters=None, history=None, i
             **model_soft,
         }
     incoming = _merge_explicit_message_constraints(incoming, message)
+    # A model may hallucinate contextual wishes. Keep proximity preferences only
+    # when the current user message explicitly mentions that amenity and proximity.
+    normalized_request = str(message or "").lower().replace("ё", "е")
+    incoming_soft_preferences = incoming.get("soft_preferences")
+    if isinstance(incoming_soft_preferences, dict):
+        proximity_checks = {
+            "school_nearby": (r"школ\\w*", r"(?:рядом|поближе|недалеко|в шаговой доступности)"),
+            "kindergarten_nearby": (r"(?:детск\\w* сад\\w*|садик\\w*)", r"(?:рядом|поближе|недалеко|в шаговой доступности)"),
+            "city_center": (r"(?:центр|центре)", r"(?:ближе|поближе|рядом|в центре|не на окраине)"),
+        }
+        for preference, (amenity_pattern, proximity_pattern) in proximity_checks.items():
+            if incoming_soft_preferences.get(preference):
+                if not (re.search(amenity_pattern, normalized_request) and re.search(proximity_pattern, normalized_request)):
+                    incoming_soft_preferences.pop(preference, None)
+        if not incoming_soft_preferences:
+            incoming.pop("soft_preferences", None)
     # Enforce explicit natural-language prohibitions even if the model misclassifies them.
     normalized_for_safety = str(message or "").lower().replace("ё", "е")
     hard_first_floor_negative = re.search(

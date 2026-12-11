@@ -814,19 +814,8 @@ function submitHeroSearch(e){
   });
  });
 }
+// Hero quick actions are delegated by the independent safety handler below.
 var heroForm=document.getElementById('heroAsk');
-if(heroForm)heroForm.addEventListener('submit',submitHeroSearch);
-$$('.hero .chip').forEach(function(c){
- c.addEventListener('click',function(){
-  var input=$('#heroInput');
-  if(!input||window.fairBusy)return;
-  var query=(c.dataset.q||'').trim();
-  if(!query)return;
-  if(c.dataset.freshSearch==='true'){assistantFilters={};assistantHistory=[]}
-  input.value=query;
-  submitHeroSearch();
- });
-});
 
 /* ---------- LINE CHART ---------- */
 var series=[131.4627,131.6074],months=['3 ноя','18 ноя'],marketStatsData=null;
@@ -1290,6 +1279,7 @@ async function ask(q,chatRoot){
   msgs.scrollTop=msgs.scrollHeight;
  }
 }
+window.fairAsk=function(query,root){return ask(query,root||chatRoots[0])};
 async function loadLiveData(){
  statusText('catalogStatus','Загружаем каталог из базы данных…');
  try{var data=await apiRequest('/api/apartments');A=(data.apartments||[]).map(normalizeApartment);L=A;renderGrid();renderAnalytics();renderCriteria();side();statusText('catalogStatus','Каталог FAIR: '+A.length+' объявлений загружено из базы.')}
@@ -1363,6 +1353,55 @@ $('#neighborhoodForm')?.addEventListener('submit',runNeighborhoodAnalysis);
 // Load market analytics independently: catalogue/database failure must not hide it.
 renderAnalytics();
 loadLiveData();
+})();
+</script>
+<script>
+/* Reliable hero-to-assistant bridge: independent of the page's main initializer. */
+(function(){
+ 'use strict';
+ function revealAssistant(){
+  var section=document.getElementById('assistant');
+  if(!section)return null;
+  section.querySelectorAll('.reveal').forEach(function(node){node.classList.add('in')});
+  section.scrollIntoView({behavior:'smooth',block:'start'});
+  return section.querySelector('.chat');
+ }
+ function fallbackAsk(query,chat){
+  var box=chat&&chat.querySelector('.msgs');
+  if(!box)return;
+  var user=document.createElement('div');user.className='msg u';user.textContent=query;box.appendChild(user);
+  var pending=document.createElement('div');pending.className='msg a';pending.textContent='Разбираю запрос и проверяю каталог…';box.appendChild(pending);
+  box.scrollTop=box.scrollHeight;
+  fetch('/api/assistant/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:query,filters:{},history:[]})})
+   .then(function(response){if(!response.ok)throw new Error('HTTP '+response.status);return response.json()})
+   .then(function(data){pending.textContent=data.reply||'Ответ получен.'})
+   .catch(function(error){pending.textContent='Не удалось получить ответ: '+error.message+'. Попробуйте ещё раз.'});
+ }
+ function send(query){
+  query=String(query||'').trim();if(!query)return;
+  var chat=revealAssistant();if(!chat)return;
+  var input=chat.querySelector('#chatInput');
+  if(input)input.value=query;
+  requestAnimationFrame(function(){
+   if(typeof window.fairAsk==='function')window.fairAsk(query,chat);
+   else fallbackAsk(query,chat);
+  });
+ }
+ document.addEventListener('click',function(event){
+  var chip=event.target.closest('.hero .chips .chip[data-q]');
+  if(!chip)return;
+  event.preventDefault();event.stopImmediatePropagation();
+  send(chip.dataset.q);
+ },true);
+ document.addEventListener('submit',function(event){
+  if(!event.target||event.target.id!=='heroAsk')return;
+  event.preventDefault();event.stopImmediatePropagation();
+  var input=document.getElementById('heroInput');
+  var query=input&&input.value.trim();if(input)input.value='';
+  send(query);
+ },true);
+ var section=document.getElementById('assistant');
+ if(section)section.querySelectorAll('.reveal').forEach(function(node){node.classList.add('in')});
 })();
 </script>
 </body>

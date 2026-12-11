@@ -577,7 +577,7 @@ footer{padding:50px 0 60px;border-top:1px solid var(--line);margin-top:70px}
     <div class="dash">
       <article class="card glass c-chart reveal">
         <div class="chart-head">
-          <div><h3>Вторичный рынок: динамика цены за м²</h3><p class="sub">Йошкар-Ола · Restate · январь — декабрь 2026</p></div>
+          <div><h3>Вторичный рынок: динамика цены за м²</h3><p class="sub">Йошкар-Ола · Restate · опубликованные срезы 2026</p></div>
           <span class="tag neutral">Цены предложений</span>
         </div>
         <div class="chart" id="lineChart"><div class="tip" id="tip"></div></div>
@@ -1105,16 +1105,16 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closePropert
 $('#propertyToMatch')?.addEventListener('click',closePropertyDetails);
 
 function drawMarketBenchmarks(){
-  var latest=marketStatsData&&marketStatsData.latest||{},tx=marketStatsData&&marketStatsData.transaction_benchmarks||{};
-  var values=[{name:'Вторичный рынок · объявления',value:Number(latest.secondary_price_per_sqm)||0},{name:'Новостройки · объявления',value:Number(latest.new_buildings_price_per_sqm)||0}],max=Math.max.apply(null,values.map(function(x){return x.value}))||1;
-  $('#bars').innerHTML=values.map(function(x){return '<div class="bar-row"><span>'+x.name+'</span><div class="track"><div class="fill" style="width:'+Math.max(3,x.value/max*100)+'%"></div></div><span class="mono">'+apiNumber(x.value/1000,1)+' тыс.</span></div>'}).join('');
-  var q1=tx.secondary_market&&tx.secondary_market['2026_q1'],q2=tx.secondary_market&&tx.secondary_market['2026_q2'],rolling=tx.secondary_market&&tx.secondary_market.rolling_2025_q3_2026_q2;
-  var extra='<p class="property-muted" style="margin-top:12px">Цены предложения в объявлениях, не цены сделок. Эти показатели внешнего источника не смешиваются с ценами объявлений в каталоге FAIR.</p>';
-  if(q1&&q2&&rolling){
-    extra+='<div class="market-deals" style="margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:14px"><b>Отдельно: зарегистрированные сделки</b><p class="property-muted" style="margin-top:6px">Вторичный рынок · медианная цена за м²</p><p style="margin-top:8px">I кв. 2026 — <b>'+apiNumber(q1.median_price_per_sqm)+' ₽/м²</b> · '+apiNumber(q1.transactions)+' сделок</p><p>II кв. 2026 — <b>'+apiNumber(q2.median_price_per_sqm)+' ₽/м²</b> · '+apiNumber(q2.transactions)+' сделок</p><p class="property-muted" style="margin-top:6px">За 3 кв. 2025 — 2 кв. 2026: '+apiNumber(rolling.median_price_per_sqm)+' ₽/м², +'+apiNumber(rolling.annual_change_percent,0)+'% за год. Это отдельная выборка по данным Росреестра.</p><a href="'+tx.source_url+'" target="_blank" rel="noopener" style="color:var(--accent);text-decoration:underline">Источник: '+tx.source_name+'</a></div>';
-  }
-  extra+='<p style="margin-top:10px"><a href="https://yoshkar-ola.restate.ru/graph/" target="_blank" rel="noopener" style="color:var(--accent);text-decoration:underline">Источник цен предложений: Restate</a></p><p class="property-muted" style="margin-top:6px">Опубликованные срезы с 14 января по 2 декабря 2026 года; Restate обновляет индекс примерно раз в две недели.</p>';
-  $('#bars').insertAdjacentHTML('beforeend',extra);
+  var latest=marketStatsData&&marketStatsData.latest||{};
+  var values=[
+    {name:'Вторичный рынок · объявления',value:Number(latest.secondary_price_per_sqm)||0},
+    {name:'Новостройки · объявления',value:Number(latest.new_buildings_price_per_sqm)||0}
+  ],max=Math.max.apply(null,values.map(function(x){return x.value}))||1;
+  $('#bars').innerHTML=values.map(function(x){
+    return '<div class="bar-row"><span>'+x.name+'</span><div class="track"><div class="fill" style="width:'+Math.max(3,x.value/max*100)+'%"></div></div><span class="mono">'+apiNumber(x.value/1000,1)+' тыс.</span></div>';
+  }).join('')+
+  '<p class="property-muted" style="margin-top:14px">Показаны цены предложения в объявлениях, а не цены зарегистрированных сделок. В FAIR сохранён проверенный срез Restate от '+new Date(marketStatsData.latest_date+'T00:00:00').toLocaleDateString('ru-RU')+'. Данные не обновляются автоматически.</p>'+
+  '<p style="margin-top:10px"><a href="'+marketStatsData.source_url+'" target="_blank" rel="noopener" style="color:var(--accent);text-decoration:underline">Источник: '+marketStatsData.source_name+'</a></p>';
 }
 function fair(){
  var input=$('#fairRange');if(!input||input.disabled||!catalogMedian)return;
@@ -1133,7 +1133,7 @@ function renderAnalytics(){
  var cities={};A.forEach(function(p){if(p.city)cities[p.city]=true});
  setText('heroListings',String(A.length));setText('heroCities',String(Object.keys(cities).length));setText('heroGaugeValue',String(A.length));
  setText('heroDataNote','В каталоге FAIR '+A.length+' реальных объявлений. Рыночные показатели ниже получены из отдельного внешнего источника.');
- apiRequest('/api/market-stats?refresh=20261210', {cache:'no-store'}).then(function(data){
+ apiRequest('/api/market-stats', {cache:'no-store'}).then(function(data){
   if(!data||!Array.isArray(data.observations)||!data.latest)throw new Error('Некорректный формат статистики');
   var latest=data.latest,observations=data.observations;
   marketStatsData=data;

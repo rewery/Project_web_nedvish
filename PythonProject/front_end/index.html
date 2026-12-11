@@ -1280,6 +1280,7 @@ function render(){
  setText('areaO',ta+' м²');
 }
 function fairCategory(p){
+ if(p.rooms===null||p.rooms===undefined||p.rooms==='')return null;
  var rooms=Number(p.rooms),area=Number(p.area);
  if(!Number.isFinite(rooms)||!Number.isFinite(area)||area<=0)return null;
  if(rooms===0)return 'studio';

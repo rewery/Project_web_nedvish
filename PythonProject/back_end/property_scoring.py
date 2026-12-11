@@ -171,6 +171,8 @@ def score_listing_features(item: dict[str, Any], profile: dict[str, Any]) -> dic
     kindergarten_distance = item.get("kindergarten_distance_m")
     if kindergarten_distance is not None:
         kindergarten = proximity_score(kindergarten_distance, unit="meters")
+    elif item.get("kindergarten_geo_checked") is True:
+        kindergarten = 0.0
     else:
         kindergarten = proximity_score(item.get("kindergarten_minutes"), unit="minutes")
     if kindergarten is not None:
@@ -178,6 +180,8 @@ def score_listing_features(item: dict[str, Any], profile: dict[str, Any]) -> dic
     school_distance = item.get("school_distance_m")
     if school_distance is not None:
         school = proximity_score(school_distance, unit="meters")
+    elif item.get("school_geo_checked") is True:
+        school = 0.0
     else:
         school = proximity_score(item.get("school_minutes"), unit="minutes")
     if school is not None:

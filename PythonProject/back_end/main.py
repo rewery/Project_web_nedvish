@@ -311,25 +311,22 @@ def recommendations_evaluate_demo():
                     continue
                 latitude, longitude = row.get("latitude"), row.get("longitude")
                 try:
+                    address_key = " ".join(
+                        str(part) for part in (row.get("city"), row.get("address")) if part
+                    ).casefold()
+                    if address_key not in geo_cache:
+                        geo_cache[address_key] = analyze_neighborhood(", ".join(
+                            str(part) for part in (row.get("city"), row.get("address")) if part
+                        ))
+                    geo = geo_cache[address_key]
+                    geo_latitude = float(geo["location"]["lat"])
+                    geo_longitude = float(geo["location"]["lon"])
                     if latitude is None or longitude is None:
-                        address_key = " ".join(str(part) for part in (row.get("city"), row.get("address")) if part).casefold()
-                        if address_key not in geo_cache:
-                            geo_cache[address_key] = analyze_neighborhood(", ".join(
-                                str(part) for part in (row.get("city"), row.get("address")) if part
-                            ))
-                        geo = geo_cache[address_key]
-                        latitude = float(geo["location"]["lat"])
-                        longitude = float(geo["location"]["lon"])
+                        latitude, longitude = geo_latitude, geo_longitude
                         apartment = db.session.get(Apartment, str(row.get("id")))
                         if apartment is not None:
                             apartment.latitude = latitude
                             apartment.longitude = longitude
-                    else:
-                        # Coordinates are already known; query the same Geo service
-                        # by address to retrieve actual nearby schools/kindergartens.
-                        geo = analyze_neighborhood(", ".join(
-                            str(part) for part in (row.get("city"), row.get("address")) if part
-                        ))
                     geo_checked += 1
                     school_distances = [
                         int(place["distance_m"]) for place in geo.get("places", [])

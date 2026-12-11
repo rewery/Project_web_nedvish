@@ -1343,9 +1343,12 @@ $('#propertyModal')?.addEventListener('click',function(e){if(e.target===this)clo
 document.addEventListener('keydown',function(e){if(e.key==='Escape')closePropertyDetails()});
 $('#propertyToMatch')?.addEventListener('click',closePropertyDetails);
 
-function renderAnalytics(){
+function updateCatalogHeroMetrics(){
  var cities={};A.forEach(function(p){if(p.city)cities[p.city]=true});
  setText('heroListings',String(A.length));setText('heroCities',String(Object.keys(cities).length));
+}
+function renderAnalytics(){
+ updateCatalogHeroMetrics();
  setText('heroDataNote','В каталоге FAIR '+A.length+' реальных объявлений. Рыночные показатели ниже получены из отдельного внешнего источника.');
  apiRequest('/api/market-stats', {cache:'no-store'}).then(function(data){
   if(!data||!Array.isArray(data.observations)||!data.latest)throw new Error('Некорректный формат статистики');
@@ -1633,7 +1636,7 @@ async function ask(q,chatRoot){
 window.fairAsk=function(query,root){return ask(query,root||chatRoots[0])};
 async function loadLiveData(){
  statusText('catalogStatus','Загружаем каталог из базы данных…');
- try{var data=await apiRequest('/api/apartments?refresh='+Date.now(),{cache:'no-store'});A=(data.apartments||[]).map(normalizeApartment);L=A;renderGrid();renderCriteria();side();statusText('catalogStatus','Из PostgreSQL загружено '+A.length+' активных объявлений FAIR.')}
+ try{var data=await apiRequest('/api/apartments?refresh='+Date.now(),{cache:'no-store'});A=(data.apartments||[]).map(normalizeApartment);L=A;updateCatalogHeroMetrics();renderGrid();renderCriteria();side();statusText('catalogStatus','Из PostgreSQL загружено '+A.length+' активных объявлений FAIR.')}
  catch(error){statusText('catalogStatus','Не удалось загрузить каталог: '+error.message,true);$('#grid').innerHTML='<div class="empty-state">Каталог недоступен. Проверьте backend и подключение базы данных.</div>';setText('heroDataNote','Не удалось получить данные с сервера.')}
 }
 // Load market analytics independently: catalogue/database failure must not hide it.

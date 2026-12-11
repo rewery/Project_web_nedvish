@@ -471,6 +471,26 @@ footer{padding:50px 0 60px;border-top:1px solid var(--line);margin-top:70px}
  .assistant-gallery-thumbs button{width:76px;height:56px}
 }
 
+
+/* FINAL override: large apartment photo must be landscape, never portrait-stretched.
+   Scoped to the full-screen listing view so mini-card thumbnails remain unchanged. */
+.assistant-property-view .assistant-property-layout{align-items:start!important}
+.assistant-property-view .assistant-property-media{width:100%!important;min-width:0!important;min-height:0!important;height:auto!important;align-self:start!important}
+.assistant-property-view .assistant-property-hero{display:block!important;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;aspect-ratio:4/3!important;overflow:hidden!important;border-radius:20px!important}
+.assistant-property-view .assistant-property-hero img,
+.assistant-property-view .assistant-property-hero .assistant-property-cover{display:block!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;aspect-ratio:4/3!important;object-fit:cover!important;object-position:center!important}
+.assistant-property-view .assistant-gallery-thumbs{display:flex!important;flex:none!important;max-height:82px!important;overflow-x:auto!important;overflow-y:hidden!important}
+.assistant-property-view .assistant-gallery-thumbs button{width:88px!important;height:64px!important;flex:0 0 88px!important}
+.assistant-property-view .assistant-gallery-thumbs img{width:100%!important;height:100%!important;object-fit:cover!important}
+@media(max-width:760px){
+ .assistant-property-view .assistant-property-layout{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:12px!important;overflow:auto!important}
+ .assistant-property-view .assistant-property-media{width:100%!important;flex:none!important}
+ .assistant-property-view .assistant-property-hero{width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;aspect-ratio:4/3!important}
+ .assistant-property-view .assistant-property-hero img,
+ .assistant-property-view .assistant-property-hero .assistant-property-cover{width:100%!important;height:100%!important;aspect-ratio:4/3!important;object-fit:cover!important}
+ .assistant-property-view .assistant-gallery-thumbs button{width:76px!important;height:56px!important;flex-basis:76px!important}
+}
+
 /* Keep the market chart card fitted to its own content instead of stretching
    to the height of the KPI column and leaving a large blank area below it. */
 #analytics .dash{align-items:start}

@@ -60,9 +60,12 @@ def area_score(actual_area: Any, target_area: Any) -> float | None:
 
 
 def proximity_score(minutes_or_km: Any, *, unit: str) -> float | None:
-    """Временная стартовая шкала, вынесенная отдельно для последующей калибровки."""
-    value = _positive_number(minutes_or_km)
-    if value is None:
+    """Шкала близости; нулевая дистанция/время является валидным значением."""
+    try:
+        value = float(minutes_or_km)
+    except (TypeError, ValueError):
+        return None
+    if value < 0:
         return None
     # Линейная шкала MVP: 0 = 100, 30 минут / 10 км = 0.
     limit = 30.0 if unit == "minutes" else 10.0 if unit == "km" else 1000.0 if unit == "meters" else None

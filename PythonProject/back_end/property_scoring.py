@@ -148,8 +148,8 @@ def estimate_market_price(property_item: dict[str, Any], all_properties: list[di
     category = _market_category(property_item.get("rooms"), area)
     city = str(property_item.get("city") or "").strip().casefold()
     district = str(property_item.get("district") or "").strip().casefold()
-    if area is None or price is None or not city or category is None:
-        return _market_unavailable("Не хватает города, комнатности, площади или цены.")
+    if area is None or price is None or category is None or (not city and not district):
+        return _market_unavailable("Не хватает города/района, комнатности, площади или цены.")
 
     city_peers = []
     district_peers = []
@@ -158,7 +158,11 @@ def estimate_market_price(property_item: dict[str, Any], all_properties: list[di
     for candidate in all_properties:
         if candidate is property_item or (subject_id is not None and candidate.get("id") == subject_id):
             continue
-        if str(candidate.get("city") or "").strip().casefold() != city:
+        candidate_city = str(candidate.get("city") or "").strip().casefold()
+        candidate_district = str(candidate.get("district") or "").strip().casefold()
+        if city and candidate_city != city:
+            continue
+        if not city and (not district or candidate_district != district):
             continue
         candidate_area = _positive_number(candidate.get("area"))
         candidate_price = _positive_number(candidate.get("price"))

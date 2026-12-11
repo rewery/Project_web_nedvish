@@ -1132,7 +1132,7 @@ function renderAnalytics(){
   var chartSub=document.querySelector('#analytics .c-chart .sub');
   if(chartSub)chartSub.textContent='Йошкар-Ола · Restate · '+data.period+' · '+observations.length+' опубликованных срезов';
   var dateLabel=new Date(latest.date+'T00:00:00').toLocaleDateString('ru-RU');
-  document.querySelectorAll('#analytics .c-kpi .tag').forEach(function(tag){tag.textContent='Йошкар-Ола · '+dateLabel});
+
   setText('heroDataNote','С 14 января по 2 декабря 2026: вторичный рынок '+(change.secondary>0?'+':'')+apiNumber(change.secondary,1)+'%; новостройки '+(change.new_buildings>0?'+':'')+apiNumber(change.new_buildings,1)+'%. В каталоге FAIR '+A.length+' реальных объявлений.');
  }).catch(function(error){
   console.error('FAIR market statistics failed to load:',error);

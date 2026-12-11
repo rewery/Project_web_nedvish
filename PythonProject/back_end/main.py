@@ -341,6 +341,10 @@ def recommendations_evaluate_demo():
                     ]
                     row["school_distance_m"] = min(school_distances) if school_distances else None
                     row["kindergarten_distance_m"] = min(kindergarten_distances) if kindergarten_distances else None
+                    # A successful map query with no matching school/kindergarten
+                    # means "not found within 1 km", not "criterion unverified".
+                    row["school_geo_checked"] = True
+                    row["kindergarten_geo_checked"] = True
                     # При активном гео-приоритете не подменяем отсутствие объекта
                     # устаревшими/демонстрационными минутами из объявления.
                     row["school_minutes"] = None
@@ -349,6 +353,8 @@ def recommendations_evaluate_demo():
                     geo_failed += 1
                     row["school_distance_m"] = None
                     row["kindergarten_distance_m"] = None
+                    row["school_geo_checked"] = False
+                    row["kindergarten_geo_checked"] = False
                     row["school_minutes"] = None
                     row["kindergarten_minutes"] = None
             try:
@@ -399,6 +405,7 @@ def recommendations_evaluate_demo():
                 "year_built", "latitude", "longitude", "center_km",
                 "kindergarten_minutes", "school_minutes", "building_condition",
                 "school_distance_m", "kindergarten_distance_m",
+                "school_geo_checked", "kindergarten_geo_checked",
             ):
                 result[field] = source.get(field)
 
@@ -412,7 +419,7 @@ def recommendations_evaluate_demo():
             "center_unavailable": sum(1 for row in properties if row.get("center_km") is None),
             "geo_education_checked": geo_checked,
             "geo_education_failed": geo_failed,
-            "geo_education_radius_m": 500
+            "geo_education_radius_m": 1000
         })
 
     except SQLAlchemyError:

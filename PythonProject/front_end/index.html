@@ -422,37 +422,6 @@ footer{padding:50px 0 60px;border-top:1px solid var(--line);margin-top:70px}
 .property-dialog-foot{display:flex;justify-content:flex-end;gap:10px;padding:0 26px 24px}
 @media(max-width:640px){.property-modal{padding:10px;align-items:end}.property-dialog{max-height:92vh;border-radius:22px 22px 14px 14px}.property-dialog-head,.property-dialog-body{padding:18px}.property-dialog-body{grid-template-columns:1fr}.property-analysis{grid-column:auto}.property-dialog-foot{padding:0 18px 18px}.property-visual,.property-visual .art{min-height:180px}}
 
-/* NEIGHBORHOOD GEO ANALYSIS */
-.neighborhood-panel{padding:26px;border-radius:var(--r);border:1px solid var(--line);box-shadow:var(--shadow)}
-.neighborhood-form label{display:block;font-weight:700;font-size:14px;margin-bottom:9px}
-.neighborhood-input-row{display:grid;grid-template-columns:1fr auto;gap:12px}
-.neighborhood-input-row input{width:100%;min-width:0;border:1px solid var(--line);background:var(--bg2);border-radius:14px;padding:14px 16px;outline:none}
-.neighborhood-input-row input:focus{border-color:var(--accent)}
-.neighborhood-status{color:var(--muted);font-size:13px;margin-top:12px}
-.neighborhood-summary{padding:15px 17px;border:1px solid var(--line);border-radius:15px;background:var(--panel2);color:var(--text);font-size:13px;line-height:1.65;margin:16px 0}
-.neighborhood-stats{display:flex;flex-wrap:wrap;gap:9px;margin:22px 0}
-.neighborhood-stat{padding:10px 13px;border:1px solid var(--line);background:var(--panel2);border-radius:13px;font-size:13px}
-.neighborhood-stat b{font-family:var(--mono);font-size:16px;margin-right:5px}
-.neighborhood-layout{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(280px,.8fr);gap:16px;align-items:stretch}
-.neighborhood-map-wrap{min-width:0;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:var(--bg2)}
-#fairGeoMap{height:460px;width:100%;z-index:1}
-.neighborhood-map-caption{padding:10px 13px;color:var(--muted);font-size:11px;border-top:1px solid var(--line)}
-.neighborhood-places{min-width:0;max-height:500px;overflow:auto;border:1px solid var(--line);border-radius:18px;padding:16px;background:var(--bg2)}
-.neighborhood-places-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:10px}
-.neighborhood-places-head h3{font-size:16px}
-.neighborhood-places-head span{font-size:12px;color:var(--muted)}
-.neighborhood-category{margin:14px 0 7px;color:var(--accent);font-size:11px;text-transform:uppercase;letter-spacing:.08em;font-weight:800}
-.neighborhood-place{padding:10px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;font-size:13px}
-.neighborhood-place:last-child{border-bottom:0}
-.neighborhood-place strong{display:block;font-size:13px}
-.neighborhood-place small{display:block;color:var(--muted);margin-top:3px;font-size:11px}
-.neighborhood-place-distance{white-space:nowrap;color:var(--mint);font-family:var(--mono);font-size:11px}
-.neighborhood-disclaimer{margin-top:13px;color:var(--faint);font-size:11px;line-height:1.55}
-@media(max-width:850px){.neighborhood-layout{grid-template-columns:1fr}.neighborhood-places{max-height:420px}}
-@media(max-width:600px){.neighborhood-panel{padding:16px}.neighborhood-input-row{grid-template-columns:1fr}.neighborhood-input-row .btn{width:100%}#fairGeoMap{height:340px}.neighborhood-stats{gap:6px}.neighborhood-stat{padding:8px 10px}}
-
-.catalog-fair-line{font-size:12px;line-height:1.45;color:var(--muted);margin-top:7px;min-height:34px}.prop[role=button]{cursor:pointer}.prop[role=button]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-
 /* FAIR listing cards: concise mini labels and proportionate property photography */
 .mini .mini-copy{min-width:0;flex:1}
 .mini .mini-copy>b{font-size:14px;line-height:1.35}
@@ -734,29 +703,6 @@ footer{padding:50px 0 60px;border-top:1px solid var(--line);margin-top:70px}
       </div>
     </div>
     <p class="status-line" id="catalogStatus" aria-live="polite">Загружаем каталог…</p><div class="grid" id="grid"></div>
-  </div>
-</section>
-
-<!-- MAP -->
-<section id="map">
-  <div class="wrap">
-    <div class="sec-head reveal"><span class="eyebrow">Геоаналитика района</span><h2>Посмотрите, что<br>находится рядом</h2><p class="lead">Укажите адрес дома. FAIR подключится к нашему Geo-сервису, найдёт координаты и покажет нанесённые на OpenStreetMap объекты в радиусе 500 метров.</p></div>
-    <div class="neighborhood-panel glass reveal">
-      <form id="neighborhoodForm" class="neighborhood-form">
-        <label for="neighborhoodAddress">Адрес дома</label>
-        <div class="neighborhood-input-row"><input id="neighborhoodAddress" type="text" autocomplete="street-address" placeholder="Йошкар-Ола, Ленинский проспект, 24" required><button class="btn btn-primary" id="neighborhoodSubmit" type="submit">Анализировать район <span aria-hidden="true">↗</span></button></div>
-      </form>
-      <p class="neighborhood-status" id="neighborhoodStatus" role="status" aria-live="polite">Можно проверить любой адрес вручную. Когда в карточке квартиры будет указан адрес, анализ района можно будет запустить прямо из карточки.</p>
-      <div id="neighborhoodResult" hidden>
-        <div class="neighborhood-summary" id="neighborhoodSummary" aria-live="polite"></div>
-        <div class="neighborhood-stats" id="neighborhoodStats"></div>
-        <div class="neighborhood-layout">
-          <div class="neighborhood-map-wrap"><div id="fairGeoMap" aria-label="Карта объектов рядом с домом"></div><p class="neighborhood-map-caption">Центральная метка — выбранный дом. Расстояния рассчитаны по прямой.</p></div>
-          <aside class="neighborhood-places"><div class="neighborhood-places-head"><h3>Объекты рядом</h3><span id="neighborhoodPlacesCount"></span></div><div id="neighborhoodPlacesList"></div></aside>
-        </div>
-        <p class="neighborhood-disclaimer" id="neighborhoodDisclaimer"></p>
-      </div>
-    </div>
   </div>
 </section>
 
@@ -1179,8 +1125,7 @@ function openPropertyDetails(id){
   var sourceLink=(p.listingUrl.indexOf('https://')===0||p.listingUrl.indexOf('http://')===0)?'<p style="margin-top:8px"><a href="'+esc(p.listingUrl)+'" target="_blank" rel="noopener" style="color:var(--accent)">Открыть источник объявления ↗</a></p>':'';
   var photoGallery=Array.isArray(p.photos)&&p.photos.length?'<div class="property-photo-gallery">'+p.photos.map(function(photo){var url=typeof photo==='string'?photo:photo&&photo.url;return typeof url==='string'&&(url.indexOf('https://')===0||url.indexOf('http://')===0)?'<img src="'+esc(url)+'" alt="Фото квартиры" loading="lazy" referrerpolicy="no-referrer">':''}).join('')+'</div>':'';
   $('#propertyDialogBody').innerHTML='<div class="property-visual"><div class="art">'+art(p)+'</div></div>'+photoGallery+'<div><div class="property-muted">Цена в объявлении</div><div class="property-price">'+apiMoney(p.priceRub)+'</div><span class="tag neutral">'+esc(p.city||'Город не указан')+'</span><div class="property-stat-grid"><div class="property-stat"><span>Комнатность</span><b>'+(p.rooms==null?'Не указана':p.rooms===0?'Студия':p.rooms)+'</b></div><div class="property-stat"><span>Площадь</span><b>'+apiNumber(p.area,1)+' м²</b></div><div class="property-stat"><span>Цена за м²</span><b>'+(pricePer===null?'—':apiMoney(pricePer))+'</b></div><div class="property-stat"><span>Состояние</span><b>'+esc(p.cond||'Не указано')+'</b></div></div><p style="margin-top:10px">'+esc(addressLabel||'Адрес пока не указан')+'</p><p class="property-muted" style="margin-top:6px">'+esc(buildingDetails)+'</p>'+sourceLink+'</div><div class="property-analysis"><h4>Сравнение с каталогом FAIR</h4><span class="tag '+kind+'">'+verdict+'</span><p>'+explain+'</p><p style="margin-top:8px">'+(reference===null?'Медиана каталога пока недоступна: недостаточно сопоставимых объявлений.':'Медиана объявлений по городу: '+apiMoney(reference)+' за м². Отклонение: '+(deviation>0?'+':'')+apiNumber(deviation,1)+'%.')+'</p><p style="margin-top:8px;font-size:12px">Это предварительное сравнение по текущему каталогу, а не независимая оценка рыночной стоимости.</p></div><div class="property-analysis"><h4>Окружение и характеристики</h4><div class="property-stat-grid"><div class="property-stat"><span>До детского сада</span><b>'+apiNumber(p.kin)+' мин</b></div><div class="property-stat"><span>До школы</span><b>'+apiNumber(p.sch)+' мин</b></div><div class="property-stat"><span>Расстояние до центра</span><b id="propertyCenterDistance">'+(p.ctr!=null?apiNumber(p.ctr,2)+' км':(p.address?'Определяем по адресу…':'Нет адреса'))+'</b></div><div class="property-stat"><span>Источник</span><b>'+(p.source==='manual'?'Добавлено вручную':'Объявление из источника')+'</b></div></div></div>';
-  $('#propertyDialogBody').insertAdjacentHTML('beforeend','<div class="property-analysis"><h4>Анализ района</h4><p>Посмотреть инфраструктуру, жилые дома и объекты рядом с этим адресом.</p><button class="btn btn-primary" id="propertyAnalyzeNeighborhood" type="button" '+(p.address?'':'disabled')+'>Анализировать окружение</button></div>'+(p.description?'<div class="property-analysis"><h4>Описание</h4><p>'+esc(p.description)+'</p></div>':''));
-  var geoButton=$('#propertyAnalyzeNeighborhood');if(geoButton)geoButton.addEventListener('click',function(){if(!p.address)return;$('#neighborhoodAddress').value=[p.city,p.address].filter(Boolean).join(', ');closePropertyDetails();document.querySelector('#neighborhoodForm').scrollIntoView({behavior:'smooth',block:'start'});runNeighborhoodAnalysis()});
+  $('#propertyDialogBody').insertAdjacentHTML('beforeend',(p.description?'<div class="property-analysis"><h4>Описание</h4><p>'+esc(p.description)+'</p></div>':''));
  var modal=$('#propertyModal');modal.classList.add('open');modal.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';$('#propertyClose').focus();
  var centerValue=$('#propertyCenterDistance');
  if(centerValue&&p.ctr==null&&p.address&&!p._centerLoading){

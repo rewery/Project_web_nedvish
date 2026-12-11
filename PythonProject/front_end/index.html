@@ -1,35 +1,4 @@
-function fairCategory(p){
- var rooms=Number(p.rooms),area=Number(p.area);
- if(!Number.isFinite(rooms)||!Number.isFinite(area)||area<=0)return null;
- if(rooms===0)return 'studio';
- if(rooms===1)return area<=35?'1_small':area<=45?'1_medium':'1_large';
- if(rooms===2)return area<=45?'2_small':area<=60?'2_medium':'2_large';
- if(rooms>=3)return area<=60?'3plus_small':area<=80?'3plus_medium':'3plus_large';
- return null;
-}
-function robustMedian(values){
- var center=medianOf(values),deviations=values.map(function(value){return Math.abs(value-center)}),mad=medianOf(deviations);
- if(!(mad>0))return center;
- var limit=3*1.4826*mad,kept=values.filter(function(value){return Math.abs(value-center)<=limit});
- return medianOf(kept.length?kept:values);
-}
-function fairCatalogAnalysis(p){
- var category=fairCategory(p),area=Number(p.area),price=Number(p.priceRub);
- if(!category||!(area>0&&price>0))return null;
- var sameCity=A.filter(function(item){return String(item.id)!==String(p.id)&&String(item.city||'').trim().toLowerCase()===String(p.city||'').trim().toLowerCase()&&item.priceRub>0&&item.area>0});
- var categoryPeers=sameCity.filter(function(item){return fairCategory(item)===category});
- var sameDistrict=categoryPeers.filter(function(item){return p.district&&String(item.district||'').trim().toLowerCase()===String(p.district).trim().toLowerCase()});
- var roomPeers=sameCity.filter(function(item){return Number(item.rooms)===Number(p.rooms)&&Math.abs(Number(item.area)-area)/area<=.30});
- var comparable,scope;
- if(sameDistrict.length>=3){comparable=sameDistrict;scope='район · категория'}
- else if(categoryPeers.length>=3){comparable=categoryPeers;scope='город · категория'}
- else if(roomPeers.length>=3){comparable=roomPeers;scope='город · комнатность и площадь'}
- else return null;
- var perSqm=robustMedian(comparable.map(function(item){return item.priceRub/item.area}));
- if(!(perSqm>0))return null;
- var deviation=(price/area-perSqm)/perSqm*100;
- return {medianPerSqm:perSqm,fairPrice:perSqm*area,deviation:deviation,count:comparable.length,scope:scope,category:category};
-}<!doctype html>
+<!doctype html>
 <html lang="ru">
 <head>
 <meta charset="utf-8">
@@ -1310,15 +1279,37 @@ function render(){
  setText('budgetO','от '+budget.min.toFixed(1).replace('.',',')+' до '+budget.max.toFixed(1).replace('.',',')+' млн ₽');
  setText('areaO',ta+' м²');
 }
+function fairCategory(p){
+ var rooms=Number(p.rooms),area=Number(p.area);
+ if(!Number.isFinite(rooms)||!Number.isFinite(area)||area<=0)return null;
+ if(rooms===0)return 'studio';
+ if(rooms===1)return area<=35?'1_small':area<=45?'1_medium':'1_large';
+ if(rooms===2)return area<=45?'2_small':area<=60?'2_medium':'2_large';
+ if(rooms>=3)return area<=60?'3plus_small':area<=80?'3plus_medium':'3plus_large';
+ return null;
+}
+function robustMedian(values){
+ var center=medianOf(values),deviations=values.map(function(value){return Math.abs(value-center)}),mad=medianOf(deviations);
+ if(!(mad>0))return center;
+ var limit=3*1.4826*mad,kept=values.filter(function(value){return Math.abs(value-center)<=limit});
+ return medianOf(kept.length?kept:values);
+}
 function fairCatalogAnalysis(p){
- var sameCity=A.filter(function(item){return String(item.id)!==String(p.id)&&item.city===p.city&&item.priceRub>0&&item.area>0});
- var sameDistrict=p.district?sameCity.filter(function(item){return item.district===p.district}):[];
- var comparable=sameDistrict.length>=3?sameDistrict:sameCity;
- if(comparable.length<3||!(p.priceRub>0&&p.area>0))return null;
- var reference=medianOf(comparable.map(function(item){return item.priceRub/item.area}));
- if(!(reference>0))return null;
- var actual=p.priceRub/p.area,deviation=(actual-reference)/reference*100;
- return {medianPerSqm:reference,fairPrice:reference*p.area,deviation:deviation,count:comparable.length,scope:sameDistrict.length>=3?'район':'город'};
+ var category=fairCategory(p),area=Number(p.area),price=Number(p.priceRub);
+ if(!category||!(area>0&&price>0))return null;
+ var sameCity=A.filter(function(item){return String(item.id)!==String(p.id)&&String(item.city||'').trim().toLowerCase()===String(p.city||'').trim().toLowerCase()&&item.priceRub>0&&item.area>0});
+ var categoryPeers=sameCity.filter(function(item){return fairCategory(item)===category});
+ var sameDistrict=categoryPeers.filter(function(item){return p.district&&String(item.district||'').trim().toLowerCase()===String(p.district).trim().toLowerCase()});
+ var roomPeers=sameCity.filter(function(item){return Number(item.rooms)===Number(p.rooms)&&Math.abs(Number(item.area)-area)/area<=.30});
+ var comparable,scope;
+ if(sameDistrict.length>=3){comparable=sameDistrict;scope='район · категория'}
+ else if(categoryPeers.length>=3){comparable=categoryPeers;scope='город · категория'}
+ else if(roomPeers.length>=3){comparable=roomPeers;scope='город · комнатность и площадь'}
+ else return null;
+ var perSqm=robustMedian(comparable.map(function(item){return item.priceRub/item.area}));
+ if(!(perSqm>0))return null;
+ var deviation=(price/area-perSqm)/perSqm*100;
+ return {medianPerSqm:perSqm,fairPrice:perSqm*area,deviation:deviation,count:comparable.length,scope:scope,category:category};
 }
 function renderGrid(){
  var roomFilter=Number($('#roomChips .chip[aria-pressed="true"]')?.dataset.r||0),sort=$('#sort')?.value||'dev';

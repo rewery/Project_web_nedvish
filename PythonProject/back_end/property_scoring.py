@@ -107,9 +107,12 @@ def price_score_from_market_deviation(deviation_percent: Any) -> float | None:
 
 def _market_category(rooms: Any, area: Any) -> str | None:
     """One of ten transparent room-count/area segments used for price comparisons."""
-    room_count = _positive_number(rooms)
-    sqm = _positive_number(area)
-    if room_count is None or sqm is None:
+    try:
+        room_count = float(rooms)
+        sqm = float(area)
+    except (TypeError, ValueError):
+        return None
+    if room_count < 0 or sqm <= 0 or not room_count < float("inf") or not sqm < float("inf"):
         return None
     room_count = int(room_count)
     if room_count == 0:

@@ -695,6 +695,7 @@ def update_apartment(apartment_id):
             }), 400
 
         metadata = validate_listing_metadata(data)
+        original_geo_address = (apartment.city, apartment.address)
         for field, value in data.items():
             if field in metadata_fields:
                 continue
@@ -766,6 +767,13 @@ def update_apartment(apartment_id):
 
         for field, value in metadata.items():
             setattr(apartment, field, value)
+
+        if (apartment.city, apartment.address) != original_geo_address:
+            apartment.neighborhood_data = None
+            apartment.neighborhood_checked_at = None
+            apartment.latitude = None
+            apartment.longitude = None
+            apartment.center_km = None
 
         db.session.commit()
 

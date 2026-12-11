@@ -908,8 +908,8 @@ var CR=[
  {k:'area',n:'Площадь',s:'Близость к целевой',i:'i-area'},
  {k:'cond',n:'Состояние дома',s:'Дом и подъезд',i:'i-building'},
  {k:'metro',n:'Метро',s:'В городе нет метро',i:'i-metro',off:1},
- {k:'kin',n:'Детские сады',s:'Минут пешком',i:'i-kid'},
- {k:'sch',n:'Школы',s:'Минут пешком',i:'i-school'},
+ {k:'kin',n:'Детские сады',s:'Реальное расстояние по карте',i:'i-kid'},
+ {k:'sch',n:'Школы',s:'Реальное расстояние по карте',i:'i-school'},
  {k:'ctr',n:'Близость к центру',s:'Километры',i:'i-center'}
 ];
 var LV=[['Не важно',0],['Невысокий',1],['Средний',2],['Очень важен',3]];
@@ -1233,7 +1233,7 @@ function buildBackendProfile(){
 async function runRecommendations(){
  statusText('recommendationStatus','Рассчитываем подбор на сервере…');$('#resList').innerHTML='';
  try{var data=await apiRequest('/api/recommendations/evaluate-catalog',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({profile:buildBackendProfile()})});
-  renderServerResults(data);statusText('recommendationStatus','Подбор рассчитан по '+(data.catalog_total||data.count||0)+' активным объявлениям FAIR.'+(data.center_unavailable?' Для '+data.center_unavailable+' адресов координаты ещё не получены. Откройте карточки, чтобы геокодировать адреса.':''));
+  renderServerResults(data);statusText('recommendationStatus','Подбор рассчитан по '+(data.catalog_total||data.count||0)+' активным объявлениям FAIR.'+(data.geo_education_checked?' Проверено по карте адресов: '+data.geo_education_checked+'. Радиус поиска школ и садов — '+data.geo_education_radius_m+' м.':'')+(data.geo_education_failed?' Не удалось проверить геоданные для '+data.geo_education_failed+' квартир.':'')+(data.center_unavailable?' Для '+data.center_unavailable+' адресов координаты центра ещё не получены.':''));
  }catch(error){statusText('recommendationStatus','Не удалось рассчитать подбор: '+error.message,true);$('#resList').innerHTML='<div class="empty-state">Проверьте доступность backend и базы данных.</div>'}
 }
 $('#runRecommendations')?.addEventListener('click',runRecommendations);

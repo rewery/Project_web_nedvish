@@ -819,8 +819,12 @@ if(heroForm)heroForm.addEventListener('submit',submitHeroSearch);
 $('.hero .chip').forEach(function(c){
  c.addEventListener('click',function(){
   var input=$('#heroInput');
+  if(!input||window.fairBusy)return;
+  var query=(c.dataset.q||'').trim();
+  if(!query)return;
   if(c.dataset.freshSearch==='true'){assistantFilters={};assistantHistory=[]}
-  if(input){input.value=c.dataset.q;input.focus()}
+  input.value=query;
+  submitHeroSearch();
  });
 });
 

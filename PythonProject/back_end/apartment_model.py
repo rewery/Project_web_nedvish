@@ -37,6 +37,8 @@ class Apartment(db.Model):
     longitude = db.Column(db.Float, nullable=True)
     listing_status = db.Column(db.String(30), nullable=False, default="active")
     source_updated_at = db.Column(db.DateTime(timezone=True), nullable=True)
+    neighborhood_data = db.Column(db.JSON, nullable=True)
+    neighborhood_checked_at = db.Column(db.DateTime(timezone=True), nullable=True)
 
     def to_dict(self):
         return {
@@ -66,4 +68,6 @@ class Apartment(db.Model):
             "longitude": self.longitude,
             "listing_status": self.listing_status,
             "source_updated_at": self.source_updated_at.isoformat() if self.source_updated_at else None,
+            "neighborhood_data": self.neighborhood_data,
+            "neighborhood_checked_at": self.neighborhood_checked_at.isoformat() if self.neighborhood_checked_at else None,
         }

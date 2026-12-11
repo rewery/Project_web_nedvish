@@ -234,7 +234,7 @@ def recommendations_evaluate():
         for item in filtered:
             row = dict(item)
             row['criterion_scores'] = score_listing_features(row, profile)
-            row['market_analysis'] = estimate_market_price(row, filtered)
+            row['market_analysis'] = estimate_market_price(row, properties)
             price_score = row['market_analysis'].get('price_score')
             if price_score is not None:
                 row['criterion_scores']['price'] = price_score
@@ -447,7 +447,7 @@ def recommendations_evaluate_demo():
 
             row['market_analysis'] = estimate_market_price(
                 row,
-                filtered
+                properties
             )
 
             price_score = row['market_analysis'].get('price_score')

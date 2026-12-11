@@ -1,5 +1,5 @@
 import unittest
-from property_scoring import area_score, filter_by_budget, estimate_market_price, score_listing_features, price_score_from_market_deviation
+from property_scoring import area_score, filter_by_budget, estimate_market_price, score_listing_features, price_score_from_market_deviation, proximity_score
 import json
 from pathlib import Path
 
@@ -65,6 +65,10 @@ class PropertyScoringTests(unittest.TestCase):
         self.assertEqual(len(rows), 50)
         self.assertEqual(rows[0]['price'], 3_000_000)
         self.assertEqual(rows[-1]['id'], 'yola-50')
+
+    def test_zero_distance_is_a_valid_best_score(self):
+        self.assertEqual(proximity_score(0, unit="meters"), 100.0)
+        self.assertEqual(proximity_score(0, unit="km"), 100.0)
 
     def test_geo_distance_in_meters_scores_school_and_kindergarten(self):
         profile = {'target_area': 45}

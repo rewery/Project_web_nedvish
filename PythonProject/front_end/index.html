@@ -1297,7 +1297,7 @@ function robustMedian(values){
 function fairCatalogAnalysis(p){
  var category=fairCategory(p),area=Number(p.area),price=Number(p.priceRub);
  if(!category||!(area>0&&price>0))return null;
- var sameCity=A.filter(function(item){return String(item.id)!==String(p.id)&&String(item.city||'').trim().toLowerCase()===String(p.city||'').trim().toLowerCase()&&item.priceRub>0&&item.area>0});
+ var sameCity=A.filter(function(item){return String(item.id)!==String(p.id)&&item.listingStatus==='active'&&String(item.city||'').trim().toLowerCase()===String(p.city||'').trim().toLowerCase()&&item.priceRub>0&&item.area>0});
  var categoryPeers=sameCity.filter(function(item){return fairCategory(item)===category});
  var sameDistrict=categoryPeers.filter(function(item){return p.district&&String(item.district||'').trim().toLowerCase()===String(p.district).trim().toLowerCase()});
  var roomPeers=sameCity.filter(function(item){return Number(item.rooms)===Number(p.rooms)&&Math.abs(Number(item.area)-area)/area<=.30});
@@ -1309,7 +1309,8 @@ function fairCatalogAnalysis(p){
  var perSqm=robustMedian(comparable.map(function(item){return item.priceRub/item.area}));
  if(!(perSqm>0))return null;
  var deviation=(price/area-perSqm)/perSqm*100;
- return {medianPerSqm:perSqm,fairPrice:perSqm*area,deviation:deviation,count:comparable.length,scope:scope,category:category};
+ var categoryLabels={studio:'Студии',1_small:'1-комнатные до 35 м²',1_medium:'1-комнатные 36–45 м²',1_large:'1-комнатные от 46 м²',2_small:'2-комнатные до 45 м²',2_medium:'2-комнатные 46–60 м²',2_large:'2-комнатные от 61 м²',3plus_small:'3+ комнаты до 60 м²',3plus_medium:'3+ комнаты 61–80 м²',3plus_large:'3+ комнаты от 81 м²'};
+ return {medianPerSqm:perSqm,fairPrice:perSqm*area,deviation:deviation,count:comparable.length,scope:scope,category:category,categoryLabel:categoryLabels[category]||category};
 }
 function renderGrid(){
  var roomFilter=Number($('#roomChips .chip[aria-pressed="true"]')?.dataset.r||0),sort=$('#sort')?.value||'dev';
@@ -1336,7 +1337,7 @@ function openPropertyDetails(id){
  var titleText=p.rooms==null?'Квартира':(p.rooms===0?'Студия':p.rooms+'-комнатная квартира');
  var pricePer=p.priceRub>0&&p.area>0?p.priceRub/p.area:null;
  var fair=p.fair||fairCatalogAnalysis(p),reference=fair?fair.medianPerSqm:null,deviation=fair?fair.deviation:null;
- var verdict='Недостаточно данных для сравнения',kind='neutral',explain=fair?'Цена за м² сравнивается с медианой объявлений FAIR в категории «'+fair.category+'» ('+fair.scope+'). Это ориентир по ценам предложений, не оценка цены сделки.':'В каталоге пока недостаточно сопоставимых объявлений в категории этой квартиры.';
+ var verdict='Недостаточно данных для сравнения',kind='neutral',explain=fair?'Цена за м² сравнивается с медианой объявлений FAIR в категории «'+(fair.categoryLabel||fair.category)+'» ('+fair.scope+'). Это ориентир по ценам предложений, не оценка цены сделки.':'В каталоге пока недостаточно сопоставимых объявлений в категории этой квартиры.';
  if(deviation!==null){if(deviation < -10){verdict='Ниже ориентира FAIR';kind='good';explain='Цена объявления ниже расчётного ориентира категории на '+Math.abs(deviation).toFixed(1)+'%.'}else if(deviation>10){verdict='Выше ориентира FAIR';kind='warn';explain='Цена объявления выше расчётного ориентира категории на '+deviation.toFixed(1)+'%.'}else{verdict='Близко к ориентиру FAIR';kind='good';explain='Цена объявления находится в пределах 10% от категорийного ориентира.'}}
  $('#propertyDialogTitle').textContent=titleText+' · '+apiNumber(p.area,1)+' м²';
   var addressLabel=[p.address,p.district,p.city].filter(Boolean).join(', ');

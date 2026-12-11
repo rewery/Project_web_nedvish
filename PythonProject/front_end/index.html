@@ -1363,6 +1363,7 @@ loadLiveData();
   var section=document.getElementById('assistant');
   if(!section)return null;
   section.querySelectorAll('.reveal').forEach(function(node){node.classList.add('in')});
+  window.location.hash='assistant';
   section.scrollIntoView({behavior:'smooth',block:'start'});
   return section.querySelector('.chat');
  }
@@ -1380,11 +1381,13 @@ loadLiveData();
  function send(query){
   query=String(query||'').trim();if(!query)return;
   var chat=revealAssistant();if(!chat)return;
+  // The prompt is sent as a chat message; the composer must stay empty.
   var input=chat.querySelector('#chatInput');
-  if(input)input.value=query;
+  if(input)input.value='';
   requestAnimationFrame(function(){
    if(typeof window.fairAsk==='function')window.fairAsk(query,chat);
    else fallbackAsk(query,chat);
+   if(input)input.value='';
   });
  }
  document.addEventListener('click',function(event){

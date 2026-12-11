@@ -174,9 +174,13 @@ def estimate_market_price(property_item: dict[str, Any], all_properties: list[di
             city_peers.append(price_per_sqm)
             if district and str(candidate.get("district") or "").strip().casefold() == district:
                 district_peers.append(price_per_sqm)
-        candidate_rooms = _positive_number(candidate.get("rooms"))
-        subject_rooms = _positive_number(property_item.get("rooms"))
-        if (subject_rooms is not None and candidate_rooms is not None
+        try:
+            candidate_rooms = float(candidate.get("rooms"))
+            subject_rooms = float(property_item.get("rooms"))
+        except (TypeError, ValueError):
+            candidate_rooms = subject_rooms = None
+        if (candidate_rooms is not None and subject_rooms is not None
+                and 0 <= candidate_rooms < float("inf") and 0 <= subject_rooms < float("inf")
                 and int(candidate_rooms) == int(subject_rooms)
                 and abs(candidate_area - area) / area <= 0.30):
             room_peers.append(price_per_sqm)

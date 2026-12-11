@@ -286,6 +286,8 @@ def recommendations_evaluate_demo():
         properties = []
         for apartment in apartments:
             row = apartment.to_dict()
+            row["neighborhood_data"] = apartment.neighborhood_data
+            row["neighborhood_checked_at"] = apartment.neighborhood_checked_at.isoformat() if apartment.neighborhood_checked_at else None
             # Не используем старое текстовое поле center_km как географический факт:
             # центр вычисляется только по координатам геокодированного адреса.
             row["center_km"] = _distance_to_government_center_km(
@@ -385,6 +387,7 @@ def recommendations_evaluate_demo():
                         row["latitude"] = geo_latitude
                     if row.get("longitude") is None:
                         row["longitude"] = geo_longitude
+                    row["center_km"] = _distance_to_government_center_km(row.get("latitude"), row.get("longitude"))
                     row["neighborhood_data"] = geo
                     row["neighborhood_checked_at"] = now.isoformat()
                     geo_checked += 1

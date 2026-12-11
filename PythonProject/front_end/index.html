@@ -1012,7 +1012,12 @@ function drawMap(){
   });
 }
 function side(){
-  var p=sel,sc=scores(p,p.area),rows=[['Цена к рынку',sc.price],['Состояние',sc.cond],['Детсад',sc.kin],['Школа',sc.sch],['Центр',sc.ctr]];
+  var p=sel;
+  if(!p){
+    $('#side').innerHTML='<div class="map-empty-inner"><h3>Каталог загружается</h3><p>Карточка выбранной квартиры появится после загрузки объявлений.</p></div>';
+    return;
+  }
+  var sc=scores(p,p.area),rows=[['Цена к рынку',sc.price],['Состояние',sc.cond],['Детсад',sc.kin],['Школа',sc.sch],['Центр',sc.ctr]];
   $('#side').innerHTML='<div class="art">'+art(p)+'</div><div><span class="tag neutral" style="margin-bottom:10px">'+p.id+'</span><h3>'+title(p)+'</h3></div><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="mono" style="font-size:24px;font-weight:600">'+fmt(p.price)+' млн ₽</span>'+devTag(p)+'</div><div class="sc">'+rows.map(function(r){return '<div><span>'+r[0]+'</span><span class="t"><i style="width:'+Math.round(r[1])+'%"></i></span><em>'+Math.round(r[1])+'</em></div>'}).join('')+'</div><a class="btn btn-ghost" href="#match">В подбор <svg class="i"><use href="#i-arrow"/></svg></a>';
 }
 $$('.map-ui .chip').forEach(function(c){c.addEventListener('click',function(){layer=c.dataset.l;$$('.map-ui .chip').forEach(function(x){x.setAttribute('aria-pressed',x===c)});drawMap()})});

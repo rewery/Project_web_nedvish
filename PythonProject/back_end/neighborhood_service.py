@@ -1,13 +1,26 @@
 """Интеграция FAIR с отдельным сервисом геоаналитики Property Geo MVP."""
 from __future__ import annotations
 
+import copy
 import os
+import threading
+import time
 from typing import Any
 
 import requests
 
 
 DEFAULT_GEO_SERVICE_URL = "https://property-geo-mvp.onrender.com"
+NEIGHBORHOOD_CACHE_TTL_SECONDS = 86400
+NEIGHBORHOOD_CACHE_MAX_ENTRIES = 512
+_neighborhood_cache = {}
+_neighborhood_cache_lock = threading.Lock()
+
+
+def clear_neighborhood_cache():
+    with _neighborhood_cache_lock:
+        _neighborhood_cache.clear()
+
 
 
 class NeighborhoodServiceError(RuntimeError):
@@ -19,12 +32,20 @@ class NeighborhoodServiceError(RuntimeError):
 def analyze_neighborhood(address: str) -> dict[str, Any]:
     """Запрашивает геокодирование и POI у принадлежащего проекту Geo-сервиса."""
     base_url = os.getenv("GEO_SERVICE_URL", DEFAULT_GEO_SERVICE_URL).rstrip("/")
+    cache_key = (base_url, " ".join(address.split()).casefold())
+    now = time.monotonic()
+    with _neighborhood_cache_lock:
+        cached = _neighborhood_cache.get(cache_key)
+        if cached and now - cached[0] < NEIGHBORHOOD_CACHE_TTL_SECONDS:
+            return copy.deepcopy(cached[1])
+        if cached:
+            _neighborhood_cache.pop(cache_key, None)
     try:
         response = requests.post(
             f"{base_url}/api/analyze",
             json={"address": address},
             headers={"Accept": "application/json"},
-            timeout=(5, 28),
+            timeout=(3, 10),
         )
     except requests.Timeout as exc:
         raise NeighborhoodServiceError(
@@ -79,7 +100,7 @@ def analyze_neighborhood(address: str) -> dict[str, Any]:
         if valid:
             closest[category] = min(valid, key=lambda item: item["distance_m"])
 
-    return {
+    result = {
         "location": location,
         "radius_m": payload.get("radius_m", 500),
         "total": payload.get("total", len(places)),
@@ -94,3 +115,12 @@ def analyze_neighborhood(address: str) -> dict[str, Any]:
             "buildings": "Жилые дома показываются только если они нанесены на OpenStreetMap и имеют адрес или название.",
         },
     }
+    with _neighborhood_cache_lock:
+        expired = [key for key, value in _neighborhood_cache.items() if now - value[0] >= NEIGHBORHOOD_CACHE_TTL_SECONDS]
+        for key in expired:
+            _neighborhood_cache.pop(key, None)
+        if len(_neighborhood_cache) >= NEIGHBORHOOD_CACHE_MAX_ENTRIES:
+            oldest_key = min(_neighborhood_cache, key=lambda key: _neighborhood_cache[key][0])
+            _neighborhood_cache.pop(oldest_key, None)
+        _neighborhood_cache[cache_key] = (time.monotonic(), copy.deepcopy(result))
+    return result

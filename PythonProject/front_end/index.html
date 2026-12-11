@@ -1180,7 +1180,7 @@ function renderServerResults(data,target){
   target.innerHTML='<div class="empty-state">В активной базе FAIR нет квартир, подходящих под этот диапазон. Проверьте бюджет, площадь и заполненность каталога.</div>';
   return;
  }
- var normalized=rows.map(function(row){
+ var normalized=rows.slice(0,10).map(function(row){
   var p=normalizeApartment(row);
   p.preferenceScore=row.rating;
   p.preferenceReasons=(row.criterion_details||[]).map(function(item){return item.label+': '+apiNumber(item.score,0)+'/100'});

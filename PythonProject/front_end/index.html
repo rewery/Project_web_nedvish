@@ -517,6 +517,8 @@ footer{padding:50px 0 60px;border-top:1px solid var(--line);margin-top:70px}
 .assistant-property-hero .assistant-photo-next{right:12px}
 .assistant-property-hero .assistant-photo-count{position:absolute;right:12px;bottom:12px;z-index:2;padding:5px 9px;border-radius:20px;background:rgba(0,0,0,.62);color:#fff;font-size:12px;font-weight:700}
 .assistant-property-hero .assistant-photo-prev:focus-visible,.assistant-property-hero .assistant-photo-next:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.assistant-property-view .assistant-property-hero .assistant-photo-prev,.assistant-property-view .assistant-property-hero .assistant-photo-next{display:grid!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}
+.assistant-property-view .assistant-property-hero .assistant-photo-prev:disabled,.assistant-property-view .assistant-property-hero .assistant-photo-next:disabled{opacity:.45!important;cursor:default!important}
 </style>
 </head>
 <body>
@@ -1079,12 +1081,34 @@ function apiRequest(url,options){return fetch(url,options||{}).then(function(r){
 function setText(id,value){var el=document.getElementById(id);if(el)el.textContent=value}
 function statusText(id,value,error){var el=document.getElementById(id);if(el){el.textContent=value;el.style.color=error?'var(--rose)':''}}
 function title(p){return p.rooms==null?'Комнатность не указана · '+(p.area==null?'площадь не указана':p.area+' м²'):(p.rooms===0?'Студия':p.rooms+'-комн.')+' · '+(p.area==null?'площадь не указана':p.area+' м²');}
+function normalizePhotoList(){
+ var output=[];
+ function add(value){
+  if(value==null)return;
+  if(typeof value==='string'){
+   var trimmed=value.trim();
+   if((trimmed.charAt(0)==='['||trimmed.charAt(0)==='{')){
+    try{add(JSON.parse(trimmed));return}catch(e){}
+   }
+   if(/^https?:\/\//i.test(trimmed)&&output.indexOf(trimmed)===-1)output.push(trimmed);
+   return;
+  }
+  if(Array.isArray(value)){value.forEach(add);return}
+  if(typeof value==='object'){
+   var nested=value.photos||value.images||value.image_urls||value.photo_urls||value.gallery||value.items;
+   if(nested){add(nested);return}
+   add(value.url||value.image_url||value.src||value.original_url||value.photo_url||value.image||value.href||value.link);
+  }
+ }
+ for(var i=0;i<arguments.length;i++)add(arguments[i]);
+ return output;
+}
 function normalizeApartment(p){
  var floor=p.floor!=null?p.floor:(p.floor_number!=null?p.floor_number:p.floorNumber);
  var totalFloors=p.total_floors!=null?p.total_floors:(p.totalFloors!=null?p.totalFloors:p.floors_total);
  return {id:String(p.id||'listing'),rooms:p.rooms,price:Number(p.price||0)/1000000,priceRub:Number(p.price||0),area:p.area,cond:p.building_condition||'не указано',
  kin:p.kindergarten_minutes,sch:p.school_minutes,schoolDistanceM:p.school_distance_m,kindergartenDistanceM:p.kindergarten_distance_m,schoolGeoChecked:p.school_geo_checked===true,kindergartenGeoChecked:p.kindergarten_geo_checked===true,ctr:p.center_km,metro:p.metro_minutes,floor:floor,totalFloors:totalFloors,city:p.city||'',source:p.source||'demo',
- address:p.address||'',district:p.district||'',buildingType:p.building_type||'',yearBuilt:p.year_built||null,description:p.description||'',photos:Array.isArray(p.photos)?p.photos:[],listingUrl:p.listing_url||'',latitude:p.latitude,longitude:p.longitude,listingStatus:p.listing_status||'active',
+ address:p.address||'',district:p.district||'',buildingType:p.building_type||'',yearBuilt:p.year_built||null,description:p.description||'',photos:normalizePhotoList(p.photos,p.images,p.image_urls,p.photo_urls,p.gallery,p.image,p.photo_url),listingUrl:p.listing_url||'',latitude:p.latitude,longitude:p.longitude,listingStatus:p.listing_status||'active',
  market:p.market_analysis||null,market_analysis:p.market_analysis||null,dev:p.market_analysis&&p.market_analysis.deviation_percent!=null?p.market_analysis.deviation_percent:null,preferenceScore:p.preference_score,preferenceReasons:p.preference_reasons||[],missingCriteria:p.missing_criteria||[],explanation:p.explanation||'',hue:(String(p.id||'x').charCodeAt(0)*17)%360};
 }
 function render(){
@@ -1294,7 +1318,7 @@ function openAssistantListing(p,chatRoot,collection,index){
  view.setAttribute('aria-label','Карточка квартиры');
  function renderCurrent(){
   p=collection[index];
-  var photos=(Array.isArray(p.photos)?p.photos:[]).map(function(photo){return typeof photo==='string'?photo:photo&&(photo.url||photo.image_url||photo.src||photo.original_url)}).filter(function(url,index,list){return typeof url==='string'&&/^https?:\/\//i.test(url)&&list.indexOf(url)===index});
+  var photos=normalizePhotoList(p.photos,p.images,p.image_urls,p.photo_urls,p.gallery,p.image,p.photo_url);
   var safePhotos=photos.map(esc),cover=safePhotos[0]||'';
   var floorValue=p.floor!=null?p.floor:(p.floor_number!=null?p.floor_number:p.floorNumber);
   var totalFloorsValue=p.totalFloors!=null?p.totalFloors:(p.total_floors!=null?p.total_floors:p.floors_total);
@@ -1308,7 +1332,7 @@ function openAssistantListing(p,chatRoot,collection,index){
   if(missing.length)fitItems+=missing.map(function(reason){return '<div class="assistant-fit-item missing"><span class="fit-dot">!</span><span>Нет данных: '+esc(reason)+'</span></div>'}).join('');
   var source=(p.listingUrl&&/^https?:\/\//i.test(p.listingUrl))?'<a class="assistant-property-source" href="'+esc(p.listingUrl)+'" target="_blank" rel="noopener">Открыть оригинал объявления ↗</a>':'';
   var nav=collection.length>1?'<div class="assistant-property-nav"><button type="button" data-card-prev '+(index===0?'disabled':'')+' aria-label="Предыдущая квартира">← Предыдущая</button><span>'+ (index+1)+' / '+collection.length+'</span><button type="button" data-card-next '+(index===collection.length-1?'disabled':'')+' aria-label="Следующая квартира">Следующая →</button></div>':'<div class="assistant-property-nav"><span>Карточка из FAIR</span></div>';
-  view.innerHTML='<header class="assistant-property-head"><button type="button" class="assistant-property-back">← Назад</button><div class="assistant-property-heading"><small>FAIR · карточка объекта</small><b>'+esc(roomText)+' · '+(p.area==null?'—':apiNumber(p.area,1)+' м²')+'</b></div><button type="button" class="assistant-property-x" aria-label="Закрыть карточку">×</button></header>'+nav+'<div class="assistant-property-layout"><div class="assistant-property-media"><div class="assistant-property-hero">'+(cover?'<img class="assistant-property-cover" src="'+cover+'" alt="Фотография квартиры" loading="eager">':'<div class="assistant-no-photo">Фотографии для этого объявления не загружены</div>')+(safePhotos.length>1?'<button type="button" class="assistant-photo-prev" aria-label="Предыдущее фото">‹</button><button type="button" class="assistant-photo-next" aria-label="Следующее фото">›</button><span class="assistant-photo-count">1 / '+safePhotos.length+'</span>':'')+'</div>'+(safePhotos.length>1?'<div class="assistant-gallery-thumbs">'+safePhotos.map(function(url,i){return '<button type="button" data-photo-index="'+i+'" aria-label="Фото '+(i+1)+'" aria-pressed="'+(i===0?'true':'false')+'"><img src="'+url+'" alt=""></button>'}).join('')+'</div>':'')+'</div><div class="assistant-property-scroll"><div class="assistant-property-price">'+apiMoney(p.priceRub)+'</div><p class="assistant-property-sub">'+esc(address||'Адрес не указан')+'</p><div class="assistant-property-stats">'+facts.map(function(f){return '<div class="assistant-property-stat"><small>'+esc(f[0])+'</small><b>'+esc(String(f[1]))+'</b></div>'}).join('')+'</div><section class="assistant-property-section"><h4>Почему FAIR рекомендует эту квартиру</h4><div class="assistant-fit-list">'+fitItems+'</div></section><section class="assistant-property-section"><h4>Описание объявления</h4><p>'+(p.description?esc(p.description).replace(/\n/g,'<br>'):'Подробное описание не указано.')+'</p></section><section class="assistant-property-section"><h4>Дополнительные сведения</h4><p>'+esc([p.cond&&('Состояние: '+p.cond),p.floor!=null&&('Этаж: '+p.floor+(p.totalFloors?' из '+p.totalFloors:'')),p.source==='manual'?'Добавлено вручную':'Объявление из источника'].filter(Boolean).join(' · ')||'Нет данных.')+'</p>'+source+'</section><div class="assistant-property-actions"><button type="button" class="assistant-property-close" data-favorite-toggle aria-pressed="false">Добавить в избранное</button></div></div></div>';
+  view.innerHTML='<header class="assistant-property-head"><button type="button" class="assistant-property-back">← Назад</button><div class="assistant-property-heading"><small>FAIR · карточка объекта</small><b>'+esc(roomText)+' · '+(p.area==null?'—':apiNumber(p.area,1)+' м²')+'</b></div><button type="button" class="assistant-property-x" aria-label="Закрыть карточку">×</button></header>'+nav+'<div class="assistant-property-layout"><div class="assistant-property-media"><div class="assistant-property-hero">'+(cover?'<img class="assistant-property-cover" src="'+cover+'" alt="Фотография квартиры" loading="eager">':'<div class="assistant-no-photo">Фотографии для этого объявления не загружены</div>')+(safePhotos.length?'<button type="button" class="assistant-photo-prev" aria-label="Предыдущее фото" '+(safePhotos.length===1?'disabled':'')+'>‹</button><button type="button" class="assistant-photo-next" aria-label="Следующее фото" '+(safePhotos.length===1?'disabled':'')+'>›</button><span class="assistant-photo-count">1 / '+safePhotos.length+'</span>':'')+'</div>'+(safePhotos.length>1?'<div class="assistant-gallery-thumbs">'+safePhotos.map(function(url,i){return '<button type="button" data-photo-index="'+i+'" aria-label="Фото '+(i+1)+'" aria-pressed="'+(i===0?'true':'false')+'"><img src="'+url+'" alt=""></button>'}).join('')+'</div>':'')+'</div><div class="assistant-property-scroll"><div class="assistant-property-price">'+apiMoney(p.priceRub)+'</div><p class="assistant-property-sub">'+esc(address||'Адрес не указан')+'</p><div class="assistant-property-stats">'+facts.map(function(f){return '<div class="assistant-property-stat"><small>'+esc(f[0])+'</small><b>'+esc(String(f[1]))+'</b></div>'}).join('')+'</div><section class="assistant-property-section"><h4>Почему FAIR рекомендует эту квартиру</h4><div class="assistant-fit-list">'+fitItems+'</div></section><section class="assistant-property-section"><h4>Описание объявления</h4><p>'+(p.description?esc(p.description).replace(/\n/g,'<br>'):'Подробное описание не указано.')+'</p></section><section class="assistant-property-section"><h4>Дополнительные сведения</h4><p>'+esc([p.cond&&('Состояние: '+p.cond),p.floor!=null&&('Этаж: '+p.floor+(p.totalFloors?' из '+p.totalFloors:'')),p.source==='manual'?'Добавлено вручную':'Объявление из источника'].filter(Boolean).join(' · ')||'Нет данных.')+'</p>'+source+'</section><div class="assistant-property-actions"><button type="button" class="assistant-property-close" data-favorite-toggle aria-pressed="false">Добавить в избранное</button></div></div></div>';
   var centerStat=Array.from(view.querySelectorAll('.assistant-property-stat')).find(function(node){var label=node.querySelector('small');return label&&label.textContent==='Расстояние до центра'});
   if(centerStat&&p.ctr==null&&p.address&&!p._centerLoading){
    p._centerLoading=true;

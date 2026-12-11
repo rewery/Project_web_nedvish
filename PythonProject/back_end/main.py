@@ -71,74 +71,81 @@ def page_templates(filename):
 
 @app.route('/api/market-stats')
 def market_stats():
-    """Опубликованные срезы цен предложения по Йошкар-Оле за 2026 год."""
-    observations = [
-        {"date": "2026-01-14", "new_buildings_price_per_sqm": 115647.7, "secondary_price_per_sqm": 109800.5},
-        {"date": "2026-01-29", "new_buildings_price_per_sqm": 117557.4, "secondary_price_per_sqm": 111509.5},
-        {"date": "2026-02-10", "new_buildings_price_per_sqm": 117917.5, "secondary_price_per_sqm": 112442.8},
-        {"date": "2026-02-24", "new_buildings_price_per_sqm": 117889.3, "secondary_price_per_sqm": 114447.8},
-        {"date": "2026-03-10", "new_buildings_price_per_sqm": 118064.6, "secondary_price_per_sqm": 115502.8},
-        {"date": "2026-03-24", "new_buildings_price_per_sqm": 132760.7, "secondary_price_per_sqm": 104392.3},
-        {"date": "2026-04-07", "new_buildings_price_per_sqm": 125227.4, "secondary_price_per_sqm": 111772.1},
-        {"date": "2026-04-21", "new_buildings_price_per_sqm": 122348, "secondary_price_per_sqm": 114030.2},
-        {"date": "2026-05-05", "new_buildings_price_per_sqm": 132005.7, "secondary_price_per_sqm": 109142.5},
-        {"date": "2026-05-19", "new_buildings_price_per_sqm": 125939.4, "secondary_price_per_sqm": 111141.9},
-        {"date": "2026-06-02", "new_buildings_price_per_sqm": 120373.7, "secondary_price_per_sqm": 108862.5},
-        {"date": "2026-06-16", "new_buildings_price_per_sqm": 139031, "secondary_price_per_sqm": 122354.2},
-        {"date": "2026-06-30", "new_buildings_price_per_sqm": 146023.4, "secondary_price_per_sqm": 121518.7},
-        {"date": "2026-07-14", "new_buildings_price_per_sqm": 144649.3, "secondary_price_per_sqm": 121494.4},
-        {"date": "2026-07-28", "new_buildings_price_per_sqm": 152527.2, "secondary_price_per_sqm": 123298},
-        {"date": "2026-08-12", "new_buildings_price_per_sqm": 148197.6, "secondary_price_per_sqm": 124574.1},
-        {"date": "2026-08-26", "new_buildings_price_per_sqm": 150787.3, "secondary_price_per_sqm": 126537.9},
-        {"date": "2026-09-09", "new_buildings_price_per_sqm": 148592, "secondary_price_per_sqm": 127529.6},
-        {"date": "2026-09-23", "new_buildings_price_per_sqm": 148480.4, "secondary_price_per_sqm": 130361.7},
-        {"date": "2026-10-07", "new_buildings_price_per_sqm": 148480.4, "secondary_price_per_sqm": 130412.9},
-        {"date": "2026-10-21", "new_buildings_price_per_sqm": 146674.3, "secondary_price_per_sqm": 131710.8},
-        {"date": "2026-11-03", "new_buildings_price_per_sqm": 143364.9, "secondary_price_per_sqm": 131462.7},
-        {"date": "2026-11-18", "new_buildings_price_per_sqm": 143907.1, "secondary_price_per_sqm": 131607.4},
-        {"date": "2026-12-02", "new_buildings_price_per_sqm": 147337.3, "secondary_price_per_sqm": 131664.8}
-    ]
-    first, latest = observations[0], observations[-1]
+    """Fetch current published Yoshkar-Ola asking-price series from Restate."""
+    import re
+    from datetime import datetime
+    import requests
+    from bs4 import BeautifulSoup
 
+    source_url = "https://yoshkar-ola.restate.ru/graph/"
+    try:
+        response = requests.get(source_url, headers={"User-Agent": "FAIR-market-analytics/1.0"}, timeout=15)
+        response.raise_for_status()
+        soup = BeautifulSoup(response.text, "html.parser")
+    except requests.RequestException:
+        app.logger.exception("Could not fetch live Restate statistics")
+        return jsonify({"error": "Источник Restate временно недоступен. Демонстрационные данные не используются."}), 503
+
+    months = {"января":1,"февраля":2,"марта":3,"апреля":4,"мая":5,"июня":6,"июля":7,"августа":8,"сентября":9,"октября":10,"ноября":11,"декабря":12}
+
+    def parse_date(value):
+        match = re.search(r"(\d{1,2})\s+([а-яё]+)\s+(\d{4})", value.lower())
+        if not match or match.group(2) not in months:
+            return None
+        return datetime(int(match.group(3)), months[match.group(2)], int(match.group(1))).date()
+
+    def parse_number(value):
+        cleaned = value.replace("\xa0", " ").replace(" ", "").replace(",", ".")
+        match = re.search(r"\d+(?:\.\d+)?", cleaned)
+        return float(match.group(0)) if match else None
+
+    by_date = {}
+    for row in soup.find_all("tr"):
+        cells = row.find_all(["td", "th"], recursive=False)
+        if len(cells) < 5:
+            continue
+        date = parse_date(cells[0].get_text(" ", strip=True))
+        if not date:
+            continue
+        primary = parse_number(cells[1].get_text(" ", strip=True))
+        secondary = parse_number(cells[3].get_text(" ", strip=True))
+        if primary is None or secondary is None:
+            continue
+        by_date[date.isoformat()] = {"date":date.isoformat(),"new_buildings_price_per_sqm":primary,"secondary_price_per_sqm":secondary}
+
+    observations = sorted(by_date.values(), key=lambda item:item["date"])
+    if len(observations) < 2:
+        app.logger.error("Could not parse a valid Restate time series")
+        return jsonify({"error":"Не удалось извлечь временной ряд Restate. Демонстрационные значения отключены."}), 502
+
+    first, latest = observations[0], observations[-1]
     def change_percent(key):
         return round((latest[key] / first[key] - 1) * 100, 2)
 
+    transaction_benchmarks = {
+        "source_name":"КвартаЛаб по открытым данным Росреестра",
+        "source_url":"https://kvartalab.ru/ceny/goroda/yoshkar-ola",
+        "updated_at":"2026-07-29",
+        "secondary_market":{
+            "2026_q1":{"median_price_per_sqm":95084,"transactions":894},
+            "2026_q2":{"median_price_per_sqm":101945,"transactions":913},
+            "rolling_2025_q3_2026_q2":{"median_price_per_sqm":92661,"independent_observations":2877,"annual_change_percent":17}
+        }
+    }
     return jsonify({
-        "city": "Йошкар-Ола",
-        "region": "Республика Марий Эл",
-        "period": "14 января — 2 декабря 2026 года",
-        "latest_date": latest["date"],
-        "metric": "asking_price_per_sqm",
-        "metric_label": "Цена предложения в объявлениях, ₽/м²",
-        "source_name": "Restate — индекс рынка недвижимости Йошкар-Олы",
-        "source_url": "https://yoshkar-ola.restate.ru/graph/",
-        "source_update_frequency": "Один раз в две недели",
-        "observations": observations,
-        "latest": latest,
-        "change_from_first_observation_percent": {
-            "new_buildings": change_percent("new_buildings_price_per_sqm"),
-            "secondary": change_percent("secondary_price_per_sqm")
+        "city":"Йошкар-Ола","region":"Республика Марий Эл",
+        "period":first["date"]+" — "+latest["date"],"latest_date":latest["date"],
+        "metric":"asking_price_per_sqm","metric_label":"Цена предложения в объявлениях, ₽/м²",
+        "source_name":"Restate — индекс рынка недвижимости Йошкар-Олы","source_url":source_url,
+        "source_update_frequency":"Restate обновляет индекс примерно раз в две недели",
+        "observations":observations,"latest":latest,
+        "change_from_first_observation_percent":{
+            "new_buildings":change_percent("new_buildings_price_per_sqm"),
+            "secondary":change_percent("secondary_price_per_sqm")
         },
-        "transaction_benchmarks": {
-            "source_name": "КвартаЛаб по открытым данным Росреестра",
-            "source_url": "https://kvartalab.ru/ceny/goroda/yoshkar-ola",
-            "updated_at": "2026-07-29",
-            "secondary_market": {
-                "2026_q1": {"median_price_per_sqm": 95084, "transactions": 894},
-                "2026_q2": {"median_price_per_sqm": 101945, "transactions": 913},
-                "rolling_2025_q3_2026_q2": {
-                    "median_price_per_sqm": 92661,
-                    "independent_observations": 2877,
-                    "annual_change_percent": 17
-                }
-            }
-        },
-        "methodology_note": (
-            "Индекс Restate отражает цены предложения в объявлениях, а не цены "
-            "зарегистрированных сделок. Временной ряд содержит опубликованные срезы "
-            "с 14 января по 2 декабря 2026 года и не является средним за весь год."
-        ),
-        "loaded_into_fair": True
+        "transaction_benchmarks":transaction_benchmarks,
+        "methodology_note":"Ряд загружается с опубликованной страницы Restate при запросе. Это цены предложения, а не цены зарегистрированных сделок. Сделки Росреестра показаны отдельно по квартальным срезам КвартаЛаб.",
+        "loaded_into_fair":True
     })
 
 

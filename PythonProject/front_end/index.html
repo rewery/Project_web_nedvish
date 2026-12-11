@@ -498,6 +498,17 @@ footer{padding:50px 0 60px;border-top:1px solid var(--line);margin-top:70px}
 #analytics .c-chart .chart{height:auto;min-height:0}
 #analytics .c-chart .chart svg{height:auto;max-height:300px}
 #analytics .c-kpi{align-self:start}
+
+/* Full-size apartment photos: preserve each source image's own aspect ratio.
+   Never force a 4:3 crop; scale down only when the viewport requires it. */
+.assistant-property-view .assistant-property-media{width:100%!important;min-width:0!important;height:auto!important;min-height:0!important;align-self:start!important}
+.assistant-property-view .assistant-property-hero{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;aspect-ratio:auto!important;overflow:visible!important;background:transparent!important}
+.assistant-property-view .assistant-property-hero img.assistant-property-cover{display:block!important;width:auto!important;height:auto!important;max-width:100%!important;max-height:70vh!important;min-width:0!important;min-height:0!important;aspect-ratio:auto!important;object-fit:contain!important;object-position:center!important;border-radius:16px!important}
+@media(max-width:760px){
+ .assistant-property-view .assistant-property-hero{width:100%!important;height:auto!important;max-height:none!important;aspect-ratio:auto!important;overflow:visible!important}
+ .assistant-property-view .assistant-property-hero img.assistant-property-cover{width:auto!important;height:auto!important;max-width:100%!important;max-height:55vh!important;aspect-ratio:auto!important;object-fit:contain!important}
+}
+
 </style>
 </head>
 <body>

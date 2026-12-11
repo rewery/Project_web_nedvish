@@ -528,7 +528,6 @@ footer{padding:50px 0 60px;border-top:1px solid var(--line);margin-top:70px}
       <a href="#analytics">Аналитика</a>
       <a href="#match">Подбор</a>
       <a href="#catalog">Каталог</a>
-      <a href="#map">Карта</a>
     </nav>
     <button class="icon-btn" id="theme" aria-label="Переключить тему"><svg class="i sun"><use href="#i-sun"/></svg><svg class="i moon"><use href="#i-moon"/></svg></button>
     <a class="btn btn-primary" href="#match" style="min-height:42px">Начать подбор</a>
@@ -722,12 +721,11 @@ footer{padding:50px 0 60px;border-top:1px solid var(--line);margin-top:70px}
 <footer>
   <div class="wrap foot">
     <div><a class="logo" href="#top"><span class="logo-mark"><svg class="i"><use href="#i-home"/></svg></span>FAIR</a><p style="margin-top:12px;max-width:34ch">ИИ-помощник и персональный подбор недвижимости на данных каталога.</p></div>
-    <nav aria-label="Разделы"><a href="#assistant">Ассистент</a><a href="#analytics">Аналитика</a><a href="#match">Подбор</a><a href="#catalog">Каталог</a><a href="#map">Карта</a></nav>
+    <nav aria-label="Разделы"><a href="#assistant">Ассистент</a><a href="#analytics">Аналитика</a><a href="#match">Подбор</a><a href="#catalog">Каталог</a></nav>
     <div><p>homeragent@gmail.com</p><p>© Inc. Durys</p></div>
   </div>
 </footer>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 (function(){
 'use strict';
@@ -1437,71 +1435,6 @@ async function loadLiveData(){
  try{var data=await apiRequest('/api/apartments?refresh='+Date.now(),{cache:'no-store'});A=(data.apartments||[]).map(normalizeApartment);L=A;renderGrid();renderCriteria();side();statusText('catalogStatus','Из PostgreSQL загружено '+A.length+' активных объявлений FAIR.')}
  catch(error){statusText('catalogStatus','Не удалось загрузить каталог: '+error.message,true);$('#grid').innerHTML='<div class="empty-state">Каталог недоступен. Проверьте backend и подключение базы данных.</div>';setText('heroDataNote','Не удалось получить данные с сервера.')}
 }
-var fairGeoMap=null,fairGeoLayer=null;
-function renderNeighborhood(data){
- var location=data.location||{},places=Array.isArray(data.places)?data.places:[];
- $('#neighborhoodResult').hidden=false;
- var counts=data.counts||{};
- var statItems=[['Всего объектов',data.total||places.length],['Радиус',((data.radius_m||500)/1000).toLocaleString('ru-RU')+' км']];
- Object.keys(counts).sort().forEach(function(category){statItems.push([category,counts[category]])});
- $('#neighborhoodStats').innerHTML=statItems.map(function(item){return '<div class="neighborhood-stat"><b>'+esc(String(item[1]))+'</b>'+esc(String(item[0]))+'</div>'}).join('');
- $('#neighborhoodPlacesCount').textContent=places.length+' найдено';
- var grouped={};places.forEach(function(place){var key=place.category||'Другие объекты';(grouped[key]||(grouped[key]=[])).push(place)});
- var radiusLabel=((Number(data.radius_m)||500)/1000).toLocaleString('ru-RU')+' км';
- var summaryParts=['В радиусе '+radiusLabel+' найдено '+(data.total==null?places.length:data.total)+' объектов на OpenStreetMap.'];
- var categoryOrder=['Питание','Магазины','Медицина','Образование','Спорт','Остановки','Жилые дома'];
- var allCategories=categoryOrder.concat(Object.keys(grouped).filter(function(name){return categoryOrder.indexOf(name)===-1}).sort(function(a,b){return a.localeCompare(b,'ru')}));
- allCategories.forEach(function(category){
-  var rows=(grouped[category]||[]).slice().sort(function(a,b){return Number(a.distance_m||0)-Number(b.distance_m||0)});
-  if(!rows.length)return;
-  var nearest=rows[0];
-  summaryParts.push(category+': '+rows.length+'. Ближайший объект — '+String(nearest.name||'без названия')+' ('+Number(nearest.distance_m||0)+' м).');
- });
- if(!places.length)summaryParts.push('Объекты в данных карты не найдены. Это не доказывает, что их нет на местности.');
- $('#neighborhoodSummary').textContent=summaryParts.join(' ');
- var categoryNames=Object.keys(grouped).sort(function(a,b){return a.localeCompare(b,'ru')});
- $('#neighborhoodPlacesList').innerHTML=categoryNames.length?categoryNames.map(function(category){
-  var rows=grouped[category].slice().sort(function(a,b){return Number(a.distance_m||0)-Number(b.distance_m||0)});
-  return '<div class="neighborhood-category">'+esc(category)+' · '+rows.length+'</div>'+rows.map(function(place){
-   var address=place.address?'<small>'+esc(String(place.address))+'</small>':'';
-   var link=place.osm_url?'<a href="'+esc(String(place.osm_url))+'" target="_blank" rel="noopener" aria-label="Открыть объект на OpenStreetMap">↗</a>':'';
-   return '<div class="neighborhood-place"><div><strong>'+esc(String(place.name||'Объект без названия'))+'</strong>'+address+link+'</div><span class="neighborhood-place-distance">'+esc(String(place.distance_m||0))+' м</span></div>';
-  }).join('');
- }).join(''):'<p class="neighborhood-status">В радиусе поиска объекты не найдены. Это не означает, что их нет на местности.</p>';
- $('#neighborhoodDisclaimer').textContent='Источник: OpenStreetMap contributors. '+(data.methodology&&data.methodology.distance||'Расстояние по прямой.')+' '+(data.methodology&&data.methodology.coverage||'Полнота данных зависит от карты.')+' '+(data.methodology&&data.methodology.buildings||'');
- if(!window.L)return;
- var lat=Number(location.lat),lon=Number(location.lon);
- if(!Number.isFinite(lat)||!Number.isFinite(lon))return;
- if(!fairGeoMap){
-  fairGeoMap=window.L.map('fairGeoMap',{scrollWheelZoom:false});
-  window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(fairGeoMap);
-  fairGeoLayer=window.L.layerGroup().addTo(fairGeoMap);
- }
- fairGeoLayer.clearLayers();
- fairGeoMap.setView([lat,lon],16);
- window.L.circle([lat,lon],{radius:Number(data.radius_m||500),color:'#7C8CFF',weight:1,fillColor:'#7C8CFF',fillOpacity:.08}).addTo(fairGeoLayer);
- window.L.circleMarker([lat,lon],{radius:9,color:'#fff',weight:3,fillColor:'#7C8CFF',fillOpacity:1}).bindPopup('<b>Выбранный дом</b><br>'+esc(String(location.display_name||''))).addTo(fairGeoLayer);
- places.forEach(function(place){
-  var pLat=Number(place.lat),pLon=Number(place.lon);
-  if(!Number.isFinite(pLat)||!Number.isFinite(pLon))return;
-  window.L.circleMarker([pLat,pLon],{radius:5,color:'#fff',weight:1,fillColor:'#5BF0C4',fillOpacity:.9})
-   .bindPopup('<b>'+esc(String(place.name||'Объект'))+'</b><br>'+esc(String(place.category||''))+' · '+esc(String(place.distance_m||0))+' м').addTo(fairGeoLayer);
- });
- requestAnimationFrame(function(){fairGeoMap.invalidateSize()});
-}
-async function runNeighborhoodAnalysis(event){
- if(event)event.preventDefault();
- var address=$('#neighborhoodAddress').value.trim(),button=$('#neighborhoodSubmit');
- if(address.length<4){statusText('neighborhoodStatus','Введите город, улицу и номер дома.',true);return}
- button.disabled=true;statusText('neighborhoodStatus','Определяем координаты и ищем объекты на OpenStreetMap…');
- try{
-  var data=await apiRequest('/api/neighborhood/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({address:address})});
-  renderNeighborhood(data);statusText('neighborhoodStatus','Найден адрес: '+(data.location.display_name||address)+'. Объектов: '+(data.total||0)+'.');
-  $('#neighborhoodResult').scrollIntoView({behavior:'smooth',block:'nearest'});
- }catch(error){statusText('neighborhoodStatus','Не удалось проанализировать район: '+error.message,true)}
- finally{button.disabled=false}
-}
-$('#neighborhoodForm')?.addEventListener('submit',runNeighborhoodAnalysis);
 // Load market analytics independently: catalogue/database failure must not hide it.
 renderAnalytics();
 loadLiveData();

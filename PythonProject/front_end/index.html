@@ -816,7 +816,7 @@ function submitHeroSearch(e){
 }
 var heroForm=document.getElementById('heroAsk');
 if(heroForm)heroForm.addEventListener('submit',submitHeroSearch);
-$('.hero .chip').forEach(function(c){
+$$('.hero .chip').forEach(function(c){
  c.addEventListener('click',function(){
   var input=$('#heroInput');
   if(!input||window.fairBusy)return;

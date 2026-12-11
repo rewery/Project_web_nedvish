@@ -65,7 +65,7 @@ class NeighborhoodServiceTests(unittest.TestCase):
         self.assertEqual(first["location"], second["location"])
         post.assert_called_once()
 
-    @patch("neighborhood_service.requests.post", side_effect=__import__("requests").Timeout())
+    @patch("neighborhood_service.requests.post", side_effect=__import__("requests").Timeout)
     def test_timeout_is_reported_as_gateway_timeout(self, post):
         with self.assertRaises(NeighborhoodServiceError) as raised:
             analyze_neighborhood("Йошкар-Ола, Ленинский проспект, 24")

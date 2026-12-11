@@ -15,7 +15,7 @@ services:
     branch: feat/recommendation-ui-polish
     rootDir: PythonProject/back_end
     buildCommand: pip install -r requirements.txt
-    startCommand: gunicorn main:app
+    startCommand: gunicorn --timeout 120 main:app
     autoDeployTrigger: commit
     healthCheckPath: /api/database/check
     envVars:

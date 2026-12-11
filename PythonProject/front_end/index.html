@@ -131,8 +131,13 @@ section{padding:96px 0;position:relative}
 .feat .ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--panel2);border:1px solid var(--line);color:var(--mint);flex:none}
 .feat b{display:block;font-size:16px}
 .feat span{color:var(--muted);font-size:14.5px}
-.chat{display:flex;flex-direction:column;height:580px;box-shadow:var(--shadow);overflow:hidden};position:relative
-.chat-head{display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line);min-width:0}
+.chat{position:relative;display:flex;flex-direction:column;height:580px;min-width:0;box-shadow:var(--shadow);overflow:hidden}
+.chat .chat-head{position:relative;display:grid;grid-template-columns:40px minmax(0,1fr) auto;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line);min-width:0;flex:none}
+.chat .chat-head>.avatar{grid-column:1;grid-row:1;width:40px;height:40px}
+.chat .chat-head>div:nth-child(2){grid-column:2;grid-row:1;min-width:0;overflow:hidden}
+.chat .chat-head>div:nth-child(2)>b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25}
+.chat .chat-head>div:nth-child(2)>span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.35;margin-top:3px}
+.chat .chat-head>.chat-reset{grid-column:3;grid-row:1;justify-self:end;margin:0;flex:none;width:auto;max-width:100%;}
 .chat-head>.avatar{grid-column:1;grid-row:1;width:38px;height:38px;flex:none}
 .chat-head>div:nth-child(2){grid-column:2;grid-row:1;min-width:0;overflow:hidden}
 .chat-head>div:nth-child(2)>b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
@@ -194,6 +199,7 @@ section{padding:96px 0;position:relative}
 .assistant-property-source{background:var(--accent);color:var(--accent-ink)}
 .assistant-property-close{border:1px solid var(--line);background:var(--panel2);color:var(--text)}
 @media(max-width:640px){.assistant-property-hero{height:190px}.assistant-property-scroll{padding:12px}.assistant-property-head{padding:11px 12px}.assistant-property-title{font-size:20px}}
+@media(max-width:640px){.chat .chat-head{grid-template-columns:34px minmax(0,1fr) auto;gap:8px;padding:12px 12px}.chat .chat-head>.avatar{width:34px;height:34px}.chat .chat-head>div:nth-child(2)>b{font-size:13px}.chat .chat-head>div:nth-child(2)>span{font-size:10.5px}.chat .chat-head>.chat-reset{font-size:10.5px;padding:7px 8px;max-width:92px;white-space:normal;line-height:1.2;text-align:center}}
 
 .mini .m-art{width:46px;height:46px;border-radius:12px;overflow:hidden;flex:none}
 .mini .m-art svg{width:100%;height:100%;display:block}
@@ -1163,7 +1169,8 @@ $('#runRecommendations')?.addEventListener('click',runRecommendations);
 var assistantListingsById=window.assistantListingsById||Object.create(null);
 window.assistantListingsById=assistantListingsById;
 function miniCards(list,chatRoot){
- assistantListingsById=window.assistantListingsById||Object.create(null);
+ if(!window.assistantListingsById||typeof window.assistantListingsById!=='object')window.assistantListingsById=Object.create(null);
+ assistantListingsById=window.assistantListingsById;
  return list.map(function(p){
   assistantListingsById[String(p.id)]=p;
   var sourceLabel=p.source==='manual'?'добавлено вручную':'объявление из источника';

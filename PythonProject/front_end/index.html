@@ -493,7 +493,7 @@ footer{padding:50px 0 60px;border-top:1px solid var(--line);margin-top:70px}
         <button class="btn btn-primary" type="submit">Спросить ИИ <svg class="i"><use href="#i-arrow"/></svg></button>
       </form>
       <div class="chips" aria-label="Примеры запросов">
-        <button class="chip" data-q="Двушка до 7 млн рядом со школой">Двушка до 7 млн</button>
+        <button class="chip" data-q="Двушка до 7 млн" data-fresh-search="true">Двушка до 7 млн</button>
         <button class="chip" data-q="Какие квартиры сейчас переоценены?">Что переоценено?</button>
         <button class="chip" data-q="Лучшая квартира для семьи с ребёнком">Для семьи с ребёнком</button>
       </div>
@@ -550,7 +550,7 @@ footer{padding:50px 0 60px;border-top:1px solid var(--line);margin-top:70px}
       <div class="msgs" id="msgs" aria-live="polite"></div>
       <div class="chat-in">
         <div class="chips" id="chatChips">
-          <button class="chip" data-q="Двушка до 7 млн рядом со школой">Двушка до 7 млн</button>
+          <button class="chip" data-q="Двушка до 7 млн" data-fresh-search="true">Двушка до 7 млн</button>
           <button class="chip" data-q="Какие квартиры сейчас переоценены?">Что переоценено?</button>
           <button class="chip" data-q="Лучшая квартира для семьи с ребёнком">Для семьи</button>
         </div>
@@ -765,7 +765,10 @@ chatRoots.forEach(function(root){
   ask(value,root);input.value='';
  });
  root.querySelectorAll('#chatChips .chip').forEach(function(chip){
-  chip.addEventListener('click',function(){ask(chip.dataset.q,root)});
+  chip.addEventListener('click',function(){
+   if(chip.dataset.freshSearch==='true'){assistantFilters={};assistantHistory=[]}
+   ask(chip.dataset.q,root);
+  });
  });
  var reset=root.querySelector('#chatReset');
  if(reset)reset.addEventListener('click',function(){
@@ -810,6 +813,7 @@ if(heroForm)heroForm.addEventListener('submit',submitHeroSearch);
 $('.hero .chip').forEach(function(c){
  c.addEventListener('click',function(){
   var input=$('#heroInput');
+  if(c.dataset.freshSearch==='true'){assistantFilters={};assistantHistory=[]}
   if(input){input.value=c.dataset.q;input.focus()}
  });
 });
@@ -1156,8 +1160,10 @@ async function runRecommendations(){
  }catch(error){statusText('recommendationStatus','Не удалось рассчитать подбор: '+error.message,true);$('#resList').innerHTML='<div class="empty-state">Проверьте доступность backend и базы данных.</div>'}
 }
 $('#runRecommendations')?.addEventListener('click',runRecommendations);
-var assistantListingsById={};
+var assistantListingsById=window.assistantListingsById||Object.create(null);
+window.assistantListingsById=assistantListingsById;
 function miniCards(list,chatRoot){
+ assistantListingsById=window.assistantListingsById||Object.create(null);
  return list.map(function(p){
   assistantListingsById[String(p.id)]=p;
   var sourceLabel=p.source==='manual'?'добавлено вручную':'объявление из источника';
@@ -1213,6 +1219,7 @@ function bindAssistantListingCards(chatRoot){
  msgs.dataset.listingCardsBound='1';
  msgs.addEventListener('click',function(event){
   var card=event.target.closest('[data-assistant-listing]');if(!card)return;
+  assistantListingsById=window.assistantListingsById||assistantListingsById||Object.create(null);
   var listing=assistantListingsById[String(card.dataset.assistantListing)];
   if(listing)openAssistantListing(listing,chatRoot);
  });

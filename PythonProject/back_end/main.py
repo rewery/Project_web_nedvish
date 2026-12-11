@@ -113,7 +113,7 @@ def market_stats():
             continue
         by_date[date.isoformat()] = {"date":date.isoformat(),"new_buildings_price_per_sqm":primary,"secondary_price_per_sqm":secondary}
 
-    observations = sorted(by_date.values(), key=lambda item:item["date"])
+    observations = sorted(by_date.values(), key=lambda item:item["date"])[-24:]
     if len(observations) < 2:
         app.logger.error("Could not parse a valid Restate time series")
         return jsonify({"error":"Не удалось извлечь временной ряд Restate. Демонстрационные значения отключены."}), 502

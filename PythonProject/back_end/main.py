@@ -341,10 +341,16 @@ def recommendations_evaluate_demo():
                     ]
                     row["school_distance_m"] = min(school_distances) if school_distances else None
                     row["kindergarten_distance_m"] = min(kindergarten_distances) if kindergarten_distances else None
+                    # При активном гео-приоритете не подменяем отсутствие объекта
+                    # устаревшими/демонстрационными минутами из объявления.
+                    row["school_minutes"] = None
+                    row["kindergarten_minutes"] = None
                 except (NeighborhoodServiceError, KeyError, TypeError, ValueError):
                     geo_failed += 1
                     row["school_distance_m"] = None
                     row["kindergarten_distance_m"] = None
+                    row["school_minutes"] = None
+                    row["kindergarten_minutes"] = None
             try:
                 db.session.commit()
             except SQLAlchemyError:

@@ -1103,9 +1103,26 @@ function normalizePhotoList(){
  for(var i=0;i<arguments.length;i++)add(arguments[i]);
  return output;
 }
+function normalizeFloorFields(p){
+ function firstValue(values){for(var i=0;i<values.length;i++){if(values[i]!==undefined&&values[i]!==null&&values[i]!=='')return values[i]}return null}
+ function numericFloor(value){
+  if(value&&typeof value==='object')value=firstValue([value.floor,value.number,value.value,value.level]);
+  if(value==null||value==='')return null;
+  var match=String(value).match(/\\d+/);
+  if(!match)return null;
+  var number=Number(match[0]);
+  return Number.isInteger(number)&&number>0?number:null;
+ }
+ var rawFloor=firstValue([p.floor,p.floor_number,p.floorNumber,p.floor_num,p.storey,p.level,p.apartment_floor]);
+ var rawTotal=firstValue([p.total_floors,p.totalFloors,p.floors_total,p.building_floors,p.number_of_floors]);
+ if(typeof rawFloor==='string'&&rawTotal==null){
+  var pair=rawFloor.match(/(\\d+)\\s*(?:из|\\/)\\s*(\\d+)/i);
+  if(pair){rawFloor=pair[1];rawTotal=pair[2]}
+ }
+ return {floor:numericFloor(rawFloor),totalFloors:numericFloor(rawTotal)};
+}
 function normalizeApartment(p){
- var floor=p.floor!=null?p.floor:(p.floor_number!=null?p.floor_number:p.floorNumber);
- var totalFloors=p.total_floors!=null?p.total_floors:(p.totalFloors!=null?p.totalFloors:p.floors_total);
+ var floorData=normalizeFloorFields(p),floor=floorData.floor,totalFloors=floorData.totalFloors;
  return {id:String(p.id||'listing'),rooms:p.rooms,price:Number(p.price||0)/1000000,priceRub:Number(p.price||0),area:p.area,cond:p.building_condition||'не указано',
  kin:p.kindergarten_minutes,sch:p.school_minutes,schoolDistanceM:p.school_distance_m,kindergartenDistanceM:p.kindergarten_distance_m,schoolGeoChecked:p.school_geo_checked===true,kindergartenGeoChecked:p.kindergarten_geo_checked===true,ctr:p.center_km,metro:p.metro_minutes,floor:floor,totalFloors:totalFloors,city:p.city||'',source:p.source||'demo',
  address:p.address||'',district:p.district||'',buildingType:p.building_type||'',yearBuilt:p.year_built||null,description:p.description||'',photos:normalizePhotoList(p.photos,p.images,p.image_urls,p.photo_urls,p.gallery,p.image,p.photo_url),listingUrl:p.listing_url||'',latitude:p.latitude,longitude:p.longitude,listingStatus:p.listing_status||'active',

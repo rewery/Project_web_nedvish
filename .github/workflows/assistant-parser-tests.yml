@@ -21,7 +21,9 @@ jobs:
           python-version: "3.11"
       - name: Install backend dependencies
         run: pip install -r requirements.txt
-      - name: Run assistant parser regression tests
+      - name: Run recommendation and scoring regression tests
+        run: python -m unittest discover -s . -p 'test_*.py' -v
+      - name: Run assistant, geo and listing regression tests
         run: python -m unittest discover -s tests -v
       - name: Check backend Python syntax
         run: python tests/check_python_syntax.py

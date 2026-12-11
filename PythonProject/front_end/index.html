@@ -100,11 +100,23 @@ section{padding:96px 0;position:relative}
 .tag.warn{background:color-mix(in srgb,var(--amber) 18%,transparent);color:var(--amber)}
 .tag.bad{background:color-mix(in srgb,var(--rose) 18%,transparent);color:var(--rose)}
 .tag.neutral{background:var(--panel2);color:var(--muted)}
-.gauge{position:relative;margin-top:auto}
-.gauge svg{width:100%;height:auto;display:block}
-.gauge-val{position:absolute;left:0;right:0;bottom:6px;text-align:center}
-.gauge-val b{font-size:34px;letter-spacing:-.03em}
-.gauge-val span{display:block;font-size:13px;color:var(--muted)}
+ .market-panel{display:flex;flex-direction:column;gap:20px;height:100%;justify-content:space-between}
+.market-panel-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.market-panel-head small{display:block;color:var(--muted);font-size:13px;margin-bottom:8px}
+.market-date{max-width:118px;line-height:1.35;white-space:normal;text-align:center}
+.market-segments{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.market-segment{min-width:0;padding:16px;border:1px solid var(--line);border-radius:18px;background:var(--panel2)}
+.market-segment-label{display:block;color:var(--muted);font-size:12px;margin-bottom:9px}
+.market-segment-value{font-size:clamp(22px,2.35vw,30px);font-weight:800;letter-spacing:-.045em;line-height:1.1;white-space:nowrap}
+.market-segment-change{display:inline-flex;margin-top:10px;font-size:12px;font-weight:700;color:var(--mint)}
+.market-compare{padding:16px;border:1px solid var(--line);border-radius:18px}
+.market-compare-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:13px;font-size:13px}
+.market-compare-head strong{font-size:14px}
+.market-compare-track{height:10px;border-radius:99px;background:var(--panel2);overflow:hidden}
+.market-compare-track i{display:block;height:100%;width:100%;border-radius:inherit;background:linear-gradient(90deg,var(--accent),var(--mint));transition:width .5s ease}
+.market-compare-note{display:block;margin-top:9px;color:var(--muted);font-size:12px;line-height:1.45}
+.market-panel-foot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:12px}
+@media(max-width:640px){.market-panel{gap:14px}.market-segments{gap:8px}.market-segment{padding:12px}.market-segment-value{font-size:clamp(20px,6vw,27px)}.market-compare{padding:13px}.market-panel-foot{font-size:11px}}
 .float{position:absolute;padding:14px 16px;border-radius:18px;box-shadow:var(--shadow);animation:bob 7s ease-in-out infinite}
 .float.f1{top:0;right:-4px;animation-delay:-2s}
 .float.f2{bottom:0;left:0;animation-delay:-4s;display:flex;gap:12px;align-items:center}
@@ -507,22 +519,36 @@ footer{padding:50px 0 60px;border-top:1px solid var(--line);margin-top:70px}
       <div class="trust"><div><b class="mono" id="heroListings">—</b><span>объявлений в каталоге</span></div><div><b class="mono" id="heroCities">—</b><span>городов с объявлениями</span></div><div><b class="mono">7</b><span>критериев подбора</span></div></div><p class="note" id="heroDataNote">Показатели обновляются по данным каталога.</p>
     </div>
 
-    <div class="hv" aria-hidden="true">
+    <div class="hv">
       <div class="hv-main glass">
-        <div class="hv-top">
-          <div><small>Средняя цена за м² · вторичный рынок</small><div class="hv-price mono" id="heroPrice">—</div></div><span class="tag neutral">Restate · Йошкар-Ола</span>
-        </div>
-        <div style="color:var(--muted);font-size:14px" id="heroPropertyInfo">Загружаем сведения из каталога…</div>
-        <div class="gauge">
-          <svg viewBox="0 0 300 160">
-            <defs><linearGradient id="gg" x1="0" x2="1"><stop offset="0" stop-color="#FFB454"/><stop offset=".45" stop-color="#5BF0C4"/><stop offset="1" stop-color="#7C8CFF"/></linearGradient></defs>
-            <path d="M30 150a120 120 0 01240 0" fill="none" stroke="var(--panel2)" stroke-width="18" stroke-linecap="round"/>
-            <path id="gArc" d="M30 150a120 120 0 01240 0" fill="none" stroke="url(#gg)" stroke-width="18" stroke-linecap="round" stroke-dasharray="377" stroke-dashoffset="377"/>
-          </svg>
-          <div class="gauge-val"><b class="mono" id="heroGaugeValue">—</b><span>реальных объявлений в базе</span></div>
+        <div class="market-panel">
+          <div class="market-panel-head">
+            <div><small>Цены предложения за м² · Йошкар-Ола</small><strong style="font-size:20px;letter-spacing:-.03em">Состояние рынка</strong></div>
+            <span class="tag neutral market-date" id="marketDateTag">Срез Restate</span>
+          </div>
+          <div class="market-segments">
+            <div class="market-segment">
+              <span class="market-segment-label">Вторичный рынок</span>
+              <div class="market-segment-value mono" id="heroPrice">—</div>
+              <span class="market-segment-change" id="heroSecondaryChange">—</span>
+            </div>
+            <div class="market-segment">
+              <span class="market-segment-label">Новостройки</span>
+              <div class="market-segment-value mono" id="heroNewPrice">—</div>
+              <span class="market-segment-change" id="heroNewChange">—</span>
+            </div>
+          </div>
+          <div class="market-compare">
+            <div class="market-compare-head"><span>Разница между сегментами</span><strong class="mono" id="marketGap">—</strong></div>
+            <div class="market-compare-track"><i id="marketCompareBar" style="width:100%"></i></div>
+            <span class="market-compare-note" id="marketCompareNote">Сравнение средних цен предложения за квадратный метр.</span>
+          </div>
+          <div class="market-panel-foot">
+            <span id="marketObservations">— опубликованных срезов</span>
+            <span id="heroPropertyInfo">Период статистики —</span>
+          </div>
         </div>
       </div>
-      <div class="float f2 glass"><div class="dot"><svg class="i"><use href="#i-shield"/></svg></div><div><b>Данные из каталога</b><span>без выдуманных объектов</span></div></div>
     </div>
   </div>
 </section>
@@ -1076,7 +1102,7 @@ $('#propertyToMatch')?.addEventListener('click',closePropertyDetails);
 
 function renderAnalytics(){
  var cities={};A.forEach(function(p){if(p.city)cities[p.city]=true});
- setText('heroListings',String(A.length));setText('heroCities',String(Object.keys(cities).length));setText('heroGaugeValue',String(A.length));
+ setText('heroListings',String(A.length));setText('heroCities',String(Object.keys(cities).length));
  setText('heroDataNote','В каталоге FAIR '+A.length+' реальных объявлений. Рыночные показатели ниже получены из отдельного внешнего источника.');
  apiRequest('/api/market-stats', {cache:'no-store'}).then(function(data){
   if(!data||!Array.isArray(data.observations)||!data.latest)throw new Error('Некорректный формат статистики');
@@ -1085,9 +1111,20 @@ function renderAnalytics(){
   catalogMedian=Number(latest.secondary_price_per_sqm);
   series=observations.map(function(row){return Number(row.secondary_price_per_sqm)/1000});
   months=observations.map(function(row){return new Date(row.date+'T00:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'short'})});
-  setText('heroPrice',apiNumber(catalogMedian/1000,1)+' тыс. ₽/м²');
-  setText('heroMedian',apiNumber(Number(latest.new_buildings_price_per_sqm)/1000,1)+' тыс. ₽/м²');
-  setText('heroPropertyInfo','Цена предложения на вторичном рынке Йошкар-Олы · '+data.period+'. Не цена сделки.');
+  var secondary=Number(latest.secondary_price_per_sqm),newBuild=Number(latest.new_buildings_price_per_sqm);
+  var change=data.change_from_first_observation_percent||{};
+  var secondaryChange=Number(change.secondary)||0,newBuildChange=Number(change.new_buildings)||0;
+  var gap=newBuild-secondary,gapPercent=secondary?gap/secondary*100:0;
+  setText('heroPrice',apiNumber(secondary/1000,1)+' тыс.');
+  setText('heroNewPrice',apiNumber(newBuild/1000,1)+' тыс.');
+  setText('heroSecondaryChange',(secondaryChange>0?'+':'')+apiNumber(secondaryChange,1)+'% с января');
+  setText('heroNewChange',(newBuildChange>0?'+':'')+apiNumber(newBuildChange,1)+'% с января');
+  setText('marketGap',(gap>=0?'+':'')+apiNumber(gap/1000,1)+' тыс. ₽/м²');
+  setText('marketCompareNote',gap>=0?'Новостройки в среднем дороже вторичного рынка на '+apiNumber(gapPercent,1)+'%. Сравниваются цены предложений, не цены сделок.':'Вторичный рынок в среднем дороже новостроек на '+apiNumber(Math.abs(gapPercent),1)+'%. Сравниваются цены предложений, не цены сделок.');
+  var compareBar=$('#marketCompareBar');if(compareBar)compareBar.style.width=Math.max(50,Math.min(100,100-gapPercent/2))+'%';
+  setText('marketDateTag','Срез на '+new Date(latest.date+'T00:00:00').toLocaleDateString('ru-RU'));
+  setText('marketObservations',observations.length+' опубликованных срезов');
+  setText('heroPropertyInfo',data.period+' · Restate. Не цены сделок.');
   setText('kpiMedian',apiNumber(catalogMedian)+' ₽');
   setText('kpiCount',apiNumber(Number(latest.new_buildings_price_per_sqm))+' ₽');
   var change=data.change_from_first_observation_percent||{};
@@ -1099,7 +1136,7 @@ function renderAnalytics(){
   setText('heroDataNote','С 14 января по 2 декабря 2026: вторичный рынок '+(change.secondary>0?'+':'')+apiNumber(change.secondary,1)+'%; новостройки '+(change.new_buildings>0?'+':'')+apiNumber(change.new_buildings,1)+'%. В каталоге FAIR '+A.length+' реальных объявлений.');
  }).catch(function(error){
   console.error('FAIR market statistics failed to load:',error);
-  catalogMedian=null;setText('heroPrice','Нет данных');setText('heroMedian','Нет данных');
+  catalogMedian=null;setText('heroPrice','Нет данных');setText('heroNewPrice','Нет данных');setText('heroSecondaryChange','—');setText('heroNewChange','—');setText('marketGap','—');setText('marketCompareNote','Не удалось получить сохранённый срез статистики.');setText('marketObservations','Нет подтверждённых наблюдений');
   setText('heroPropertyInfo','Не удалось загрузить внешний источник статистики.');
   setText('kpiMedian','—');setText('kpiCount','—');setText('kpiArea','Нет подтверждённых данных');
   drawChart(0);

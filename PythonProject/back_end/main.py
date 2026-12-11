@@ -14,6 +14,27 @@ from listing_metadata import validate_listing_metadata
 from apartment_model import Apartment
 from sqlalchemy.exc import SQLAlchemyError
 from uuid import uuid4
+from math import radians, sin, cos, asin, sqrt
+
+
+
+# Географический центр FAIR: Дом Правительства Республики Марий Эл,
+# Ленинский проспект, 29, Йошкар-Ола.
+GOVERNMENT_CENTER = (56.6307, 47.8848)
+
+
+def _distance_to_government_center_km(latitude, longitude):
+    """Расстояние по прямой от координат дома до Дома Правительства, км."""
+    if latitude is None or longitude is None:
+        return None
+    try:
+        lat1, lon1 = radians(float(latitude)), radians(float(longitude))
+        lat2, lon2 = radians(GOVERNMENT_CENTER[0]), radians(GOVERNMENT_CENTER[1])
+    except (TypeError, ValueError):
+        return None
+    dlat, dlon = lat2 - lat1, lon2 - lon1
+    haversine = sin(dlat / 2) ** 2 + cos(lat1) * cos(lat2) * sin(dlon / 2) ** 2
+    return round(6371.0088 * 2 * asin(sqrt(haversine)), 3)
 
 
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / 'front_end'
@@ -316,13 +337,20 @@ def recommendations_evaluate_demo():
 
     try:
         # Получаем квартиры из PostgreSQL.
-        apartments = Apartment.query.order_by(Apartment.id.asc()).all()
+        apartments = Apartment.query.filter(
+            Apartment.listing_status == "active"
+        ).order_by(Apartment.source_updated_at.desc().nullslast(), Apartment.id.asc()).all()
 
-        # Преобразуем записи базы в обычные словари.
-        properties = [
-            apartment.to_dict()
-            for apartment in apartments
-        ]
+        # Все характеристики, включая адреса и фотографии, берём из новой базы.
+        properties = []
+        for apartment in apartments:
+            row = apartment.to_dict()
+            # Не используем старое текстовое поле center_km как географический факт:
+            # центр вычисляется только по координатам геокодированного адреса.
+            row["center_km"] = _distance_to_government_center_km(
+                apartment.latitude, apartment.longitude
+            )
+            properties.append(row)
 
         profile = payload['profile']
 
@@ -368,18 +396,22 @@ def recommendations_evaluate_demo():
             source = by_id.get(result.get('id'), {})
 
             for field in (
-                'price',
-                'area',
-                'rooms',
-                'market_analysis'
+                "price", "area", "rooms", "market_analysis", "city",
+                "address", "district", "description", "photos", "listing_url",
+                "source", "source_id", "floor", "total_floors", "building_type",
+                "year_built", "latitude", "longitude", "center_km",
+                "kindergarten_minutes", "school_minutes", "building_condition",
             ):
                 result[field] = source.get(field)
 
         return jsonify({
             "results": ranked,
             "count": len(ranked),
+            "catalog_total": len(properties),
             "rejected_by_budget": rejected,
-            "price_scoring_status": "market_relative_when_comparable_data_exists"
+            "price_scoring_status": "market_relative_when_comparable_data_exists",
+            "center_distance_method": "Haversine: address coordinates to Government of Mari El, Leninsky Prospekt 29",
+            "center_unavailable": sum(1 for row in properties if row.get("center_km") is None)
         })
 
     except SQLAlchemyError:
@@ -407,14 +439,27 @@ def recommendations_evaluate_demo():
 def add_apartment():
     if request.method == "GET":
         try:
-            apartments = Apartment.query.order_by(Apartment.id).all()
+            apartments = Apartment.query.filter(
+                Apartment.listing_status == "active"
+            ).order_by(Apartment.source_updated_at.desc().nullslast(), Apartment.id.asc()).all()
 
+            rows = []
+            for apartment in apartments:
+                row = apartment.to_dict()
+                row["center_km"] = _distance_to_government_center_km(
+                    apartment.latitude, apartment.longitude
+                )
+                rows.append(row)
+
+            app.logger.info(
+                "FAIR catalogue API returned %s active listings (%s with photos)",
+                len(rows), sum(1 for row in rows if row.get("photos"))
+            )
             return jsonify({
-                "total": len(apartments),
-                "apartments": [
-                    apartment.to_dict()
-                    for apartment in apartments
-                ]
+                "total": len(rows),
+                "apartments": rows,
+                "source": "PostgreSQL / apartments",
+                "only_active": True
             }), 200
 
         except SQLAlchemyError:
@@ -666,6 +711,44 @@ def update_apartment(apartment_id):
             "status": "error",
             "message": "Ошибка при обновлении квартиры в базе данных."
         }), 500
+
+
+@app.route("/api/apartments/<string:apartment_id>/center-distance", methods=["POST"])
+def apartment_center_distance(apartment_id):
+    """Geocode an apartment address through the FAIR Geo service and persist its coordinates."""
+    apartment = db.session.get(Apartment, apartment_id)
+    if apartment is None:
+        return jsonify({"error": "Квартира не найдена."}), 404
+    if not apartment.address:
+        return jsonify({"error": "У объявления нет адреса для геокодирования."}), 400
+    try:
+        geo = analyze_neighborhood(", ".join(
+            part for part in (apartment.city, apartment.address) if part
+        ))
+        location = geo["location"]
+        latitude, longitude = float(location["lat"]), float(location["lon"])
+        distance = _distance_to_government_center_km(latitude, longitude)
+        if distance is None:
+            return jsonify({"error": "Не удалось рассчитать расстояние до центра."}), 502
+        apartment.latitude = latitude
+        apartment.longitude = longitude
+        apartment.center_km = distance
+        db.session.commit()
+        return jsonify({
+            "apartment_id": apartment.id,
+            "latitude": latitude,
+            "longitude": longitude,
+            "center_km": distance,
+            "center_name": "Дом Правительства Республики Марий Эл, Ленинский проспект, 29",
+            "method": "geocoded_address_haversine"
+        })
+    except NeighborhoodServiceError as exc:
+        db.session.rollback()
+        return jsonify({"error": str(exc)}), exc.status_code
+    except SQLAlchemyError:
+        db.session.rollback()
+        app.logger.exception("Could not save geocoded apartment coordinates")
+        return jsonify({"error": "Не удалось сохранить координаты квартиры."}), 500
 
 
 @app.route("/api/apartments/<string:apartment_id>", methods=["GET"])

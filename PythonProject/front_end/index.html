@@ -175,6 +175,7 @@ section{padding:96px 0;position:relative}
 .msg.a{align-self:flex-start;background:var(--panel2);border:1px solid var(--line);border-bottom-left-radius:6px}
 @keyframes pop{from{opacity:0;transform:translateY(8px) scale(.98)}}
 .mini{display:flex;align-items:center;gap:12px;margin-top:10px;padding:10px 12px;border-radius:14px;background:var(--bg2);border:1px solid var(--line)}
+.assistant-results-viewport{height:420px;max-height:52vh;min-height:180px;overflow-y:auto;overscroll-behavior:contain;padding:0 6px 0 0;scrollbar-gutter:stable}.assistant-results-viewport .mini:first-child{margin-top:0}.assistant-results-slider{display:block;width:100%;height:18px;margin:8px 0 2px;accent-color:var(--accent);cursor:pointer}
 .mini{width:100%;text-align:left;color:inherit;cursor:pointer;transition:border-color .2s,transform .2s,background .2s}
 .mini:hover,.mini:focus-visible{border-color:var(--accent);background:var(--panel2);transform:translateY(-1px);outline:none}
 .mini:focus-visible{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
@@ -1281,6 +1282,7 @@ function renderServerResults(data,target){
   return p;
  });
  target.innerHTML=miniCards(normalized,target);
+ bindAssistantResultsScroller(target);
  bindAssistantListingCards(target);
  if(data.center_unavailable){
   statusText('recommendationStatus','Подбор по активным объявлениям базы. Для '+data.center_unavailable+' объектов ещё нет координат адреса: близость к Дому Правительства не учитывалась до геокодирования.');
@@ -1309,7 +1311,7 @@ function miniCards(list,chatRoot){
  assistantListingCollections=window.assistantListingCollections||Object.create(null);
  var collectionId='fair-list-'+(++assistantCollectionSeq);
  assistantListingCollections[collectionId]=list.slice();
- return list.map(function(p,index){
+ return '<div class="assistant-results-viewport" data-results-viewport>'+list.map(function(p,index){
   assistantListingsById[String(p.id)]=p;
   var sourceLabel=p.source==='manual'?'добавлено вручную':'объявление из источника';
   var displayTitle=p.rooms==null?'Квартира':p.rooms===0?'Студия':p.rooms+'-комн. квартира';
@@ -1321,7 +1323,21 @@ function miniCards(list,chatRoot){
    marketLine='<small class="market-comparison">'+(deviation>0?'Выше':'Ниже')+' оценки аналогов на '+Math.abs(deviation).toFixed(1).replace('.',',')+'% · ориентир '+apiMoney(market.market_price)+'</small>';
   }
   return '<button type="button" class="mini" data-assistant-listing="'+esc(p.id)+'" data-collection-id="'+collectionId+'" data-listing-index="'+index+'" aria-label="Открыть карточку квартиры '+esc(displayTitle)+'"><span class="m-art">'+art(p)+'</span><span class="mini-copy"><b>'+esc(displayTitle)+'</b><small>'+details+'</small>'+marketLine+(p.preferenceScore!=null?'<small class="preference-score">Совпадение: '+apiNumber(p.preferenceScore,0)+'/100</small>':'')+(reasons?'<small class="preference-reasons">Подходит: '+reasons+'</small>':'')+'<small class="mini-open-hint">Открыть карточку · '+(index+1)+' из '+list.length+' →</small></span></button>';
- }).join('');
+ }).join('')+'</div><input class="assistant-results-slider" data-results-slider type="range" min="0" max="0" value="0" aria-label="Прокрутка списка квартир">';
+}
+function bindAssistantResultsScroller(root){
+ if(!root)return;
+ root.querySelectorAll('[data-results-viewport]').forEach(function(viewport){
+  if(viewport.dataset.sliderBound)return;
+  viewport.dataset.sliderBound='1';
+  var slider=viewport.parentElement.querySelector('[data-results-slider]');
+  if(!slider)return;
+  function syncSlider(){var max=Math.max(0,viewport.scrollHeight-viewport.clientHeight);slider.max=String(max);slider.value=String(Math.min(max,viewport.scrollTop));slider.disabled=max===0}
+  slider.addEventListener('input',function(){viewport.scrollTop=Number(slider.value)||0});
+  viewport.addEventListener('scroll',syncSlider,{passive:true});
+  if(typeof ResizeObserver!=='undefined'){var observer=new ResizeObserver(syncSlider);observer.observe(viewport);observer.observe(viewport.firstElementChild||viewport)}
+  syncSlider();
+ });
 }
 function openAssistantListing(p,chatRoot,collection,index){
  if(!p)return;
@@ -1449,7 +1465,7 @@ async function ask(q,chatRoot){
   var insertAfter=understood||pending;
   if(Array.isArray(data.listings)&&data.listings.length){
    var normalized=data.listings.map(normalizeApartment),cards=document.createElement('div');
-   cards.className='assistant-results';cards.innerHTML=miniCards(normalized,chatRoot);bindAssistantListingCards(chatRoot);
+   cards.className='assistant-results';cards.innerHTML=miniCards(normalized,chatRoot);bindAssistantResultsScroller(cards);bindAssistantListingCards(chatRoot);
    insertAfter.insertAdjacentElement('afterend',cards);insertAfter=cards;
   }
   if(Array.isArray(data.data_limitations)&&data.data_limitations.length){

@@ -818,9 +818,14 @@ function submitHeroSearch(e){
 var heroForm=document.getElementById('heroAsk');
 
 /* ---------- LINE CHART ---------- */
-var series=[131.4627,131.6074],months=['3 ноя','18 ноя'],marketStatsData=null;
+var series=[],months=[],marketStatsData=null;
 function drawChart(n){
   var box=$('#lineChart'),W=640,H=260,pl=40,pr=16,pt=16,pb=30,d=series.slice(-n),m=months.slice(-n);
+  var oldSvg=$('svg',box);if(oldSvg)oldSvg.remove();
+  if(d.length<2||d.length!==m.length){
+    box.innerHTML='<div class="empty-state" style="min-height:260px;display:grid;place-items:center">Нет подтверждённого временного ряда. Ожидаем данные источника.</div>';
+    return;
+  }
   var mn=Math.min.apply(null,d)-3,mx=Math.max.apply(null,d)+3;
   var X=function(i){return pl+(W-pl-pr)*i/(d.length-1)},Y=function(v){return pt+(H-pt-pb)*(1-(v-mn)/(mx-mn))};
   var pts=d.map(function(v,i){return [X(i),Y(v)]}),path='M'+pts[0][0]+' '+pts[0][1];
@@ -828,7 +833,7 @@ function drawChart(n){
   var area=path+' L'+pts[pts.length-1][0]+' '+(H-pb)+' L'+pts[0][0]+' '+(H-pb)+' Z',g='';
   for(var k=0;k<4;k++){var gv=mn+(mx-mn)*k/3;g+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+Y(gv)+'" y2="'+Y(gv)+'" stroke="var(--line)"/><text x="'+(pl-8)+'" y="'+(Y(gv)+4)+'" text-anchor="end" fill="var(--faint)" font-size="11" font-family="JetBrains Mono,monospace">'+Math.round(gv)+'</text>'}
   var xl=m.map(function(t,i){return (d.length<=6||i%2===0)?'<text x="'+X(i)+'" y="'+(H-8)+'" text-anchor="middle" fill="var(--faint)" font-size="11">'+t+'</text>':''}).join('');
-  var old=$('svg',box);if(old)old.remove();
+  box.innerHTML='<div class="tip" id="tip"></div>';
   box.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Изменение цены предложения за квадратный метр на вторичном рынке Йошкар-Олы по данным Restate"><defs><linearGradient id="lg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".35"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient><linearGradient id="ls" x1="0" x2="1"><stop offset="0" stop-color="var(--accent)"/><stop offset="1" stop-color="var(--mint)"/></linearGradient></defs>'+g+xl+'<path d="'+area+'" fill="url(#lg)"/><path id="lp" d="'+path+'" fill="none" stroke="url(#ls)" stroke-width="3.5" stroke-linecap="round"/><line id="cl" y1="'+pt+'" y2="'+(H-pb)+'" stroke="var(--muted)" stroke-dasharray="3 5" opacity="0"/><circle id="cd" r="7" fill="var(--bg2)" stroke="var(--mint)" stroke-width="3" opacity="0"/><rect id="hit" x="'+pl+'" y="0" width="'+(W-pl-pr)+'" height="'+H+'" fill="transparent"/></svg>');
   var lp=$('#lp'),len=lp.getTotalLength();lp.style.strokeDasharray=len;lp.style.strokeDashoffset=len;
   requestAnimationFrame(function(){lp.style.transition='stroke-dashoffset 1.4s cubic-bezier(.2,.7,.2,1)';lp.style.strokeDashoffset=0});
@@ -843,7 +848,7 @@ function drawChart(n){
   function out(){tip.style.opacity=0;$('#cl').setAttribute('opacity',0);$('#cd').setAttribute('opacity',0)}
   var hit=$('#hit');hit.addEventListener('mousemove',move);hit.addEventListener('touchmove',move,{passive:true});hit.addEventListener('mouseleave',out);hit.addEventListener('touchend',out);
 }
-drawChart(12);
+$('#lineChart').innerHTML='<div class="empty-state" style="min-height:260px;display:grid;place-items:center">Загружаем опубликованные срезы Restate…</div><div class="tip" id="tip"></div>';
 $$('.seg button').forEach(function(b){b.addEventListener('click',function(){$$('.seg button').forEach(function(x){x.setAttribute('aria-pressed',x===b)});drawChart(+b.dataset.n)})});
 
 /* ---------- DISTRICT BARS ---------- */
@@ -1116,15 +1121,21 @@ function renderAnalytics(){
   if(slider){var ref=catalogMedian*54/1000000;slider.disabled=false;slider.min=String(Math.max(.1,ref*.5));slider.max=String(ref*1.5);slider.step='.1';slider.value=String(ref);fair()}
   drawChart(observations.length);drawMarketBenchmarks();
   var change=data.change_from_first_observation_percent||{};
-  setText('kpiArea','14 янв. — 2 дек. 2026');
+  setText('kpiArea',new Date(observations[0].date+'T00:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'short',year:'numeric'})+' — '+new Date(latest.date+'T00:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'short',year:'numeric'}));
+  var chartSub=document.querySelector('#analytics .c-chart .sub');
+  if(chartSub)chartSub.textContent='Йошкар-Ола · Restate · '+data.period+' · '+observations.length+' опубликованных срезов';
+  var dateLabel=new Date(latest.date+'T00:00:00').toLocaleDateString('ru-RU');
+  document.querySelectorAll('#analytics .c-kpi .tag').forEach(function(tag){tag.textContent='Йошкар-Ола · '+dateLabel});
   setText('heroDataNote','С 14 января по 2 декабря 2026: вторичный рынок '+(change.secondary>0?'+':'')+apiNumber(change.secondary,1)+'%; новостройки '+(change.new_buildings>0?'+':'')+apiNumber(change.new_buildings,1)+'%. В каталоге FAIR '+A.length+' реальных объявлений.');
  }).catch(function(error){
   console.error('FAIR market statistics failed to load:',error);
   catalogMedian=null;setText('heroPrice','Нет данных');setText('heroMedian','Нет данных');
   setText('heroPropertyInfo','Не удалось загрузить внешний источник статистики.');
-  setText('kpiMedian','—');setText('kpiCount','—');
-  $('#bars').innerHTML='<p class="property-muted">Статистика временно недоступна. Каталог объявлений FAIR продолжает работать отдельно.</p>';
+  setText('kpiMedian','—');setText('kpiCount','—');setText('kpiArea','Нет подтверждённых данных');
+  drawChart(0);
+  $('#bars').innerHTML='<p class="property-muted">Источник статистики временно недоступен. Демонстрационные цифры не показываем. Каталог объявлений FAIR продолжает работать отдельно.</p>';
   var slider=$('#fairRange');if(slider)slider.disabled=true;
+  setText('heroDataNote','Рыночная статистика не загружена. График не показывает демонстрационные значения.');
  });
 }
 function drawMap(){

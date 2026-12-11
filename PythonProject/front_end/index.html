@@ -438,6 +438,7 @@ footer{padding:50px 0 60px;border-top:1px solid var(--line);margin-top:70px}
 @media(max-width:850px){.neighborhood-layout{grid-template-columns:1fr}.neighborhood-places{max-height:420px}}
 @media(max-width:600px){.neighborhood-panel{padding:16px}.neighborhood-input-row{grid-template-columns:1fr}.neighborhood-input-row .btn{width:100%}#fairGeoMap{height:340px}.neighborhood-stats{gap:6px}.neighborhood-stat{padding:8px 10px}}
 
+.catalog-fair-line{font-size:12px;line-height:1.45;color:var(--muted);margin-top:7px;min-height:34px}.prop[role=button]{cursor:pointer}.prop[role=button]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 </style>
 </head>
 <body>
@@ -1038,16 +1039,35 @@ function render(){
  setText('budgetO','от '+budget.min.toFixed(1).replace('.',',')+' до '+budget.max.toFixed(1).replace('.',',')+' млн ₽');
  setText('areaO',ta+' м²');
 }
+function fairCatalogAnalysis(p){
+ var sameCity=A.filter(function(item){return item.city===p.city&&item.priceRub>0&&item.area>0});
+ var sameDistrict=p.district?sameCity.filter(function(item){return item.district===p.district}):[];
+ var comparable=sameDistrict.length>=3?sameDistrict:sameCity;
+ if(comparable.length<3||!(p.priceRub>0&&p.area>0))return null;
+ var reference=medianOf(comparable.map(function(item){return item.priceRub/item.area}));
+ if(!(reference>0))return null;
+ var actual=p.priceRub/p.area,deviation=(actual-reference)/reference*100;
+ return {medianPerSqm:reference,fairPrice:reference*p.area,deviation:deviation,count:comparable.length,scope:sameDistrict.length>=3?'район':'город'};
+}
 function renderGrid(){
  var roomFilter=Number($('#roomChips .chip[aria-pressed="true"]')?.dataset.r||0),sort=$('#sort')?.value||'dev';
- var rows=A.filter(function(p){return !roomFilter||(roomFilter===3?Number(p.rooms)>=3:Number(p.rooms)===roomFilter)});
- rows.sort(function(a,b){return sort==='price'?a.priceRub-b.priceRub:sort==='area'?Number(b.area||0)-Number(a.area||0):String(a.city).localeCompare(String(b.city),'ru')});
- setText('catalogStatus','Всего квартир в каталоге: '+A.length+(rows.length!==A.length?' · показано: '+rows.length:''));
+ var rows=A.filter(function(p){return p.listingStatus==='active'&&(!roomFilter||(roomFilter===3?Number(p.rooms)>=3:Number(p.rooms)===roomFilter))});
+ rows.forEach(function(p){p.fair=fairCatalogAnalysis(p);p.dev=p.fair?p.fair.deviation:null});
+ rows.sort(function(a,b){
+  if(sort==='price')return a.priceRub-b.priceRub;
+  if(sort==='area')return Number(b.area||0)-Number(a.area||0);
+  if(a.dev==null&&b.dev==null)return 0;
+  if(a.dev==null)return 1;if(b.dev==null)return -1;
+  return a.dev-b.dev;
+ });
+ setText('catalogStatus','Активных квартир в базе: '+A.filter(function(p){return p.listingStatus==='active'}).length+' · показано: '+rows.length);
  $('#grid').innerHTML=rows.length?rows.map(function(p){
   var room=p.rooms==null?'Комнатность не указана':(p.rooms===0?'Студия':p.rooms+'-комн.');
-  var sqm=p.priceRub>0&&p.area>0?apiNumber(p.priceRub/p.area,0)+' ₽/м²':'Цена за м² не рассчитана';
-  return '<article class="prop glass" role="button" tabindex="0" data-property-id="'+esc(String(p.id))+'" aria-label="Открыть подробности: '+esc(room)+' квартира, '+apiMillion(p.priceRub)+'"><div class="art">'+art(p)+'</div><div class="body"><div class="row"><span class="p">'+apiMillion(p.priceRub)+'</span><span class="tag neutral">'+(p.source==='manual'?'Добавлено вручную':'Объявление из источника')+'</span></div><div style="font-weight:700">'+esc(room)+' · '+apiNumber(p.area,1)+' м²</div><div class="pm">'+sqm+'</div><div class="meta"><span><svg class="i"><use href="#i-kid"/></svg>'+apiNumber(p.kin)+' мин до сада</span><span><svg class="i"><use href="#i-school"/></svg>'+apiNumber(p.sch)+' мин до школы</span></div><div class="pm">'+esc(p.city||'Город не указан')+' · '+esc(p.cond||'Состояние не указано')+'</div><div class="detail-link"><span>Подробный анализ объекта</span><span>→</span></div></div></article>';
- }).join(''):'<div class="empty-state">По выбранному фильтру квартир нет.</div>';
+  var fair=p.fair?'<span class="tag '+(p.fair.deviation<=-10?'good':p.fair.deviation>=10?'warn':'neutral')+'">'+(p.fair.deviation>0?'+':'')+apiNumber(p.fair.deviation,1)+'% к ориентиру</span>':'<span class="tag neutral">Недостаточно аналогов</span>';
+  var fairLine=p.fair?'Ориентир FAIR: '+apiMoney(p.fair.fairPrice)+' · '+apiMoney(p.fair.medianPerSqm)+'/м² · '+p.fair.count+' аналогов ('+p.fair.scope+')':'Для оценки нужны минимум 3 сопоставимых объявления в городе или районе.';
+  var pricePer=p.priceRub>0&&p.area>0?apiMoney(p.priceRub/p.area)+'/м²':'Цена за м² не рассчитана';
+  return '<article class="prop glass" role="button" tabindex="0" data-property-id="'+esc(String(p.id))+'" aria-label="Открыть подробности: '+esc(room)+', '+apiMillion(p.priceRub)+'"><div class="art">'+art(p)+'</div><div class="body"><div class="row"><span class="p">'+apiMillion(p.priceRub)+'</span>'+fair+'</div><div style="font-weight:750">'+esc(room)+' · '+apiNumber(p.area,1)+' м²</div><div class="pm">'+pricePer+'</div><div class="catalog-fair-line">'+esc(fairLine)+'</div><div class="meta"><span>'+apiNumber(p.kin)+' мин до сада</span><span>'+apiNumber(p.sch)+' мин до школы</span><span>'+ (p.ctr!=null?apiNumber(p.ctr,2)+' км до центра':'Центр: адрес не геокодирован')+'</span></div><div class="pm">'+esc(p.city||'Город не указан')+' · '+esc(p.cond||'Состояние не указано')+'</div><div class="detail-link"><span>Подробный анализ объекта</span><span>→</span></div></div></article>';
+ }).join(''):'<div class="empty-state">В активной базе пока нет объявлений для выбранного фильтра.</div>';
 }
 function openPropertyDetails(id){
  var p=A.filter(function(x){return String(x.id)===String(id)})[0];if(!p)return;
@@ -1177,7 +1197,7 @@ function buildBackendProfile(){
 async function runRecommendations(){
  statusText('recommendationStatus','Рассчитываем подбор на сервере…');$('#resList').innerHTML='';
  try{var data=await apiRequest('/api/recommendations/evaluate-catalog',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({profile:buildBackendProfile()})});
-  renderServerResults(data);statusText('recommendationStatus','Подбор рассчитан по объявлениям из базы FAIR. Оценка зависит от полноты характеристик и сопоставимых данных.');
+  renderServerResults(data);statusText('recommendationStatus','Подбор рассчитан по '+(data.catalog_total||data.count||0)+' активным объявлениям FAIR.'+(data.center_unavailable?' Для '+data.center_unavailable+' адресов координаты ещё не получены. Откройте карточки, чтобы геокодировать адреса.':''));
  }catch(error){statusText('recommendationStatus','Не удалось рассчитать подбор: '+error.message,true);$('#resList').innerHTML='<div class="empty-state">Проверьте доступность backend и базы данных.</div>'}
 }
 $('#runRecommendations')?.addEventListener('click',runRecommendations);
@@ -1333,7 +1353,7 @@ async function ask(q,chatRoot){
 window.fairAsk=function(query,root){return ask(query,root||chatRoots[0])};
 async function loadLiveData(){
  statusText('catalogStatus','Загружаем каталог из базы данных…');
- try{var data=await apiRequest('/api/apartments');A=(data.apartments||[]).map(normalizeApartment);L=A;renderGrid();renderCriteria();side();statusText('catalogStatus','Каталог FAIR: '+A.length+' объявлений загружено из базы.')}
+ try{var data=await apiRequest('/api/apartments?refresh='+Date.now(),{cache:'no-store'});A=(data.apartments||[]).map(normalizeApartment);L=A;renderGrid();renderCriteria();side();statusText('catalogStatus','Из PostgreSQL загружено '+A.length+' активных объявлений FAIR.')}
  catch(error){statusText('catalogStatus','Не удалось загрузить каталог: '+error.message,true);$('#grid').innerHTML='<div class="empty-state">Каталог недоступен. Проверьте backend и подключение базы данных.</div>';setText('heroDataNote','Не удалось получить данные с сервера.')}
 }
 var fairGeoMap=null,fairGeoLayer=null;

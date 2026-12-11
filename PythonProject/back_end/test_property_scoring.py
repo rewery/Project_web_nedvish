@@ -2,6 +2,7 @@ import unittest
 from property_scoring import area_score, filter_by_budget, estimate_market_price, score_listing_features, price_score_from_market_deviation, proximity_score
 import json
 from pathlib import Path
+from recommendations import rank_properties
 
 class PropertyScoringTests(unittest.TestCase):
     def test_area_soft_decline(self):
@@ -111,6 +112,15 @@ class PropertyScoringTests(unittest.TestCase):
             'school_minutes': None,
         }, {'target_area': 45})
         self.assertNotIn('school', scores)
+
+    def test_school_priority_changes_final_apartment_order(self):
+        profile = {'priorities': {'school': {'level': 'high', 'weight': 3}}}
+        ranked = rank_properties(profile, [
+            {'id': 'far', 'criterion_scores': {'school': 0.0}},
+            {'id': 'near', 'criterion_scores': {'school': 100.0}},
+        ])
+        self.assertEqual([row['id'] for row in ranked], ['near', 'far'])
+        self.assertEqual([row['rating'] for row in ranked], [100.0, 0.0])
 
     def test_missing_metro_is_not_fabricated(self):
         profile = {'target_area': 45}

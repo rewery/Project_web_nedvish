@@ -830,10 +830,12 @@ function renderAnalytics(){
  drawChart();
 }
 function drawMap(){
- $('#mapCard').innerHTML='<div class="map-empty"><div class="map-empty-inner"><div class="ic"><svg class="i" style="width:28px;height:28px"><use href="#i-map"/></svg></div><h3>Геоданные пока не подключены</h3><p>API каталога не передаёт координаты квартир и объектов инфраструктуры. Мы не показываем условные маркеры, которые могли бы вводить в заблуждение.</p></div></div>';
+ var mapCard=$('#mapCard');if(!mapCard)return;
+ mapCard.innerHTML='<div class="map-empty"><div class="map-empty-inner"><div class="ic"><svg class="i" style="width:28px;height:28px"><use href="#i-map"/></svg></div><h3>Геоданные пока не подключены</h3><p>API каталога не передаёт координаты квартир и объектов инфраструктуры. Мы не показываем условные маркеры, которые могли бы вводить в заблуждение.</p></div></div>';
 }
 function side(){
- $('#side').innerHTML='<h3>Что нужно для карты</h3><p style="color:var(--muted)">Для отображения реальной карты API должен передавать адрес или координаты каждой квартиры. Текущий frontend не меняет серверные контракты.</p><div class="tag neutral">'+A.length+' квартир в каталоге</div>';
+ var sidePanel=$('#side');if(!sidePanel)return;
+ sidePanel.innerHTML='<h3>Что нужно для карты</h3><p style="color:var(--muted)">Для отображения реальной карты API должен передавать адрес или координаты каждой квартиры. Текущий frontend не меняет серверные контракты.</p><div class="tag neutral">'+A.length+' квартир в каталоге</div>';
 }
 function renderServerResults(data,target){
  target=target||$('#resList');var rows=Array.isArray(data.results)?data.results:[];

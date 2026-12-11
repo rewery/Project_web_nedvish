@@ -1108,7 +1108,7 @@ function normalizeFloorFields(p){
  function numericFloor(value){
   if(value&&typeof value==='object')value=firstValue([value.floor,value.number,value.value,value.level]);
   if(value==null||value==='')return null;
-  var match=String(value).match(/\\d+/);
+  var match=String(value).match(/\d+/);
   if(!match)return null;
   var number=Number(match[0]);
   return Number.isInteger(number)&&number>0?number:null;
@@ -1116,7 +1116,7 @@ function normalizeFloorFields(p){
  var rawFloor=firstValue([p.floor,p.floor_number,p.floorNumber,p.floor_num,p.storey,p.level,p.apartment_floor]);
  var rawTotal=firstValue([p.total_floors,p.totalFloors,p.floors_total,p.building_floors,p.number_of_floors]);
  if(typeof rawFloor==='string'&&rawTotal==null){
-  var pair=rawFloor.match(/(\\d+)\\s*(?:из|\\/)\\s*(\\d+)/i);
+  var pair=rawFloor.match(/(\d+)\s*(?:из|\/)\s*(\d+)/i);
   if(pair){rawFloor=pair[1];rawTotal=pair[2]}
  }
  return {floor:numericFloor(rawFloor),totalFloors:numericFloor(rawTotal)};

@@ -233,10 +233,10 @@ section{padding:96px 0;position:relative}
 .card h3{font-size:19px;letter-spacing:-.02em}
 .card .sub{color:var(--muted);font-size:13.5px;margin-top:4px}
 .c-chart{grid-column:span 8}
-.c-kpi{grid-column:span 4;display:grid;gap:18px}
+.c-kpi{grid-column:span 4;display:grid;gap:12px}
 .c-bars{grid-column:span 5}
 .c-fair{grid-column:span 7}
-.kpi{padding:22px 24px}
+.kpi{padding:17px 19px}.kpi b{font-size:29px}.kpi .tag{display:inline-flex;margin-top:3px}.chart-legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;color:var(--muted);font-size:12px}.chart-legend span{display:inline-flex;align-items:center;gap:7px}.chart-legend i{width:9px;height:9px;border-radius:50%;display:inline-block}.chart-legend .secondary{background:var(--mint)}.chart-legend .primary{background:var(--accent)}
 .kpi small{color:var(--muted);font-size:13px}
 .kpi b{display:block;font-size:34px;letter-spacing:-.04em;margin:4px 0}
 .kpi .tag{font-size:12px}
@@ -603,13 +603,16 @@ footer{padding:50px 0 60px;border-top:1px solid var(--line);margin-top:70px}
     <div class="dash">
       <article class="card glass c-chart reveal">
         <div class="chart-head">
-          <div><h3>Вторичный рынок: динамика цены за м²</h3><p class="sub">Йошкар-Ола · Restate · опубликованные срезы 2026</p></div>
+          <div><h3>Динамика цен: вторичный и первичный рынок</h3><p class="sub">Йошкар-Ола · Restate · 14 января — 2 декабря 2026 · 24 среза</p><div class="chart-legend"><span><i class="secondary"></i>Вторичный рынок</span><span><i class="primary"></i>Новостройки</span></div></div>
           <span class="tag neutral">Цены предложений</span>
         </div>
         <div class="chart" id="lineChart"><div class="tip" id="tip"></div></div>
       </article>
       <div class="c-kpi">
-        <div class="kpi glass reveal"><small>Вторичный рынок · ₽/м²</small><b class="mono" id="kpiMedian">—</b><span class="tag neutral">Йошкар-Ола · 02.12.2026</span></div><div class="kpi glass reveal"><small>Первичный рынок · ₽/м²</small><b class="mono" id="kpiCount">—</b><span class="tag neutral">Йошкар-Ола · 02.12.2026</span></div><div class="kpi glass reveal"><small>Период статистики</small><b class="mono" id="kpiArea">2026 · по 02.12</b><span class="tag neutral">Последний срез · 02.12.2026</span></div>
+        <div class="kpi glass reveal"><small>Вторичный рынок · ₽/м²</small><b class="mono" id="kpiMedian">—</b><span class="tag neutral" id="kpiSecondaryGrowth">Рост с января —</span></div>
+<div class="kpi glass reveal"><small>Новостройки · ₽/м²</small><b class="mono" id="kpiCount">—</b><span class="tag neutral" id="kpiNewGrowth">Рост с января —</span></div>
+<div class="kpi glass reveal"><small>Премия новостроек к вторичке</small><b class="mono" id="kpiGap">—</b><span class="tag neutral" id="kpiPremium">—</span></div>
+<div class="kpi glass reveal"><small>Изменение за последние 14 дней</small><b class="mono" id="kpiRecentNew">—</b><span class="tag neutral" id="kpiRecentSecondary">Вторичный рынок —</span><span class="tag neutral" id="kpiArea">24 опубликованных среза · Restate</span></div>
       </div>
     </div>
   </div>
@@ -833,39 +836,25 @@ function submitHeroSearch(e){
 var heroForm=document.getElementById('heroAsk');
 
 /* ---------- LINE CHART ---------- */
-var series=[],months=[],marketStatsData=null;
+var secondarySeries=[],primarySeries=[],months=[],marketStatsData=null;
 function drawChart(n){
-  var box=$('#lineChart'),W=640,H=260,pl=40,pr=16,pt=16,pb=30,d=series.slice(-n),m=months.slice(-n);
-  var oldSvg=$('svg',box);if(oldSvg)oldSvg.remove();
-  if(d.length<2||d.length!==m.length){
-    box.innerHTML='<div class="empty-state" style="min-height:260px;display:grid;place-items:center">Нет подтверждённого временного ряда. Ожидаем данные источника.</div>';
-    return;
-  }
-  var mn=Math.min.apply(null,d)-3,mx=Math.max.apply(null,d)+3;
-  var X=function(i){return pl+(W-pl-pr)*i/(d.length-1)},Y=function(v){return pt+(H-pt-pb)*(1-(v-mn)/(mx-mn))};
-  var pts=d.map(function(v,i){return [X(i),Y(v)]}),path='M'+pts[0][0]+' '+pts[0][1];
-  for(var i=1;i<pts.length;i++){var cx=(pts[i-1][0]+pts[i][0])/2;path+=' C'+cx+' '+pts[i-1][1]+' '+cx+' '+pts[i][1]+' '+pts[i][0]+' '+pts[i][1]}
-  var area=path+' L'+pts[pts.length-1][0]+' '+(H-pb)+' L'+pts[0][0]+' '+(H-pb)+' Z',g='';
-  for(var k=0;k<4;k++){var gv=mn+(mx-mn)*k/3;g+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+Y(gv)+'" y2="'+Y(gv)+'" stroke="var(--line)"/><text x="'+(pl-8)+'" y="'+(Y(gv)+4)+'" text-anchor="end" fill="var(--faint)" font-size="11" font-family="JetBrains Mono,monospace">'+Math.round(gv)+'</text>'}
-  var xl=m.map(function(t,i){return (d.length<=6||i%2===0)?'<text x="'+X(i)+'" y="'+(H-8)+'" text-anchor="middle" fill="var(--faint)" font-size="11">'+t+'</text>':''}).join('');
-  box.innerHTML='<div class="tip" id="tip"></div>';
-  box.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Изменение цены предложения за квадратный метр на вторичном рынке Йошкар-Олы по данным Restate"><defs><linearGradient id="lg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".35"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient><linearGradient id="ls" x1="0" x2="1"><stop offset="0" stop-color="var(--accent)"/><stop offset="1" stop-color="var(--mint)"/></linearGradient></defs>'+g+xl+'<path d="'+area+'" fill="url(#lg)"/><path id="lp" d="'+path+'" fill="none" stroke="url(#ls)" stroke-width="3.5" stroke-linecap="round"/><line id="cl" y1="'+pt+'" y2="'+(H-pb)+'" stroke="var(--muted)" stroke-dasharray="3 5" opacity="0"/><circle id="cd" r="7" fill="var(--bg2)" stroke="var(--mint)" stroke-width="3" opacity="0"/><rect id="hit" x="'+pl+'" y="0" width="'+(W-pl-pr)+'" height="'+H+'" fill="transparent"/></svg>');
-  var lp=$('#lp'),len=lp.getTotalLength();lp.style.strokeDasharray=len;lp.style.strokeDashoffset=len;
-  requestAnimationFrame(function(){lp.style.transition='stroke-dashoffset 1.4s cubic-bezier(.2,.7,.2,1)';lp.style.strokeDashoffset=0});
-  var tip=$('#tip'),svg=$('svg',box);
-  function move(e){
-    var r=svg.getBoundingClientRect(),cx=(e.touches?e.touches[0].clientX:e.clientX)-r.left,vx=cx/r.width*W;
-    var i=clamp(Math.round((vx-pl)/((W-pl-pr)/(d.length-1))),0,d.length-1);
-    $('#cl').setAttribute('x1',X(i));$('#cl').setAttribute('x2',X(i));$('#cl').setAttribute('opacity',1);
-    $('#cd').setAttribute('cx',X(i));$('#cd').setAttribute('cy',Y(d[i]));$('#cd').setAttribute('opacity',1);
-    tip.innerHTML='<b>'+d[i]+' тыс. ₽/м²</b>'+m[i];tip.style.left=(X(i)/W*r.width)+'px';tip.style.top=(Y(d[i])/H*r.height)+'px';tip.style.opacity=1;
-  }
-  function out(){tip.style.opacity=0;$('#cl').setAttribute('opacity',0);$('#cd').setAttribute('opacity',0)}
-  var hit=$('#hit');hit.addEventListener('mousemove',move);hit.addEventListener('touchmove',move,{passive:true});hit.addEventListener('mouseleave',out);hit.addEventListener('touchend',out);
+ var box=$('#lineChart'),W=640,H=280,pl=52,pr=18,pt=18,pb=34,count=n>0?Math.min(n,months.length):months.length;
+ var sec=secondarySeries.slice(-count),pri=primarySeries.slice(-count),labels=months.slice(-count);
+ if(sec.length<2||sec.length!==pri.length||sec.length!==labels.length){box.innerHTML='<div class="empty-state" style="min-height:280px;display:grid;place-items:center">Нет подтверждённого временного ряда. Ожидаем сохранённые данные Restate.</div>';return}
+ var all=sec.concat(pri),mn=Math.floor((Math.min.apply(null,all)-5)/5)*5,mx=Math.ceil((Math.max.apply(null,all)+5)/5)*5;
+ var X=function(i){return pl+(W-pl-pr)*i/(sec.length-1)},Y=function(v){return pt+(H-pt-pb)*(1-(v-mn)/(mx-mn))};
+ function makePath(values){var pts=values.map(function(v,i){return [X(i),Y(v)]}),path='M'+pts[0][0]+' '+pts[0][1];for(var i=1;i<pts.length;i++){var cx=(pts[i-1][0]+pts[i][0])/2;path+=' C'+cx+' '+pts[i-1][1]+' '+cx+' '+pts[i][1]+' '+pts[i][0]+' '+pts[i][1]}return path}
+ var secondaryPath=makePath(sec),primaryPath=makePath(pri),grid='';
+ for(var k=0;k<4;k++){var gv=mn+(mx-mn)*k/3;grid+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+Y(gv)+'" y2="'+Y(gv)+'" stroke="var(--line)"/><text x="'+(pl-9)+'" y="'+(Y(gv)+4)+'" text-anchor="end" fill="var(--faint)" font-size="11" font-family="JetBrains Mono,monospace">'+Math.round(gv)+'</text>'}
+ var xl=labels.map(function(t,i){return(sec.length<=6||i%2===0||i===sec.length-1)?'<text x="'+X(i)+'" y="'+(H-9)+'" text-anchor="middle" fill="var(--faint)" font-size="10">'+t+'</text>':''}).join('');
+ box.innerHTML='<div class="tip" id="tip"></div><svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Динамика цен предложения на вторичном и первичном рынках Йошкар-Олы по данным Restate"><defs><linearGradient id="chartArea" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".14"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>'+grid+xl+'<path d="'+primaryPath+' L'+X(pri.length-1)+' '+(H-pb)+' L'+X(0)+' '+(H-pb)+' Z" fill="url(#chartArea)"/><path id="lpSecondary" d="'+secondaryPath+'" fill="none" stroke="var(--mint)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><path id="lpPrimary" d="'+primaryPath+'" fill="none" stroke="var(--accent)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><line id="chartCross" y1="'+pt+'" y2="'+(H-pb)+'" stroke="var(--muted)" stroke-dasharray="3 5" opacity="0"/><circle id="chartDotSec" r="5.5" fill="var(--bg2)" stroke="var(--mint)" stroke-width="3" opacity="0"/><circle id="chartDotPri" r="5.5" fill="var(--bg2)" stroke="var(--accent)" stroke-width="3" opacity="0"/><rect id="chartHit" x="'+pl+'" y="0" width="'+(W-pl-pr)+'" height="'+H+'" fill="transparent"/></svg>';
+ ['lpSecondary','lpPrimary'].forEach(function(id){var line=$('#'+id),len=line.getTotalLength();line.style.strokeDasharray=len;line.style.strokeDashoffset=len;requestAnimationFrame(function(){line.style.transition='stroke-dashoffset 1.25s cubic-bezier(.2,.7,.2,1)';line.style.strokeDashoffset=0})});
+ var tip=$('#tip'),svg=$('svg',box);
+ function move(e){var r=svg.getBoundingClientRect(),cx=(e.touches?e.touches[0].clientX:e.clientX)-r.left,vx=cx/r.width*W,i=clamp(Math.round((vx-pl)/((W-pl-pr)/(sec.length-1))),0,sec.length-1),cross=$('#chartCross'),ds=$('#chartDotSec'),dp=$('#chartDotPri');cross.setAttribute('x1',X(i));cross.setAttribute('x2',X(i));cross.setAttribute('opacity',1);ds.setAttribute('cx',X(i));ds.setAttribute('cy',Y(sec[i]));ds.setAttribute('opacity',1);dp.setAttribute('cx',X(i));dp.setAttribute('cy',Y(pri[i]));dp.setAttribute('opacity',1);tip.innerHTML='<b>'+labels[i]+'</b><span style="color:var(--mint)">Вторичный рынок: '+apiNumber(sec[i],1)+' тыс. ₽/м²</span><br><span style="color:var(--accent)">Новостройки: '+apiNumber(pri[i],1)+' тыс. ₽/м²</span>';tip.style.left=(X(i)/W*r.width)+'px';tip.style.top=(Math.min(Y(sec[i]),Y(pri[i]))/H*r.height)+'px';tip.style.opacity=1}
+ function out(){tip.style.opacity=0;$('#chartCross').setAttribute('opacity',0);$('#chartDotSec').setAttribute('opacity',0);$('#chartDotPri').setAttribute('opacity',0)}
+ var hit=$('#chartHit');hit.addEventListener('mousemove',move);hit.addEventListener('touchmove',move,{passive:true});hit.addEventListener('mouseleave',out);hit.addEventListener('touchend',out);
 }
-$('#lineChart').innerHTML='<div class="empty-state" style="min-height:260px;display:grid;place-items:center">Загружаем опубликованные срезы Restate…</div><div class="tip" id="tip"></div>';
-$$('.seg button').forEach(function(b){b.addEventListener('click',function(){$$('.seg button').forEach(function(x){x.setAttribute('aria-pressed',x===b)});drawChart(+b.dataset.n)})});
-
+$('#lineChart').innerHTML='<div class="empty-state" style="min-height:280px;display:grid;place-items:center">Загружаем опубликованные срезы Restate…</div>';
 /* ---------- MATCH ---------- */
 var CR=[
  {k:'price',n:'Стоимость',s:'Цена к рынку',i:'i-rub'},
@@ -1109,7 +1098,7 @@ function renderAnalytics(){
   var latest=data.latest,observations=data.observations;
   marketStatsData=data;
   catalogMedian=Number(latest.secondary_price_per_sqm);
-  series=observations.map(function(row){return Number(row.secondary_price_per_sqm)/1000});
+  secondarySeries=observations.map(function(row){return Number(row.secondary_price_per_sqm)/1000});primarySeries=observations.map(function(row){return Number(row.new_buildings_price_per_sqm)/1000});
   months=observations.map(function(row){return new Date(row.date+'T00:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'short'})});
   var secondary=Number(latest.secondary_price_per_sqm),newBuild=Number(latest.new_buildings_price_per_sqm);
   var change=data.change_from_first_observation_percent||{};
@@ -1125,10 +1114,21 @@ function renderAnalytics(){
   setText('marketDateTag','Срез на '+new Date(latest.date+'T00:00:00').toLocaleDateString('ru-RU'));
   setText('marketObservations',observations.length+' опубликованных срезов');
   setText('heroPropertyInfo',data.period+' · Restate. Не цены сделок.');
-  setText('kpiMedian',apiNumber(catalogMedian)+' ₽');
-  setText('kpiCount',apiNumber(Number(latest.new_buildings_price_per_sqm))+' ₽');
-  var change=data.change_from_first_observation_percent||{};
-  setText('kpiArea',new Date(observations[0].date+'T00:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'short',year:'numeric'})+' — '+new Date(latest.date+'T00:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'short',year:'numeric'}));
+  setText('kpiMedian',apiNumber(secondary)+' ₽');
+  setText('kpiCount',apiNumber(newBuild)+' ₽');
+  setText('kpiSecondaryGrowth','+'+apiNumber(secondaryChange,1)+'% с 14 января');
+  setText('kpiNewGrowth','+'+apiNumber(newBuildChange,1)+'% с 14 января');
+  setText('kpiGap',apiNumber(gap)+' ₽/м²');
+  setText('kpiPremium','Новостройки дороже на '+apiNumber(gapPercent,1)+'%');
+  var previous=observations.length>1?observations[observations.length-2]:latest;
+  var recentSecondary=(secondary/Number(previous.secondary_price_per_sqm)-1)*100;
+  var recentNew=(newBuild/Number(previous.new_buildings_price_per_sqm)-1)*100;
+  var previousDate=new Date(previous.date+'T00:00:00'),latestDate=new Date(latest.date+'T00:00:00');
+  var days=Math.round((latestDate-previousDate)/86400000);
+  setText('kpiRecentNew',(recentNew>0?'+':'')+apiNumber(recentNew,1)+'% · новостройки');
+  setText('kpiRecentSecondary','Вторичный рынок '+(recentSecondary>0?'+':'')+apiNumber(recentSecondary,1)+'% за '+days+' дн.');
+  setText('kpiArea',observations.length+' опубликованных срезов · Restate');
+  drawChart(0);
   var chartSub=document.querySelector('#analytics .c-chart .sub');
   if(chartSub)chartSub.textContent='Йошкар-Ола · Restate · '+data.period+' · '+observations.length+' опубликованных срезов';
   var dateLabel=new Date(latest.date+'T00:00:00').toLocaleDateString('ru-RU');
@@ -1136,7 +1136,7 @@ function renderAnalytics(){
   setText('heroDataNote','С 14 января по 2 декабря 2026: вторичный рынок '+(change.secondary>0?'+':'')+apiNumber(change.secondary,1)+'%; новостройки '+(change.new_buildings>0?'+':'')+apiNumber(change.new_buildings,1)+'%. В каталоге FAIR '+A.length+' реальных объявлений.');
  }).catch(function(error){
   console.error('FAIR market statistics failed to load:',error);
-  catalogMedian=null;setText('heroPrice','Нет данных');setText('heroNewPrice','Нет данных');setText('heroSecondaryChange','—');setText('heroNewChange','—');setText('marketGap','—');setText('marketCompareNote','Не удалось получить сохранённый срез статистики.');setText('marketObservations','Нет подтверждённых наблюдений');
+  secondarySeries=[];primarySeries=[];catalogMedian=null;setText('heroPrice','Нет данных');setText('heroNewPrice','Нет данных');setText('heroSecondaryChange','—');setText('heroNewChange','—');setText('marketGap','—');setText('marketCompareNote','Не удалось получить сохранённый срез статистики.');setText('marketObservations','Нет подтверждённых наблюдений');
   setText('heroPropertyInfo','Не удалось загрузить внешний источник статистики.');
   setText('kpiMedian','—');setText('kpiCount','—');setText('kpiArea','Нет подтверждённых данных');
   drawChart(0);

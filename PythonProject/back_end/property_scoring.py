@@ -65,9 +65,9 @@ def proximity_score(minutes_or_km: Any, *, unit: str) -> float | None:
     if value is None:
         return None
     # Линейная шкала MVP: 0 = 100, 30 минут / 10 км = 0.
-    limit = 30.0 if unit == "minutes" else 10.0 if unit == "km" else None
+    limit = 30.0 if unit == "minutes" else 10.0 if unit == "km" else 1000.0 if unit == "meters" else None
     if limit is None:
-        raise ValueError("unit должен быть minutes или km.")
+        raise ValueError("unit должен быть minutes, km или meters.")
     return round(max(0.0, min(100.0, 100.0 * (1.0 - value / limit))), 1)
 
 
@@ -168,10 +168,18 @@ def score_listing_features(item: dict[str, Any], profile: dict[str, Any]) -> dic
         score = proximity_score(metro, unit="minutes")
         if score is not None:
             scores["metro"] = score
-    kindergarten = proximity_score(item.get("kindergarten_minutes"), unit="minutes")
+    kindergarten_distance = item.get("kindergarten_distance_m")
+    if kindergarten_distance is not None:
+        kindergarten = proximity_score(kindergarten_distance, unit="meters")
+    else:
+        kindergarten = proximity_score(item.get("kindergarten_minutes"), unit="minutes")
     if kindergarten is not None:
         scores["kindergarten"] = kindergarten
-    school = proximity_score(item.get("school_minutes"), unit="minutes")
+    school_distance = item.get("school_distance_m")
+    if school_distance is not None:
+        school = proximity_score(school_distance, unit="meters")
+    else:
+        school = proximity_score(item.get("school_minutes"), unit="minutes")
     if school is not None:
         scores["school"] = school
     center = proximity_score(item.get("center_km"), unit="km")

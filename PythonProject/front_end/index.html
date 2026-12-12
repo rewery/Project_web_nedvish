@@ -411,6 +411,17 @@ footer{padding:50px 0 60px;border-top:1px solid var(--line);margin-top:70px}
 .data-list-item strong{display:block}.data-list-item span{font-size:13px;color:var(--muted)}
 #recommendationStatus{color:var(--muted);font-size:13px;margin:10px 0}
 
+/* Recommendation results: bounded scroll area, visible scroll control and per-listing AI action. */
+.assistant-results-list{display:flex;flex-direction:column;gap:10px;min-width:0;width:100%}
+.assistant-results-viewport{height:420px;max-height:52vh;min-height:180px;overflow-y:auto;overscroll-behavior:contain;padding:0 7px 4px 0;scrollbar-gutter:stable;display:flex;flex-direction:column;gap:10px}
+.assistant-results-viewport .mini{margin-top:0}
+.assistant-result-card{display:flex;flex-direction:column;gap:7px;min-width:0;padding:9px;border:1px solid var(--line);border-radius:17px;background:var(--panel2)}
+.assistant-result-card .mini{margin:0;border:0;background:transparent;padding:5px;width:100%;min-width:0}
+.assistant-result-card .assistant-result-ai{width:100%;min-height:40px;margin:0}
+.assistant-result-card .ai-analysis-result{margin:4px 0 0}
+.assistant-results-slider{display:block;width:100%;height:18px;margin:0;accent-color:var(--accent);cursor:pointer}
+.assistant-results-slider:disabled{opacity:.35;cursor:default}
+
 /* FAIR Gemini apartment analyst */
 .ai-ask-btn{display:inline-flex;position:relative;z-index:2;visibility:visible;opacity:1;cursor:pointer;align-items:center;justify-content:center;gap:9px;width:100%;min-height:44px;padding:10px 15px;border-radius:13px;border:1px solid color-mix(in srgb,var(--accent) 48%,var(--line));background:linear-gradient(110deg,color-mix(in srgb,var(--accent) 18%,var(--panel2)),color-mix(in srgb,var(--mint) 12%,var(--panel2)));color:var(--text);font-weight:800;font-size:13px;letter-spacing:.01em;transition:transform .2s,border-color .2s,box-shadow .2s;margin-top:10px}
 .property-dialog .ai-ask-btn{min-height:50px;margin:14px 0 8px;box-shadow:0 8px 24px -16px var(--accent)}
@@ -1463,7 +1474,7 @@ function renderApartmentAiAnalysis(target,data){
 }
 async function requestApartmentAiAnalysis(button){
  var id=button&&button.dataset.aiAnalyze;if(!id)return;
- var container=button.closest('.assistant-property-view')?.querySelector('[data-ai-result]')||button.closest('.prop')?.querySelector('[data-ai-result]')||document.getElementById('propertyAiResult');
+ var container=button.closest('.assistant-property-view')?.querySelector('[data-ai-result]')||button.closest('.assistant-result-card')?.querySelector('[data-ai-result]')||button.closest('.prop')?.querySelector('[data-ai-result]')||document.getElementById('propertyAiResult');
  if(!container)return;
  var original=button.innerHTML;button.disabled=true;button.innerHTML='✦ Gemini анализирует квартиру…';
  container.innerHTML='<div class="ai-analysis-card"><p>Сопоставляем характеристики квартиры с вашими пожеланиями и проверяем доступные рыночные данные…</p></div>';
@@ -1633,19 +1644,18 @@ function miniCards(list,chatRoot){
  assistantListingCollections=window.assistantListingCollections||Object.create(null);
  var collectionId='fair-list-'+(++assistantCollectionSeq);
  assistantListingCollections[collectionId]=list.slice();
- return '<div class="assistant-results-viewport" data-results-viewport>'+list.map(function(p,index){
+ return '<div class="assistant-results-list"><div class="assistant-results-viewport" data-results-viewport>'+list.map(function(p,index){
   assistantListingsById[String(p.id)]=p;
   var sourceLabel=p.source==='manual'?'добавлено вручную':'объявление из источника';
   var displayTitle=p.rooms==null?'Квартира':p.rooms===0?'Студия':p.rooms+'-комн. квартира';
-  var details=[esc(p.city||''),apiMillion(p.priceRub),p.area==null?'':apiNumber(p.area,1)+' м²',p.schoolDistanceM!=null?'Школа: '+apiNumber(p.schoolDistanceM,0)+' м':(p.schoolGeoChecked?'Школа: не найдена в радиусе 1 км':null),p.kindergartenDistanceM!=null?'Детсад: '+apiNumber(p.kindergartenDistanceM,0)+' м':(p.kindergartenGeoChecked?'Детсад: не найден в радиусе 1 км':null),sourceLabel,
-   p.floor==null?'':('этаж '+p.floor+(p.totalFloors?' из '+p.totalFloors:''))].filter(Boolean).join(' · ');
+  var details=[esc(p.city||''),apiMillion(p.priceRub),p.area==null?'':apiNumber(p.area,1)+' м²',p.schoolDistanceM!=null?'Школа: '+apiNumber(p.schoolDistanceM,0)+' м':(p.schoolGeoChecked?'Школа: не найдена в радиусе 1 км':null),p.kindergartenDistanceM!=null?'Детсад: '+apiNumber(p.kindergartenDistanceM,0)+' м':(p.kindergartenGeoChecked?'Детсад: не найден в радиусе 1 км':null),sourceLabel,p.floor==null?'':('этаж '+p.floor+(p.totalFloors?' из '+p.totalFloors:''))].filter(Boolean).join(' · ');
   var reasons=(p.preferenceReasons||[]).filter(function(reason){var value=String(reason);return !(/(район|площад|цен)/i.test(value)&&/(не\s*хватает|недостаточно|не\s*указан|нужно\s*указать|отсутствует|нет\s*данных)/i.test(value))}).map(esc).join(' · '),market=p.market_analysis||p.market||null,marketLine='';
   if(market&&market.status==='estimated'&&market.deviation_percent!=null){
    var deviation=Number(market.deviation_percent);
    marketLine='<small class="market-comparison">'+(deviation>0?'Выше':'Ниже')+' оценки аналогов на '+Math.abs(deviation).toFixed(1).replace('.',',')+'% · ориентир '+apiMoney(market.market_price)+'</small>';
   }
-  return '<button type="button" class="mini" data-assistant-listing="'+esc(p.id)+'" data-collection-id="'+collectionId+'" data-listing-index="'+index+'" aria-label="Открыть карточку квартиры '+esc(displayTitle)+'"><span class="m-art">'+art(p)+'</span><span class="mini-copy"><b>'+esc(displayTitle)+'</b><small>'+details+'</small>'+marketLine+(p.preferenceScore!=null?'<small class="preference-score">Совпадение: '+apiNumber(p.preferenceScore,0)+'/100</small>':'')+(reasons?'<small class="preference-reasons">Подходит: '+reasons+'</small>':'')+'<small class="mini-open-hint">Открыть карточку · '+(index+1)+' из '+list.length+' →</small></span></button>';
- }).join('')+'</div>';
+  return '<article class="assistant-result-card"><button type="button" class="mini" data-assistant-listing="'+esc(p.id)+'" data-collection-id="'+collectionId+'" data-listing-index="'+index+'" aria-label="Открыть карточку квартиры '+esc(displayTitle)+'"><span class="m-art">'+art(p)+'</span><span class="mini-copy"><b>'+esc(displayTitle)+'</b><small>'+details+'</small>'+marketLine+(p.preferenceScore!=null?'<small class="preference-score">Совпадение: '+apiNumber(p.preferenceScore,0)+'/100</small>':'')+(reasons?'<small class="preference-reasons">Подходит: '+reasons+'</small>':'')+'<small class="mini-open-hint">Открыть карточку · '+(index+1)+' из '+list.length+' →</small></span></button><button type="button" class="ai-ask-btn assistant-result-ai" data-ai-analyze="'+esc(String(p.id))+'"><span aria-hidden="true">✦</span> Спроси ИИ</button><div class="ai-analysis-result" data-ai-result></div></article>';
+ }).join('')+'</div><input class="assistant-results-slider" data-results-slider type="range" min="0" max="0" value="0" step="1" aria-label="Прокрутка карточек рекомендаций"></div>';
 }
 function bindAssistantResultsScroller(root){
  if(!root)return;
@@ -1653,11 +1663,15 @@ function bindAssistantResultsScroller(root){
   if(viewport.dataset.sliderBound)return;
   viewport.dataset.sliderBound='1';
   var slider=viewport.parentElement.querySelector('[data-results-slider]');
-  if(!slider)return;
-  function syncSlider(){var max=Math.max(0,viewport.scrollHeight-viewport.clientHeight);slider.max=String(max);slider.value=String(Math.min(max,viewport.scrollTop));slider.disabled=max===0}
-  slider.addEventListener('input',function(){viewport.scrollTop=Number(slider.value)||0});
+  function syncSlider(){
+   if(!slider)return;
+   var max=Math.max(0,viewport.scrollHeight-viewport.clientHeight);
+   slider.max=String(max);slider.value=String(Math.min(max,viewport.scrollTop));slider.disabled=max===0;
+   slider.setAttribute('aria-valuetext',max?Math.round(viewport.scrollTop/max*100)+'% просмотрено':'Все карточки помещаются');
+  }
+  if(slider)slider.addEventListener('input',function(){viewport.scrollTop=Number(slider.value)||0});
   viewport.addEventListener('scroll',syncSlider,{passive:true});
-  if(typeof ResizeObserver!=='undefined'){var observer=new ResizeObserver(syncSlider);observer.observe(viewport);observer.observe(viewport.firstElementChild||viewport)}
+  if(typeof ResizeObserver!=='undefined'){var observer=new ResizeObserver(syncSlider);observer.observe(viewport);if(viewport.firstElementChild)observer.observe(viewport.firstElementChild)}
   syncSlider();
  });
 }

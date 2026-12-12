@@ -62,7 +62,7 @@ def analyze_neighborhood_with_gemini(address: str, geo_data: dict[str, Any]) -> 
                         for key in ("text", "rating", "reviewer", "date", "owner_reply", "source", "verified")
                         if review.get(key) is not None and review.get(key) != ""
                     }
-                    for review in review_items[:3]
+                    for review in review_items[:5]
                     if isinstance(review, dict) and str(review.get("text") or "").strip()
                 ]
         safe_geo["places"].append(item)

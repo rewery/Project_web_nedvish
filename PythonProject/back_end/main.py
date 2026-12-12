@@ -7,7 +7,7 @@ from demo_dataset import parse_apartment_text_content
 
 from pathlib import Path
 from assistant_service import process_message
-from apartment_ai_service import analyze_apartment_with_gemini
+from apartment_ai_service import analyze_apartment_with_gemini, analyze_apartment_comparison_with_gemini
 from database import db, init_database
 from neighborhood_service import analyze_neighborhood, NeighborhoodServiceError
 from listing_metadata import validate_listing_metadata
@@ -128,6 +128,28 @@ def neighborhood_analyze():
     except NeighborhoodServiceError as exc:
         return jsonify({"error": str(exc)}), exc.status_code
 
+
+
+
+@app.route('/api/apartments/compare-ai', methods=['POST'])
+def apartments_compare_ai():
+    """Gemini explains differences between two to four locally saved listing snapshots."""
+    payload = request.get_json(silent=True) or {}
+    apartments = payload.get("apartments")
+    preferences = payload.get("preferences", {})
+    if not isinstance(apartments, list) or not 2 <= len(apartments) <= 4:
+        return jsonify({"error": "Для сравнения выберите от двух до четырёх квартир."}), 400
+    if not isinstance(preferences, dict):
+        return jsonify({"error": "Некорректные пожелания покупателя."}), 400
+    if any(not isinstance(item, dict) or item.get("id") is None for item in apartments):
+        return jsonify({"error": "В списке сравнения есть некорректная карточка квартиры."}), 400
+    try:
+        return jsonify(analyze_apartment_comparison_with_gemini(apartments, preferences)), 200
+    except RuntimeError as exc:
+        return jsonify({"error": str(exc)}), 503
+    except Exception:
+        app.logger.exception("FAIR Gemini apartment comparison failed")
+        return jsonify({"error": "Не удалось сравнить выбранные квартиры."}), 500
 
 
 @app.route('/api/apartments/<string:apartment_id>/ai-analysis', methods=['POST'])

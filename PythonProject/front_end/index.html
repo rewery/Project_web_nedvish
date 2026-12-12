@@ -439,6 +439,22 @@ footer{padding:50px 0 60px;border-top:1px solid var(--line);margin-top:70px}
 .property-dialog .ai-ask-btn{min-height:50px;margin:14px 0 8px;box-shadow:0 8px 24px -16px var(--accent)}
 .ai-ask-btn:hover{transform:translateY(-2px);border-color:var(--accent);box-shadow:0 10px 26px -14px var(--accent)}
 .ai-ask-btn:disabled{opacity:.6;cursor:wait;transform:none}
+.neighborhood-report-btn{background:linear-gradient(110deg,color-mix(in srgb,var(--mint) 17%,var(--panel2)),color-mix(in srgb,var(--accent) 12%,var(--panel2)));border-color:color-mix(in srgb,var(--mint) 45%,var(--line))}
+.neighborhood-report-btn:hover{border-color:var(--mint);box-shadow:0 10px 26px -14px var(--mint)}
+.neighborhood-report-result{grid-column:1/-1;display:grid;gap:12px;margin-top:4px}
+.neighborhood-report-result .ai-analysis-card{padding:17px}
+.neighborhood-report-top{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.neighborhood-report-score{font-family:var(--mono);font-size:34px;font-weight:800;letter-spacing:-.05em;color:var(--mint)}
+.neighborhood-score-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.neighborhood-score-row{display:grid;gap:5px}
+.neighborhood-score-row>div:first-child{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:var(--muted)}
+.neighborhood-score-track{height:6px;border-radius:99px;background:var(--panel2);overflow:hidden}
+.neighborhood-score-track span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--mint))}
+.neighborhood-report-lists{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.neighborhood-report-lists ul{padding-left:18px;color:var(--muted);display:grid;gap:6px;font-size:13px}
+.neighborhood-report-meta{font-size:11px;color:var(--faint);line-height:1.5}
+@media(max-width:640px){.neighborhood-score-grid,.neighborhood-report-lists{grid-template-columns:1fr}.neighborhood-report-result{grid-column:auto}.property-dialog-head .neighborhood-report-btn{width:100%;margin-top:8px}}
+
 .ai-analysis-result{display:grid;gap:12px;margin-top:12px}
 .ai-analysis-card{padding:14px;border:1px solid var(--line);border-radius:15px;background:var(--panel2);font-size:13px}
 .ai-analysis-card h5{font-size:13px;margin-bottom:8px;display:flex;align-items:center;gap:8px}
@@ -1307,7 +1323,7 @@ footer{border-color:var(--line)}
 
 <div class="property-modal" id="propertyModal" aria-hidden="true">
  <section class="property-dialog" role="dialog" aria-modal="true" aria-labelledby="propertyDialogTitle">
-  <div class="property-dialog-head"><div><span class="eyebrow">Карточка объекта FAIR</span><h3 id="propertyDialogTitle">Квартира</h3><button class="ai-ask-btn" id="propertyAiAction" type="button" data-ai-analyze=""><span aria-hidden="true">✦</span> Спроси ИИ — оцени квартиру для меня</button></div><button class="icon-btn" id="propertyClose" type="button" aria-label="Закрыть карточку">✕</button></div>
+  <div class="property-dialog-head"><div><span class="eyebrow">Карточка объекта FAIR</span><h3 id="propertyDialogTitle">Квартира</h3><button class="ai-ask-btn" id="propertyAiAction" type="button" data-ai-analyze=""><span aria-hidden="true">✦</span> Спроси ИИ — оцени квартиру для меня</button><button class="ai-ask-btn neighborhood-report-btn" id="propertyNeighborhoodAction" type="button" data-neighborhood-report=""><span aria-hidden="true">⌖</span> Оценить район с Gemini</button></div><button class="icon-btn" id="propertyClose" type="button" aria-label="Закрыть карточку">✕</button></div>
   <div class="property-dialog-body" id="propertyDialogBody"><div class="ai-analysis-result" id="propertyAiResult"></div></div>
   <div class="property-dialog-foot"><button class="btn btn-ghost" id="propertyCloseBottom" type="button">Закрыть</button><a class="btn btn-primary" href="#match" id="propertyToMatch">Подобрать похожие</a></div>
  </section>
@@ -1837,6 +1853,50 @@ async function requestApartmentAiAnalysis(button){
   button.innerHTML=original;
  }finally{button.disabled=false}
 }
+
+async function requestNeighborhoodReport(button){
+ var id=button&&button.dataset.propertyId;if(!id)return;
+ var property=A.filter(function(item){return String(item.id)===String(id)})[0];
+ var container=$('#propertyNeighborhoodResult');
+ if(!property||!container)return;
+ var address=[property.address,property.city].filter(Boolean).join(', ');
+ if(!property.address){
+  container.innerHTML='<div class="ai-analysis-card ai-analysis-error">У этой квартиры нет адреса. Невозможно определить координаты и оценить район.</div>';
+  return;
+ }
+ var original=button.innerHTML;button.disabled=true;button.innerHTML='⌖ Gemini изучает окружение…';
+ container.innerHTML='<div class="ai-analysis-card"><p>Собираем геоданные вокруг дома, проверяем доступные рейтинги организаций и формируем аналитический паспорт района…</p></div>';
+ try{
+  var data=await apiRequest('/api/neighborhood/report',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({address:address})});
+  var r=data.report||{},scores=r.category_scores||{},labels={infrastructure:'Инфраструктура',transport:'Транспорт',education:'Образование',healthcare:'Медицина',shopping:'Магазины',food:'Кафе и питание',recreation:'Спорт и отдых'};
+  var score=r.overall_score==null?'—':String(r.overall_score)+'/100';
+  var scoreRows=Object.keys(labels).map(function(key){
+   var value=scores[key];if(value==null)return '';
+   return '<div class="neighborhood-score-row"><div><span>'+labels[key]+'</span><b>'+value+'/100</b></div><div class="neighborhood-score-track"><span style="width:'+Math.max(0,Math.min(100,Number(value)))+'%"></span></div></div>';
+  }).join('');
+  function listCard(title,items){
+   if(!Array.isArray(items)||!items.length)return '';
+   return '<div class="ai-analysis-card"><h5>'+title+'</h5><ul>'+items.map(function(item){return '<li>'+esc(item)+'</li>'}).join('')+'</ul></div>';
+  }
+  var geo=data.geo_data||{},review=geo.review_signals||{},sourceNote=review.note||'Отзывы не получены.';
+  var confidence={low:'Низкая',medium:'Средняя',high:'Высокая'}[r.confidence]||'Низкая';
+  container.innerHTML=
+   '<div class="ai-analysis-card"><div class="neighborhood-report-top"><div><div class="property-muted">Оценка района FAIR</div><div class="neighborhood-report-score">'+esc(score)+'</div></div><div><span class="tag neutral">'+esc(r.label||'Анализ района')+'</span><p style="margin-top:8px;color:var(--muted)">'+esc(r.summary||'Gemini не вернула описание.')+'</p></div></div><p class="neighborhood-report-meta" style="margin-top:12px">Уверенность: '+confidence+'. '+esc(r.confidence_reason||'')+'</p></div>'+
+   (scoreRows?'<div class="ai-analysis-card"><h5>Оценки по направлениям</h5><div class="neighborhood-score-grid">'+scoreRows+'</div></div>':'')+
+   '<div class="neighborhood-report-lists">'+listCard('Сильные стороны',r.strengths)+listCard('Ограничения',r.limitations)+listCard('Сигналы из отзывов',r.review_insights)+listCard('Что стоит проверить',r.recommendations)+'</div>'+
+   (Array.isArray(r.data_gaps)&&r.data_gaps.length?listCard('Недостающие данные',r.data_gaps):'')+
+   '<div class="ai-analysis-card"><h5>Источники и охват</h5><p>Найдено объектов: '+Number(geo.total||0)+'. Геоданные: '+esc(geo.source||'OpenStreetMap')+'. Рейтинги: '+Number(review.reviewed_places||0)+' организаций.</p><p class="neighborhood-report-meta" style="margin-top:8px">'+esc(sourceNote)+' Расстояния рассчитаны по прямой. Отсутствие объекта на карте не доказывает его отсутствие на местности.</p></div>';
+  button.innerHTML='⌖ Обновить оценку района';
+ }catch(error){
+  container.innerHTML='<div class="ai-analysis-card ai-analysis-error">'+esc(error.message||'Не удалось оценить район.')+'</div>';
+  button.innerHTML=original;
+ }finally{button.disabled=false}
+}
+document.addEventListener('click',function(event){
+ var button=event.target.closest('[data-neighborhood-report]');if(!button)return;
+ event.preventDefault();event.stopPropagation();requestNeighborhoodReport(button);
+},true);
+
 document.addEventListener('click',function(event){
  var button=event.target.closest('[data-ai-analyze]');if(!button)return;
  event.preventDefault();event.stopPropagation();requestApartmentAiAnalysis(button);
@@ -1854,9 +1914,13 @@ function openPropertyDetails(id){
   var buildingDetails=[p.buildingType,p.yearBuilt?'год постройки '+p.yearBuilt:'','этаж '+(p.floor!=null?p.floor+(p.totalFloors?' из '+p.totalFloors:''):'не указан')].filter(Boolean).join(' · ');
   var sourceLink=(p.listingUrl.indexOf('https://')===0||p.listingUrl.indexOf('http://')===0)?'<p style="margin-top:8px"><a href="'+esc(p.listingUrl)+'" target="_blank" rel="noopener" style="color:var(--accent)">Открыть источник объявления ↗</a></p>':'';
   var photoGallery=Array.isArray(p.photos)&&p.photos.length?'<div class="property-photo-gallery">'+p.photos.map(function(photo){var url=typeof photo==='string'?photo:photo&&photo.url;return typeof url==='string'&&(url.indexOf('https://')===0||url.indexOf('http://')===0)?'<img src="'+esc(url)+'" alt="Фото квартиры" loading="lazy" referrerpolicy="no-referrer">':''}).join('')+'</div>':'';
-  $('#propertyDialogBody').innerHTML='<div class="ai-analysis-result" id="propertyAiResult"></div><div class="property-visual"><div class="art">'+art(p)+'</div></div>'+photoGallery+'<div><div class="property-muted">Цена в объявлении</div><div class="property-price">'+apiMoney(p.priceRub)+'</div><span class="tag neutral">'+esc(p.city||'Город не указан')+'</span><div class="property-stat-grid"><div class="property-stat"><span>Комнатность</span><b>'+(p.rooms==null?'Не указана':p.rooms===0?'Студия':p.rooms)+'</b></div><div class="property-stat"><span>Площадь</span><b>'+apiNumber(p.area,1)+' м²</b></div><div class="property-stat"><span>Цена за м²</span><b>'+(pricePer===null?'—':apiMoney(pricePer))+'</b></div><div class="property-stat"><span>Состояние</span><b>'+esc(p.cond||'Не указано')+'</b></div><div class="property-stat"><span>Этаж</span><b>'+(p.floor!=null?esc(String(p.floor)+(p.totalFloors?' из '+p.totalFloors:'')):'Не указан')+'</b></div></div><p style="margin-top:10px">'+esc(addressLabel||'Адрес пока не указан')+'</p><p class="property-muted" style="margin-top:6px">'+esc(buildingDetails)+'</p>'+sourceLink+'</div><div class="property-analysis"><h4>Сравнение с каталогом FAIR</h4><span class="tag '+kind+'">'+verdict+'</span><p>'+explain+'</p><p style="margin-top:8px">'+(reference===null?'Медиана каталога пока недоступна: недостаточно сопоставимых объявлений.':'Медиана объявлений по городу: '+apiMoney(reference)+' за м². Отклонение: '+(deviation>0?'+':'')+apiNumber(deviation,1)+'%.')+'</p><p style="margin-top:8px;font-size:12px">Это предварительное сравнение по текущему каталогу, а не независимая оценка рыночной стоимости.</p></div><div class="property-analysis"><h4>Окружение и характеристики</h4><div class="property-stat-grid"><div class="property-stat"><span>До детского сада</span><b>'+apiNumber(p.kin)+' мин</b></div><div class="property-stat"><span>До школы</span><b>'+apiNumber(p.sch)+' мин</b></div><div class="property-stat"><span>Расстояние до центра</span><b id="propertyCenterDistance">'+(p.ctr!=null?apiNumber(p.ctr,2)+' км':(p.address?'Определяем по адресу…':'Нет адреса'))+'</b></div><div class="property-stat"><span>Источник</span><b>'+(p.source==='manual'?'Добавлено вручную':'Объявление из источника')+'</b></div></div></div>';
+  $('#propertyDialogBody').innerHTML='<div class="ai-analysis-result" id="propertyAiResult"></div><div class="neighborhood-report-result" id="propertyNeighborhoodResult"></div><div class="property-visual"><div class="art">'+art(p)+'</div></div>'+photoGallery+'<div><div class="property-muted">Цена в объявлении</div><div class="property-price">'+apiMoney(p.priceRub)+'</div><span class="tag neutral">'+esc(p.city||'Город не указан')+'</span><div class="property-stat-grid"><div class="property-stat"><span>Комнатность</span><b>'+(p.rooms==null?'Не указана':p.rooms===0?'Студия':p.rooms)+'</b></div><div class="property-stat"><span>Площадь</span><b>'+apiNumber(p.area,1)+' м²</b></div><div class="property-stat"><span>Цена за м²</span><b>'+(pricePer===null?'—':apiMoney(pricePer))+'</b></div><div class="property-stat"><span>Состояние</span><b>'+esc(p.cond||'Не указано')+'</b></div><div class="property-stat"><span>Этаж</span><b>'+(p.floor!=null?esc(String(p.floor)+(p.totalFloors?' из '+p.totalFloors:'')):'Не указан')+'</b></div></div><p style="margin-top:10px">'+esc(addressLabel||'Адрес пока не указан')+'</p><p class="property-muted" style="margin-top:6px">'+esc(buildingDetails)+'</p>'+sourceLink+'</div><div class="property-analysis"><h4>Сравнение с каталогом FAIR</h4><span class="tag '+kind+'">'+verdict+'</span><p>'+explain+'</p><p style="margin-top:8px">'+(reference===null?'Медиана каталога пока недоступна: недостаточно сопоставимых объявлений.':'Медиана объявлений по городу: '+apiMoney(reference)+' за м². Отклонение: '+(deviation>0?'+':'')+apiNumber(deviation,1)+'%.')+'</p><p style="margin-top:8px;font-size:12px">Это предварительное сравнение по текущему каталогу, а не независимая оценка рыночной стоимости.</p></div><div class="property-analysis"><h4>Окружение и характеристики</h4><div class="property-stat-grid"><div class="property-stat"><span>До детского сада</span><b>'+apiNumber(p.kin)+' мин</b></div><div class="property-stat"><span>До школы</span><b>'+apiNumber(p.sch)+' мин</b></div><div class="property-stat"><span>Расстояние до центра</span><b id="propertyCenterDistance">'+(p.ctr!=null?apiNumber(p.ctr,2)+' км':(p.address?'Определяем по адресу…':'Нет адреса'))+'</b></div><div class="property-stat"><span>Источник</span><b>'+(p.source==='manual'?'Добавлено вручную':'Объявление из источника')+'</b></div></div></div>';
   $('#propertyDialogBody').insertAdjacentHTML('beforeend',(p.description?'<div class="property-analysis"><h4>Описание</h4><p>'+esc(p.description)+'</p></div>':''));
   $('#propertyAiAction').dataset.aiAnalyze=String(p.id);$('#propertyAiAction').dataset.sourceId=String(p.sourceId||'');$('#propertyAiAction').dataset.listingUrl=String(p.listingUrl||'');
+  $('#propertyNeighborhoodAction').dataset.propertyId=String(p.id);
+  $('#propertyNeighborhoodAction').disabled=false;
+  $('#propertyNeighborhoodAction').innerHTML='<span aria-hidden="true">⌖</span> Оценить район с Gemini';
+  $('#propertyNeighborhoodResult').innerHTML='';
   $('#propertyAiAction').disabled=false;
   $('#propertyAiAction').innerHTML='<span aria-hidden="true">✦</span> Спроси ИИ — оцени квартиру для меня';
   $('#propertyAiResult').innerHTML='';

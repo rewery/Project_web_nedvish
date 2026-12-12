@@ -5,6 +5,7 @@ import copy
 import os
 import threading
 import time
+from urllib.parse import quote
 from typing import Any
 
 import requests
@@ -29,11 +30,56 @@ class NeighborhoodServiceError(RuntimeError):
         self.status_code = status_code
 
 
-def _enrich_places_with_2gis_reviews(places: list[dict[str, Any]], location: dict[str, Any]) -> dict[str, Any]:
-    """Attach 2GIS aggregate ratings where an exact nearby organization match exists.
+def _fetch_2gis_review_texts(place_id: str, api_key: str) -> list[dict[str, Any]]:
+    """Fetch a small, bounded sample of public review texts through API.SH."""
+    try:
+        response = requests.get(
+            "https://api.api.sh/2gis/v1/reviews",
+            params={"id": str(place_id), "limit": 5, "rated_only": "false"},
+            headers={"x-api-key": api_key, "Accept": "application/json"},
+            timeout=(3, 8),
+        )
+        response.raise_for_status()
+        payload = response.json()
+    except (requests.RequestException, ValueError, TypeError):
+        return []
 
-    The public Catalog API exposes review aggregates here (rating and count), not
-    the full text of user reviews. We never infer review sentiment from star scores.
+    raw_reviews = payload.get("reviews") if isinstance(payload, dict) else None
+    if not isinstance(raw_reviews, list) and isinstance(payload, dict):
+        raw_reviews = (payload.get("result") or {}).get("reviews")
+    if not isinstance(raw_reviews, list):
+        return []
+
+    normalized = []
+    for raw in raw_reviews[:5]:
+        if not isinstance(raw, dict):
+            continue
+        review_text = str(raw.get("text") or raw.get("review_text") or "").strip()
+        if not review_text:
+            continue
+        rating = raw.get("rating")
+        try:
+            rating = float(rating) if rating is not None else None
+        except (TypeError, ValueError):
+            rating = None
+        normalized.append({
+            "text": review_text[:1200],
+            "rating": rating,
+            "reviewer": str(raw.get("reviewer") or raw.get("name") or raw.get("author") or "Пользователь")[:80],
+            "date": str(raw.get("date") or raw.get("created_at") or raw.get("published_at") or "")[:40],
+            "owner_reply": str(raw.get("owner_reply") or raw.get("reply") or "")[:800],
+            "source": str(raw.get("source") or "2GIS")[:40],
+            "verified": bool(raw.get("verified", raw.get("is_verified", False))),
+        })
+    return normalized
+
+
+def _enrich_places_with_2gis_reviews(places: list[dict[str, Any]], location: dict[str, Any]) -> dict[str, Any]:
+    """Attach 2GIS ratings and, when configured, real review texts to nearby POIs.
+
+    The official 2GIS Places API returns review aggregates, not review text.
+    Texts are optionally retrieved from API.SH; this is a separately billed
+    provider (one credit per request), so requests are capped per address.
     """
     api_key = (os.getenv("DGIS_API_KEY") or os.getenv("2GIS_API_KEY") or "").strip()
     if not api_key:
@@ -41,9 +87,12 @@ def _enrich_places_with_2gis_reviews(places: list[dict[str, Any]], location: dic
             "status": "not_configured",
             "source": "2GIS",
             "reviewed_places": 0,
-            "note": "Для получения рейтингов и статистики отзывов настройте DGIS_API_KEY.",
+            "review_texts_count": 0,
+            "review_text_status": "not_configured",
+            "note": "Не настроен DGIS_API_KEY: рейтинги организаций 2GIS недоступны.",
         }
 
+    review_text_api_key = os.getenv("APISH_API_KEY", "").strip()
     lat, lon = location.get("lat"), location.get("lon")
     candidates = [
         place for place in places
@@ -54,6 +103,9 @@ def _enrich_places_with_2gis_reviews(places: list[dict[str, Any]], location: dic
     candidates.sort(key=lambda item: item.get("distance_m", 999999))
     reviewed = 0
     attempted = 0
+    review_texts_count = 0
+    text_requests = 0
+
     for place in candidates[:10]:
         name = " ".join(str(place.get("name") or "").split())
         if len(name) < 3:
@@ -95,6 +147,7 @@ def _enrich_places_with_2gis_reviews(places: list[dict[str, Any]], location: dic
                     break
             if not match:
                 continue
+
             stats = match.get("reviews") or {}
             rating = stats.get("general_rating", stats.get("rating"))
             count = stats.get("general_review_count", stats.get("review_count", 0))
@@ -103,24 +156,58 @@ def _enrich_places_with_2gis_reviews(places: list[dict[str, Any]], location: dic
                 count = int(count or 0)
             except (TypeError, ValueError):
                 continue
-            if rating is None and count <= 0:
+
+            review_items = []
+            if review_text_api_key and match.get("id") and text_requests < 5:
+                text_requests += 1
+                review_items = _fetch_2gis_review_texts(str(match["id"]), review_text_api_key)
+                review_texts_count += len(review_items)
+
+            if rating is None and count <= 0 and not review_items:
                 continue
             place["reviews"] = {
                 "rating": rating,
                 "review_count": max(0, count),
                 "source": "2GIS",
+                "items": review_items,
             }
-            place["reviews_url"] = "https://2gis.ru/"
+            place["2gis_id"] = str(match.get("id") or "")
+            place["reviews_url"] = "https://2gis.ru/search/" + quote(name)
             reviewed += 1
         except (requests.RequestException, ValueError, TypeError):
             continue
 
+    if review_text_api_key:
+        text_status = "available" if review_texts_count else "no_texts_found"
+    else:
+        text_status = "not_configured"
+
+    if review_texts_count:
+        status = "available"
+        note = (
+            f"Получены рейтинги {reviewed} организаций и {review_texts_count} текстовых отзывов. "
+            "Тексты получены через API.SH; лимит — до 5 организаций и 5 отзывов на организацию."
+        )
+    elif reviewed:
+        status = "aggregates_only"
+        note = (
+            "Рейтинги и количество отзывов получены из 2GIS. Тексты отзывов требуют отдельного "
+            "ключа APISH_API_KEY (API.SH тарифицирует запросы по кредитам)."
+        )
+    else:
+        status = "no_matches"
+        note = "Не удалось сопоставить ближайшие организации с карточками 2GIS."
+
     return {
-        "status": "available" if reviewed else "no_matches",
+        "status": status,
         "source": "2GIS",
+        "review_text_provider": "API.SH" if review_text_api_key else None,
+        "review_text_status": text_status,
         "reviewed_places": reviewed,
+        "review_texts_count": review_texts_count,
         "checked_places": attempted,
-        "note": "Доступны агрегированные рейтинги и количество отзывов; тексты отзывов API не возвращает.",
+        "review_text_requests": text_requests,
+        "note": note,
     }
 
 

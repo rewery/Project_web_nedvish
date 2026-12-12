@@ -201,6 +201,7 @@ def analyze_neighborhood(address: str) -> dict[str, Any]:
     result = {
         "location": location,
         "radius_m": payload.get("radius_m", 500),
+        "education_radius_m": payload.get("education_radius_m", 1000),
         "total": payload.get("total", len(places)),
         "counts": counts,
         "places": places,

@@ -235,13 +235,17 @@ def _geocode_with_2gis(address: str) -> dict[str, Any] | None:
     if not isinstance(payload, dict) or (payload.get("meta") or {}).get("code") != 200:
         return None
     items = (payload.get("result") or {}).get("items") or []
-    for item in items:
-        if not isinstance(item, dict) or item.get("type") != "building":
-            continue
+    # 2GIS can label a valid address result as something other than "building".
+    # Prefer buildings, but accept any result with valid coordinates.
+    candidates = [item for item in items if isinstance(item, dict)]
+    candidates.sort(key=lambda item: 0 if item.get("type") == "building" else 1)
+    for item in candidates:
         point = item.get("point") or {}
         try:
             lat, lon = float(point["lat"]), float(point["lon"])
         except (KeyError, TypeError, ValueError):
+            continue
+        if not (-90 <= lat <= 90 and -180 <= lon <= 180):
             continue
         return {
             "lat": lat,
@@ -272,7 +276,7 @@ def analyze_neighborhood(address: str) -> dict[str, Any]:
             f"{base_url}/api/analyze",
             json=analyze_payload,
             headers={"Accept": "application/json"},
-            timeout=(3, 10),
+            timeout=(5, 75),
         )
     except requests.Timeout as exc:
         raise NeighborhoodServiceError(

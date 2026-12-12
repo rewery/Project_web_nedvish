@@ -973,6 +973,7 @@ var clamp=function(v,a,b){return Math.max(a,Math.min(b,v))};
 
 /* ---------- DATA (из базы FAIR) ---------- */
 var L=[],A=[],catalogMedian=null,assistantFilters={},assistantHistory=[];
+var FAVORITES_KEY='fair-favorite-apartments',compareSelection=[];
 var CND={'Требует ремонта':25,'Удовлетворительное':50,'Хорошее':75,'После капремонта':95};
 L.forEach(function(p){p.dev=(p.price-p.market)/p.market*100});
 function title(p){return p.rooms+'-комн. · '+p.area+' м²'}
@@ -1349,6 +1350,11 @@ function fairCatalogAnalysis(p){
  var categoryLabels={studio:'Студии','1_small':'1-комнатные до 35 м²','1_medium':'1-комнатные 36–45 м²','1_large':'1-комнатные от 46 м²','2_small':'2-комнатные до 45 м²','2_medium':'2-комнатные 46–60 м²','2_large':'2-комнатные от 61 м²','3plus_small':'3+ комнаты до 60 м²','3plus_medium':'3+ комнаты 61–80 м²','3plus_large':'3+ комнаты от 81 м²'};
  return {medianPerSqm:perSqm,fairPrice:perSqm*area,deviation:deviation,count:comparable.length,scope:scope,category:category,categoryLabel:categoryLabels[category]||category};
 }
+function readFavorites(){try{var value=JSON.parse(localStorage.getItem(FAVORITES_KEY)||'[]');return Array.isArray(value)?value.filter(function(item){return item&&item.id!=null}):[]}catch(error){return []}}
+function writeFavorites(items){try{localStorage.setItem(FAVORITES_KEY,JSON.stringify(items));return true}catch(error){return false}}
+function isFavorite(id){return readFavorites().some(function(item){return String(item.id)===String(id)})}
+function toggleFavorite(apartment){var items=readFavorites(),index=items.findIndex(function(item){return String(item.id)===String(apartment.id)});if(index>=0)items.splice(index,1);else items.push(JSON.parse(JSON.stringify(apartment)));if(!writeFavorites(items))return false;renderFavorites();renderGrid();return true}
+function favoriteHeart(apartment){var saved=isFavorite(apartment.id);return '<button type="button" class="favorite-heart" data-favorite-toggle-id="'+esc(String(apartment.id))+'" aria-label="'+(saved?'Убрать из избранного':'Добавить в избранное')+'" aria-pressed="'+(saved?'true':'false')+'">'+(saved?'♥':'♡')+'</button>'}
 function renderGrid(){
  var roomFilter=Number($('#roomChips .chip[aria-pressed="true"]')?.dataset.r||0),sort=$('#sort')?.value||'dev';
  var rows=A.filter(function(p){return p.listingStatus==='active'&&(!roomFilter||(roomFilter===3?Number(p.rooms)>=3:Number(p.rooms)===roomFilter))});
@@ -1366,7 +1372,7 @@ function renderGrid(){
   var fair=p.fair?'<span class="tag '+(p.fair.deviation<=-10?'good':p.fair.deviation>=10?'warn':'neutral')+'">'+(p.fair.deviation>0?'+':'')+apiNumber(p.fair.deviation,1)+'% к ориентиру</span>':'<span class="tag neutral">Недостаточно аналогов</span>';
   var fairLine=p.fair?'Ориентир FAIR: '+apiMoney(p.fair.fairPrice)+' · '+apiMoney(p.fair.medianPerSqm)+'/м² · '+p.fair.count+' аналогов ('+p.fair.scope+')':'Для оценки нужны минимум 3 сопоставимых объявления в городе или районе.';
   var pricePer=p.priceRub>0&&p.area>0?apiMoney(p.priceRub/p.area)+'/м²':'Цена за м² не рассчитана';
-  return '<article class="prop glass" role="button" tabindex="0" data-property-id="'+esc(String(p.id))+'" aria-label="Открыть подробности: '+esc(room)+', '+apiMillion(p.priceRub)+'"><div class="art">'+art(p)+'</div><div class="body"><div class="row"><span class="p">'+apiMillion(p.priceRub)+'</span>'+fair+'</div><div style="font-weight:750">'+esc(room)+' · '+apiNumber(p.area,1)+' м²</div><div class="pm">'+pricePer+'</div><div class="catalog-fair-line">'+esc(fairLine)+'</div><div class="meta"><span>'+(p.ctr!=null?apiNumber(p.ctr,2)+' км до центра':'Центр: адрес не геокодирован')+'</span></div><div class="pm">'+esc(p.city||'Город не указан')+' · '+esc(p.cond||'Состояние не указано')+'</div><div class="detail-link"><span>Подробный анализ объекта</span><span>→</span></div><button type="button" class="ai-ask-btn" data-ai-analyze="${esc(String(p.id))}"><span aria-hidden="true">✦</span> Спроси ИИ</button><div class="ai-analysis-result" data-ai-result></div></div></article>';
+  return '<article class="prop glass" role="button" tabindex="0" data-property-id="'+esc(String(p.id))+'" aria-label="Открыть подробности: '+esc(room)+', '+apiMillion(p.priceRub)+'">'+favoriteHeart(p)+'<div class="art">'+art(p)+'</div><div class="body"><div class="row"><span class="p">'+apiMillion(p.priceRub)+'</span>'+fair+'</div><div style="font-weight:750">'+esc(room)+' · '+apiNumber(p.area,1)+' м²</div><div class="pm">'+pricePer+'</div><div class="catalog-fair-line">'+esc(fairLine)+'</div><div class="meta"><span>'+(p.ctr!=null?apiNumber(p.ctr,2)+' км до центра':'Центр: адрес не геокодирован')+'</span></div><div class="pm">'+esc(p.city||'Город не указан')+' · '+esc(p.cond||'Состояние не указано')+'</div><div class="detail-link"><span>Подробный анализ объекта</span><span>→</span></div><button type="button" class="ai-ask-btn" data-ai-analyze="${esc(String(p.id))}"><span aria-hidden="true">✦</span> Спроси ИИ</button><div class="ai-analysis-result" data-ai-result></div></div></article>';
  }).join(''):'<div class="empty-state">В активной базе пока нет объявлений для выбранного фильтра.</div>';
 }
 

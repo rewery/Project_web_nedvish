@@ -410,6 +410,21 @@ footer{padding:50px 0 60px;border-top:1px solid var(--line);margin-top:70px}
 .data-list{display:grid;gap:12px}.data-list-item{padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
 .data-list-item strong{display:block}.data-list-item span{font-size:13px;color:var(--muted)}
 #recommendationStatus{color:var(--muted);font-size:13px;margin:10px 0}
+
+/* FAIR Gemini apartment analyst */
+.ai-ask-btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:44px;padding:10px 15px;border-radius:13px;border:1px solid color-mix(in srgb,var(--accent) 48%,var(--line));background:linear-gradient(110deg,color-mix(in srgb,var(--accent) 18%,var(--panel2)),color-mix(in srgb,var(--mint) 12%,var(--panel2)));color:var(--text);font-weight:800;font-size:13px;letter-spacing:.01em;transition:transform .2s,border-color .2s,box-shadow .2s;margin-top:10px}
+.ai-ask-btn:hover{transform:translateY(-2px);border-color:var(--accent);box-shadow:0 10px 26px -14px var(--accent)}
+.ai-ask-btn:disabled{opacity:.6;cursor:wait;transform:none}
+.ai-analysis-result{display:grid;gap:12px;margin-top:12px}
+.ai-analysis-card{padding:14px;border:1px solid var(--line);border-radius:15px;background:var(--panel2);font-size:13px}
+.ai-analysis-card h5{font-size:13px;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.ai-analysis-card p{color:var(--muted);line-height:1.55}
+.ai-analysis-card ul{padding-left:18px;color:var(--muted);display:grid;gap:6px;line-height:1.45}
+.ai-analysis-columns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ai-analysis-score{display:inline-flex;align-items:center;gap:7px;padding:5px 10px;border-radius:999px;background:color-mix(in srgb,var(--mint) 13%,transparent);color:var(--mint);font-size:12px;font-weight:800}
+.ai-analysis-error{color:var(--rose)!important}
+@media(max-width:640px){.ai-analysis-columns{grid-template-columns:1fr}}
+
 #customDataBox{margin-top:24px;padding:22px;border:1px solid var(--line);border-radius:18px;background:var(--panel2)}
 #customDataBox label{display:flex;flex-direction:column;gap:8px;color:var(--muted);font-size:13px}
 #customDataBox input{max-width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg2)}
@@ -1330,9 +1345,37 @@ function renderGrid(){
   var fair=p.fair?'<span class="tag '+(p.fair.deviation<=-10?'good':p.fair.deviation>=10?'warn':'neutral')+'">'+(p.fair.deviation>0?'+':'')+apiNumber(p.fair.deviation,1)+'% к ориентиру</span>':'<span class="tag neutral">Недостаточно аналогов</span>';
   var fairLine=p.fair?'Ориентир FAIR: '+apiMoney(p.fair.fairPrice)+' · '+apiMoney(p.fair.medianPerSqm)+'/м² · '+p.fair.count+' аналогов ('+p.fair.scope+')':'Для оценки нужны минимум 3 сопоставимых объявления в городе или районе.';
   var pricePer=p.priceRub>0&&p.area>0?apiMoney(p.priceRub/p.area)+'/м²':'Цена за м² не рассчитана';
-  return '<article class="prop glass" role="button" tabindex="0" data-property-id="'+esc(String(p.id))+'" aria-label="Открыть подробности: '+esc(room)+', '+apiMillion(p.priceRub)+'"><div class="art">'+art(p)+'</div><div class="body"><div class="row"><span class="p">'+apiMillion(p.priceRub)+'</span>'+fair+'</div><div style="font-weight:750">'+esc(room)+' · '+apiNumber(p.area,1)+' м²</div><div class="pm">'+pricePer+'</div><div class="catalog-fair-line">'+esc(fairLine)+'</div><div class="meta"><span>'+(p.ctr!=null?apiNumber(p.ctr,2)+' км до центра':'Центр: адрес не геокодирован')+'</span></div><div class="pm">'+esc(p.city||'Город не указан')+' · '+esc(p.cond||'Состояние не указано')+'</div><div class="detail-link"><span>Подробный анализ объекта</span><span>→</span></div></div></article>';
+  return '<article class="prop glass" role="button" tabindex="0" data-property-id="'+esc(String(p.id))+'" aria-label="Открыть подробности: '+esc(room)+', '+apiMillion(p.priceRub)+'"><div class="art">'+art(p)+'</div><div class="body"><div class="row"><span class="p">'+apiMillion(p.priceRub)+'</span>'+fair+'</div><div style="font-weight:750">'+esc(room)+' · '+apiNumber(p.area,1)+' м²</div><div class="pm">'+pricePer+'</div><div class="catalog-fair-line">'+esc(fairLine)+'</div><div class="meta"><span>'+(p.ctr!=null?apiNumber(p.ctr,2)+' км до центра':'Центр: адрес не геокодирован')+'</span></div><div class="pm">'+esc(p.city||'Город не указан')+' · '+esc(p.cond||'Состояние не указано')+'</div><div class="detail-link"><span>Подробный анализ объекта</span><span>→</span></div><button type="button" class="ai-ask-btn" data-ai-analyze="${esc(String(p.id))}"><span aria-hidden="true">✦</span> Спроси ИИ</button><div class="ai-analysis-result" data-ai-result></div></div></article>';
  }).join(''):'<div class="empty-state">В активной базе пока нет объявлений для выбранного фильтра.</div>';
 }
+
+function renderApartmentAiAnalysis(target,data){
+ var a=data.analysis||{},market=data.market_analysis||{};
+ function list(items){return Array.isArray(items)&&items.length?'<ul>'+items.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul>':'<p>Нет подтверждённых пунктов по доступным данным.</p>'}
+ var score=a.fit_score!=null?'<span class="ai-analysis-score">Совпадение с пожеланиями: '+a.fit_score+'/100</span>':'';
+ target.innerHTML='<div class="ai-analysis-card"><h5><span aria-hidden="true">✦</span> Вывод Gemini '+score+'</h5><p><strong>'+esc(a.verdict||'Анализ готов')+'</strong></p><p style="margin-top:7px">'+esc(a.summary||'')+'</p></div><div class="ai-analysis-columns"><div class="ai-analysis-card"><h5>Плюсы</h5>'+list(a.pros)+'</div><div class="ai-analysis-card"><h5>Минусы и риски</h5>'+list(a.cons)+'</div></div><div class="ai-analysis-columns"><div class="ai-analysis-card"><h5>Подходит под ваши пожелания</h5>'+list(a.matches)+'</div><div class="ai-analysis-card"><h5>Не совпадает с пожеланиями</h5>'+list(a.mismatches)+'</div></div>'+(a.unknowns&&a.unknowns.length?'<div class="ai-analysis-card"><h5>Чего не хватает в объявлении</h5>'+list(a.unknowns)+'</div>':'')+'<div class="ai-analysis-card"><h5>Рекомендация FAIR</h5><p>'+esc(a.recommendation||'')+'</p></div><p style="font-size:11px;color:var(--faint)">Анализ основан на данных объявления и доступных сведениях FAIR. Неизвестные характеристики не предполагаются. Рыночное сравнение — ориентир по ценам объявлений, а не оценка сделки.'+(market.status==='insufficient_data'?' Для надёжного сравнения цены недостаточно аналогов.':'')+'</p>';
+}
+async function requestApartmentAiAnalysis(button){
+ var id=button&&button.dataset.aiAnalyze;if(!id)return;
+ var container=button.closest('.prop')?.querySelector('[data-ai-result]')||document.getElementById('propertyAiResult');
+ if(!container)return;
+ var original=button.innerHTML;button.disabled=true;button.innerHTML='✦ Gemini анализирует квартиру…';
+ container.innerHTML='<div class="ai-analysis-card"><p>Сопоставляем характеристики квартиры с вашими пожеланиями и проверяем доступные рыночные данные…</p></div>';
+ try{
+  var preferences={profile:typeof buildBackendProfile==='function'?buildBackendProfile():{},natural_language_filters:window.fairAssistantFilters||{}};
+  var response=await apiRequest('/api/apartments/'+encodeURIComponent(id)+'/ai-analysis',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({preferences:preferences})});
+  renderApartmentAiAnalysis(container,response);
+  button.innerHTML='✦ Обновить анализ';
+ }catch(error){
+  container.innerHTML='<div class="ai-analysis-card ai-analysis-error">'+esc(error.message||'Не удалось выполнить анализ.')+'</div>';
+  button.innerHTML=original;
+ }finally{button.disabled=false}
+}
+document.addEventListener('click',function(event){
+ var button=event.target.closest('[data-ai-analyze]');if(!button)return;
+ event.preventDefault();event.stopPropagation();requestApartmentAiAnalysis(button);
+},true);
+
 function openPropertyDetails(id){
  var p=A.filter(function(x){return String(x.id)===String(id)})[0];if(!p)return;
  var titleText=p.rooms==null?'Квартира':(p.rooms===0?'Студия':p.rooms+'-комнатная квартира');
@@ -1346,7 +1389,7 @@ function openPropertyDetails(id){
   var sourceLink=(p.listingUrl.indexOf('https://')===0||p.listingUrl.indexOf('http://')===0)?'<p style="margin-top:8px"><a href="'+esc(p.listingUrl)+'" target="_blank" rel="noopener" style="color:var(--accent)">Открыть источник объявления ↗</a></p>':'';
   var photoGallery=Array.isArray(p.photos)&&p.photos.length?'<div class="property-photo-gallery">'+p.photos.map(function(photo){var url=typeof photo==='string'?photo:photo&&photo.url;return typeof url==='string'&&(url.indexOf('https://')===0||url.indexOf('http://')===0)?'<img src="'+esc(url)+'" alt="Фото квартиры" loading="lazy" referrerpolicy="no-referrer">':''}).join('')+'</div>':'';
   $('#propertyDialogBody').innerHTML='<div class="property-visual"><div class="art">'+art(p)+'</div></div>'+photoGallery+'<div><div class="property-muted">Цена в объявлении</div><div class="property-price">'+apiMoney(p.priceRub)+'</div><span class="tag neutral">'+esc(p.city||'Город не указан')+'</span><div class="property-stat-grid"><div class="property-stat"><span>Комнатность</span><b>'+(p.rooms==null?'Не указана':p.rooms===0?'Студия':p.rooms)+'</b></div><div class="property-stat"><span>Площадь</span><b>'+apiNumber(p.area,1)+' м²</b></div><div class="property-stat"><span>Цена за м²</span><b>'+(pricePer===null?'—':apiMoney(pricePer))+'</b></div><div class="property-stat"><span>Состояние</span><b>'+esc(p.cond||'Не указано')+'</b></div></div><p style="margin-top:10px">'+esc(addressLabel||'Адрес пока не указан')+'</p><p class="property-muted" style="margin-top:6px">'+esc(buildingDetails)+'</p>'+sourceLink+'</div><div class="property-analysis"><h4>Сравнение с каталогом FAIR</h4><span class="tag '+kind+'">'+verdict+'</span><p>'+explain+'</p><p style="margin-top:8px">'+(reference===null?'Медиана каталога пока недоступна: недостаточно сопоставимых объявлений.':'Медиана объявлений по городу: '+apiMoney(reference)+' за м². Отклонение: '+(deviation>0?'+':'')+apiNumber(deviation,1)+'%.')+'</p><p style="margin-top:8px;font-size:12px">Это предварительное сравнение по текущему каталогу, а не независимая оценка рыночной стоимости.</p></div><div class="property-analysis"><h4>Окружение и характеристики</h4><div class="property-stat-grid"><div class="property-stat"><span>До детского сада</span><b>'+apiNumber(p.kin)+' мин</b></div><div class="property-stat"><span>До школы</span><b>'+apiNumber(p.sch)+' мин</b></div><div class="property-stat"><span>Расстояние до центра</span><b id="propertyCenterDistance">'+(p.ctr!=null?apiNumber(p.ctr,2)+' км':(p.address?'Определяем по адресу…':'Нет адреса'))+'</b></div><div class="property-stat"><span>Источник</span><b>'+(p.source==='manual'?'Добавлено вручную':'Объявление из источника')+'</b></div></div></div>';
-  $('#propertyDialogBody').insertAdjacentHTML('beforeend',(p.description?'<div class="property-analysis"><h4>Описание</h4><p>'+esc(p.description)+'</p></div>':''));
+  $('#propertyDialogBody').insertAdjacentHTML('beforeend',(p.description?'<div class="property-analysis"><h4>Описание</h4><p>'+esc(p.description)+'</p></div>':'')+'<div class="property-analysis"><button type="button" class="ai-ask-btn" data-ai-analyze="'+esc(String(p.id))+'"><span aria-hidden="true">✦</span> Спроси ИИ — оцени квартиру для меня</button><div class="ai-analysis-result" id="propertyAiResult"></div></div>');
  var modal=$('#propertyModal');modal.classList.add('open');modal.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';$('#propertyClose').focus();
  var centerValue=$('#propertyCenterDistance');
  if(centerValue&&p.ctr==null&&p.address&&!p._centerLoading){
@@ -1358,7 +1401,7 @@ function openPropertyDetails(id){
  }
 }
 function closePropertyDetails(){var modal=$('#propertyModal');if(!modal)return;modal.classList.remove('open');modal.setAttribute('aria-hidden','true');document.body.style.overflow=''}
-$('#grid')?.addEventListener('click',function(e){var card=e.target.closest('[data-property-id]');if(card)openPropertyDetails(card.dataset.propertyId)});
+$('#grid')?.addEventListener('click',function(e){if(e.target.closest('[data-ai-analyze]'))return;var card=e.target.closest('[data-property-id]');if(card)openPropertyDetails(card.dataset.propertyId)});
 $('#grid')?.addEventListener('keydown',function(e){var card=e.target.closest('[data-property-id]');if(card&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openPropertyDetails(card.dataset.propertyId)}});
 $('#propertyClose')?.addEventListener('click',closePropertyDetails);$('#propertyCloseBottom')?.addEventListener('click',closePropertyDetails);
 $('#propertyModal')?.addEventListener('click',function(e){if(e.target===this)closePropertyDetails()});
@@ -1618,6 +1661,7 @@ async function ask(q,chatRoot){
  try{
   var data=await apiRequest('/api/assistant/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:q,filters:assistantFilters,history:historyForRequest})});
   assistantFilters=data.filters||{};
+   window.fairAssistantFilters=assistantFilters;
   chatRoots.forEach(function(root){
    var status=root.querySelector('#chatStatus');
    if(status)status.textContent=data.assistant_engine==='gemini'?'● Gemini активна':data.assistant_engine==='rules_fallback'?'● Gemini не ответила · резервный режим':'● базовый режим · Gemini не настроена';

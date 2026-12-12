@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import copy
+import difflib
+import re
 import os
 import threading
 import time
@@ -74,41 +76,71 @@ def _fetch_2gis_review_texts(place_id: str, api_key: str) -> list[dict[str, Any]
     return normalized
 
 
-def _enrich_places_with_2gis_reviews(places: list[dict[str, Any]], location: dict[str, Any]) -> dict[str, Any]:
-    """Attach 2GIS ratings and, when configured, real review texts to nearby POIs.
+def _normalize_place_name(value: Any) -> str:
+    value = str(value or "").casefold().replace("ё", "е")
+    value = re.sub(r"[^0-9a-zа-я]+", " ", value)
+    return " ".join(value.split())
 
-    The official 2GIS Places API returns review aggregates, not review text.
-    Texts are optionally retrieved from API.SH; this is a separately billed
-    provider (one credit per request), so requests are capped per address.
-    """
+
+def _place_coordinates(place: dict[str, Any]) -> tuple[float, float] | None:
+    point = place.get("point") if isinstance(place.get("point"), dict) else {}
+    lat = place.get("lat", place.get("latitude", point.get("lat")))
+    lon = place.get("lon", place.get("lng", place.get("longitude", point.get("lon"))))
+    try:
+        lat, lon = float(lat), float(lon)
+    except (TypeError, ValueError):
+        return None
+    if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+        return None
+    return lat, lon
+
+
+def _distance_between_points_m(a: tuple[float, float], b: tuple[float, float]) -> float:
+    lat1, lon1 = a
+    lat2, lon2 = b
+    mean_lat = (lat1 + lat2) / 2
+    return (((lat2 - lat1) * 111320) ** 2 + ((lon2 - lon1) * 111320 * max(0.1, abs(__import__("math").cos(__import__("math").radians(mean_lat))))) ** 2) ** 0.5
+
+
+def _place_name_similarity(left: str, right: str) -> float:
+    a, b = _normalize_place_name(left), _normalize_place_name(right)
+    if not a or not b:
+        return 0.0
+    if a == b or a in b or b in a:
+        return 1.0
+    seq = difflib.SequenceMatcher(None, a, b).ratio()
+    at, bt = set(a.split()), set(b.split())
+    token = len(at & bt) / max(1, len(at | bt))
+    return max(seq, token)
+
+
+def _enrich_places_with_2gis_reviews(places: list[dict[str, Any]], location: dict[str, Any]) -> dict[str, Any]:
+    """Match OSM organizations to 2GIS using each POI's own coordinates and a tolerant name score."""
     api_key = (os.getenv("DGIS_API_KEY") or os.getenv("2GIS_API_KEY") or "").strip()
     if not api_key:
         return {
-            "status": "not_configured",
-            "source": "2GIS",
-            "reviewed_places": 0,
-            "review_texts_count": 0,
-            "review_text_status": "not_configured",
+            "status": "not_configured", "source": "2GIS", "reviewed_places": 0,
+            "review_texts_count": 0, "review_text_status": "not_configured",
             "note": "Не настроен DGIS_API_KEY: рейтинги организаций 2GIS недоступны.",
         }
 
     review_text_api_key = os.getenv("APISH_API_KEY", "").strip()
-    lat, lon = location.get("lat"), location.get("lon")
+    home_point = _place_coordinates(location)
     candidates = [
         place for place in places
-        if isinstance(place, dict)
-        and place.get("name")
+        if isinstance(place, dict) and place.get("name")
         and place.get("category") not in {"Жилые дома", "Образование", "Остановки"}
     ]
     candidates.sort(key=lambda item: item.get("distance_m", 999999))
-    reviewed = 0
-    attempted = 0
-    review_texts_count = 0
-    text_requests = 0
+    reviewed = attempted = review_texts_count = text_requests = 0
+    matched_ids: set[str] = set()
 
-    for place in candidates[:10]:
+    for place in candidates[:20]:
         name = " ".join(str(place.get("name") or "").split())
         if len(name) < 3:
+            continue
+        poi_point = _place_coordinates(place) or home_point
+        if poi_point is None:
             continue
         attempted += 1
         try:
@@ -116,62 +148,62 @@ def _enrich_places_with_2gis_reviews(places: list[dict[str, Any]], location: dic
                 "https://catalog.api.2gis.com/3.0/items",
                 params={
                     "q": name,
-                    "location": f"{lon},{lat}",
-                    "radius": 400,
-                    "fields": "items.id,items.name,items.point,items.reviews",
+                    "location": f"{poi_point[1]},{poi_point[0]}",
+                    "radius": 600,
+                    "fields": "items.id,items.name,items.point,items.full_name,items.reviews",
                     "key": api_key,
                 },
                 headers={"Accept": "application/json"},
-                timeout=(2, 5),
+                timeout=(3, 8),
             )
             response.raise_for_status()
             payload = response.json()
             if not isinstance(payload, dict) or (payload.get("meta") or {}).get("code") != 200:
                 continue
-            items = payload.get("result", {}).get("items", [])
-            target = " ".join(name.casefold().replace("ё", "е").split())
-            match = None
+            items = (payload.get("result") or {}).get("items", [])
+            best_match, best_score = None, -1.0
             for item in items if isinstance(items, list) else []:
                 if not isinstance(item, dict):
                     continue
-                candidate_name = " ".join(str(item.get("name") or "").casefold().replace("ё", "е").split())
-                point = item.get("point") or {}
-                try:
-                    dlat = float(point.get("lat")) - float(lat)
-                    dlon = float(point.get("lon")) - float(lon)
-                    distance = ((dlat * 111320) ** 2 + (dlon * 111320 * 0.56) ** 2) ** 0.5
-                except (TypeError, ValueError):
-                    distance = 999999
-                if candidate_name == target and distance <= 250:
-                    match = item
-                    break
-            if not match:
+                candidate_name = item.get("name") or item.get("full_name") or ""
+                similarity = _place_name_similarity(name, candidate_name)
+                candidate_point = _place_coordinates(item)
+                distance = _distance_between_points_m(poi_point, candidate_point) if candidate_point else 999999
+                # A slightly different spelling is acceptable, but the result must be nearby.
+                if similarity < 0.58 or distance > 450:
+                    continue
+                score = similarity - min(distance, 450) / 4500
+                if score > best_score:
+                    best_match, best_score = item, score
+            if not best_match:
                 continue
 
-            stats = match.get("reviews") or {}
+            place_id = str(best_match.get("id") or "")
+            if not place_id or place_id in matched_ids:
+                continue
+            matched_ids.add(place_id)
+            stats = best_match.get("reviews") or {}
             rating = stats.get("general_rating", stats.get("rating"))
             count = stats.get("general_review_count", stats.get("review_count", 0))
             try:
                 rating = float(rating) if rating is not None else None
                 count = int(count or 0)
             except (TypeError, ValueError):
-                continue
+                rating, count = None, 0
 
             review_items = []
-            if review_text_api_key and match.get("id") and text_requests < 5:
+            if review_text_api_key and text_requests < 5:
                 text_requests += 1
-                review_items = _fetch_2gis_review_texts(str(match["id"]), review_text_api_key)
+                review_items = _fetch_2gis_review_texts(place_id, review_text_api_key)
                 review_texts_count += len(review_items)
 
             if rating is None and count <= 0 and not review_items:
                 continue
             place["reviews"] = {
-                "rating": rating,
-                "review_count": max(0, count),
-                "source": "2GIS",
-                "items": review_items,
+                "rating": rating, "review_count": max(0, count),
+                "source": "2GIS", "items": review_items,
             }
-            place["2gis_id"] = str(match.get("id") or "")
+            place["2gis_id"] = place_id
             place["reviews_url"] = "https://2gis.ru/search/" + quote(name)
             reviewed += 1
         except (requests.RequestException, ValueError, TypeError):
@@ -181,32 +213,21 @@ def _enrich_places_with_2gis_reviews(places: list[dict[str, Any]], location: dic
         text_status = "available" if review_texts_count else "no_texts_found"
     else:
         text_status = "not_configured"
-
     if review_texts_count:
         status = "available"
-        note = (
-            f"Получены рейтинги {reviewed} организаций и {review_texts_count} текстовых отзывов. "
-            "Тексты получены через API.SH; лимит — до 5 организаций и 5 отзывов на организацию."
-        )
+        note = f"Получены рейтинги {reviewed} организаций и {review_texts_count} текстовых отзывов через API.SH."
     elif reviewed:
         status = "aggregates_only"
-        note = (
-            "Рейтинги и количество отзывов получены из 2GIS. Тексты отзывов требуют отдельного "
-            "ключа APISH_API_KEY (API.SH тарифицирует запросы по кредитам)."
-        )
+        note = "Рейтинги и количество отзывов получены из 2GIS; тексты отзывов через API.SH пока не найдены."
     else:
         status = "no_matches"
-        note = "Не удалось сопоставить ближайшие организации с карточками 2GIS."
-
+        note = f"Проверено организаций: {attempted}. Не удалось найти достаточно близкие совпадения в 2GIS."
     return {
-        "status": status,
-        "source": "2GIS",
+        "status": status, "source": "2GIS",
         "review_text_provider": "API.SH" if review_text_api_key else None,
         "review_text_status": text_status,
-        "reviewed_places": reviewed,
-        "review_texts_count": review_texts_count,
-        "checked_places": attempted,
-        "review_text_requests": text_requests,
+        "reviewed_places": reviewed, "review_texts_count": review_texts_count,
+        "checked_places": attempted, "review_text_requests": text_requests,
         "note": note,
     }
 

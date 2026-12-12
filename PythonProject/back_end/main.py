@@ -7,6 +7,7 @@ from demo_dataset import parse_apartment_text_content
 
 from pathlib import Path
 from assistant_service import process_message
+from apartment_ai_service import analyze_apartment_with_gemini
 from database import db, init_database
 from neighborhood_service import analyze_neighborhood, NeighborhoodServiceError
 from listing_metadata import validate_listing_metadata
@@ -126,6 +127,52 @@ def neighborhood_analyze():
         return jsonify(analyze_neighborhood(address.strip()))
     except NeighborhoodServiceError as exc:
         return jsonify({"error": str(exc)}), exc.status_code
+
+
+
+@app.route('/api/apartments/<string:apartment_id>/ai-analysis', methods=['POST'])
+def apartment_ai_analysis(apartment_id):
+    """Gemini evaluates one active listing against the buyer's current preferences."""
+    payload = request.get_json(silent=True) or {}
+    preferences = payload.get("preferences", {})
+    if not isinstance(preferences, dict):
+        return jsonify({"error": "Некорректные пожелания покупателя."}), 400
+    try:
+        apartment = Apartment.query.filter_by(
+            id=apartment_id, listing_status="active"
+        ).first()
+        if apartment is None:
+            return jsonify({"error": "Активная квартира не найдена."}), 404
+        row = apartment.to_dict()
+        row["neighborhood_data"] = apartment.neighborhood_data
+        row["neighborhood_checked_at"] = (
+            apartment.neighborhood_checked_at.isoformat()
+            if apartment.neighborhood_checked_at else None
+        )
+        row["center_km"] = _distance_to_government_center_km(
+            apartment.latitude, apartment.longitude
+        )
+        catalog = [
+            item.to_dict() for item in Apartment.query.filter(
+                Apartment.listing_status == "active",
+                Apartment.city == apartment.city,
+            ).all()
+        ]
+        market_analysis = estimate_market_price(row, catalog)
+        result = analyze_apartment_with_gemini(row, market_analysis, preferences)
+        return jsonify({
+            "apartment_id": apartment_id,
+            "analysis": result,
+            "market_analysis": market_analysis,
+        }), 200
+    except RuntimeError as exc:
+        return jsonify({"error": str(exc)}), 503
+    except SQLAlchemyError:
+        app.logger.exception("FAIR apartment AI analysis database failure")
+        return jsonify({"error": "Не удалось получить данные квартиры из базы."}), 500
+    except Exception:
+        app.logger.exception("FAIR apartment AI analysis failed")
+        return jsonify({"error": "Не удалось выполнить ИИ-анализ квартиры."}), 500
 
 
 @app.route('/api/assistant/chat', methods=['POST'])

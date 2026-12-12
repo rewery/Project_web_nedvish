@@ -1244,6 +1244,38 @@ footer{border-color:var(--line)}
  .res .art{width:64px!important}
  .res .ring{grid-column:2}
 }
+
+/* Full-screen FAIR neighborhood assessment */
+.neighborhood-fullscreen{position:fixed;inset:0;z-index:10050;background:rgba(3,6,12,.82);backdrop-filter:blur(18px);display:flex;align-items:stretch;justify-content:center;padding:clamp(8px,2vw,24px)}
+.neighborhood-fullscreen-shell{width:min(1180px,100%);height:100%;display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--line);border-radius:26px;background:var(--bg);box-shadow:0 32px 100px rgba(0,0,0,.55)}
+.neighborhood-fullscreen-head{flex:none;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:22px 28px;border-bottom:1px solid var(--line);background:linear-gradient(115deg,color-mix(in srgb,var(--accent) 12%,var(--bg2)),var(--bg2) 58%,color-mix(in srgb,var(--mint) 8%,var(--bg2)))}
+.neighborhood-fullscreen-head small,.neighborhood-section-heading small,.neighborhood-hero-top>div>small{font-size:10px;font-weight:800;letter-spacing:.14em;color:var(--accent)}
+.neighborhood-fullscreen-head h2{font-size:clamp(21px,3vw,30px);letter-spacing:-.04em;margin-top:3px}
+.neighborhood-fullscreen-head p{font-size:12px;color:var(--muted);margin-top:4px}
+.neighborhood-fullscreen-close{width:42px;height:42px;flex:none;border:1px solid var(--line);border-radius:14px;background:var(--panel2);color:var(--text);font-size:27px;cursor:pointer}
+.neighborhood-fullscreen-body{flex:1;overflow:auto;overscroll-behavior:contain;padding:24px;display:grid;align-content:start;gap:16px;scrollbar-width:thin}
+.neighborhood-hero-card{padding:clamp(22px,4vw,36px);border:1px solid color-mix(in srgb,var(--accent) 32%,var(--line));border-radius:22px;background:radial-gradient(ellipse at 12% 0%,var(--glow1),transparent 50%),radial-gradient(ellipse at 100% 100%,var(--glow2),transparent 45%),var(--bg2)}
+.neighborhood-hero-top{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.neighborhood-report-score{font-size:clamp(42px,7vw,64px);line-height:1;font-family:var(--mono);font-weight:800;letter-spacing:-.07em;color:var(--mint);margin-top:10px}
+.neighborhood-score-caption{display:block;color:var(--muted);font-size:11px;margin-top:6px}
+.neighborhood-verdict{padding:9px 14px;border:1px solid var(--line);border-radius:999px;background:var(--panel2);font-size:12px;font-weight:800}
+.neighborhood-hero-summary{max-width:900px;font-size:clamp(14px,1.7vw,17px);line-height:1.7;margin-top:24px}
+.neighborhood-section-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:16px}
+.neighborhood-section-heading h3{font-size:18px;letter-spacing:-.025em;margin-top:4px}
+.neighborhood-section-heading>span{font-size:11px;color:var(--muted)}
+.neighborhood-fullscreen-body .ai-analysis-card{padding:22px;border-radius:20px}
+.neighborhood-fullscreen-body .neighborhood-score-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.neighborhood-fullscreen-body .neighborhood-report-lists{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.neighborhood-fullscreen-body .neighborhood-review-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.neighborhood-fullscreen-body .neighborhood-review-org{background:var(--panel2)}
+.neighborhood-detail-card h5{font-size:16px!important}
+.neighborhood-source-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:6px 0 18px}
+.neighborhood-source-stats>div{padding:16px;border:1px solid var(--line);border-radius:15px;background:var(--panel2);display:grid;gap:5px}
+.neighborhood-source-stats b{font:800 24px var(--mono);color:var(--mint)}
+.neighborhood-source-stats span{font-size:11px;color:var(--muted)}
+.neighborhood-fullscreen-body .neighborhood-report-meta{margin-top:12px;line-height:1.6}
+@media(max-width:700px){.neighborhood-fullscreen{padding:0}.neighborhood-fullscreen-shell{border-radius:0;border:0}.neighborhood-fullscreen-head{padding:18px}.neighborhood-fullscreen-body{padding:14px}.neighborhood-fullscreen-body .neighborhood-score-grid,.neighborhood-fullscreen-body .neighborhood-report-lists,.neighborhood-fullscreen-body .neighborhood-review-grid{grid-template-columns:1fr}.neighborhood-source-stats{grid-template-columns:1fr 1fr}.neighborhood-source-stats>div:first-child{grid-column:1/-1}}
+
 </style>
 </head>
 <body>
@@ -2005,18 +2037,33 @@ async function requestApartmentAiAnalysis(button){
  }finally{button.disabled=false}
 }
 
+function openNeighborhoodReportModal(address){
+ var existing=document.getElementById('neighborhoodFullModal');
+ if(existing)existing.remove();
+ var modal=document.createElement('div');
+ modal.id='neighborhoodFullModal';
+ modal.className='neighborhood-fullscreen';
+ modal.setAttribute('role','dialog');
+ modal.setAttribute('aria-modal','true');
+ modal.setAttribute('aria-labelledby','neighborhoodFullTitle');
+ modal.innerHTML='<div class="neighborhood-fullscreen-shell"><header class="neighborhood-fullscreen-head"><div><small>FAIR · АНАЛИТИКА ОКРУЖЕНИЯ</small><h2 id="neighborhoodFullTitle">Паспорт района</h2><p>'+esc(address)+'</p></div><button type="button" class="neighborhood-fullscreen-close" aria-label="Закрыть">×</button></header><main class="neighborhood-fullscreen-body" id="neighborhoodFullContent"><div class="ai-analysis-card"><p>Загружаем геоданные и формируем оценку района…</p></div></main></div>';
+ document.body.appendChild(modal);
+ document.body.style.overflow='hidden';
+ function close(){modal.remove();document.body.style.overflow='';document.removeEventListener('keydown',onKey)}
+ function onKey(e){if(e.key==='Escape')close()}
+ modal.querySelector('.neighborhood-fullscreen-close').addEventListener('click',close);
+ modal.addEventListener('click',function(e){if(e.target===modal)close()});
+ document.addEventListener('keydown',onKey);
+ return modal.querySelector('#neighborhoodFullContent');
+}
 async function requestNeighborhoodReport(button){
  var id=button&&button.dataset.propertyId;if(!id)return;
  var property=A.filter(function(item){return String(item.id)===String(id)})[0]||(window.assistantListingsById||{})[String(id)];
- var container=button.closest('.assistant-property-view')?.querySelector('[data-neighborhood-result]')||$('#propertyNeighborhoodResult');
- if(!property||!container)return;
+ if(!property)return;
  var address=[property.address,property.city].filter(Boolean).join(', ');
- if(!property.address){
-  container.innerHTML='<div class="ai-analysis-card ai-analysis-error">У этой квартиры нет адреса. Невозможно определить координаты и оценить район.</div>';
-  return;
- }
+ if(!property.address){alert('У этой квартиры нет адреса. Невозможно определить координаты и оценить район.');return}
+ var container=openNeighborhoodReportModal(address);
  var original=button.innerHTML;button.disabled=true;button.innerHTML='⌖ Gemini изучает окружение…';
- container.innerHTML='<div class="ai-analysis-card"><p>Собираем геоданные вокруг дома, проверяем доступные рейтинги организаций и формируем аналитический паспорт района…</p></div>';
  try{
   var data=await apiRequest('/api/neighborhood/report',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({address:address})});
   var r=data.report||{},scores=r.category_scores||{},labels={infrastructure:'Инфраструктура',transport:'Транспорт',education:'Образование',healthcare:'Медицина',shopping:'Магазины',food:'Кафе и питание',recreation:'Спорт и отдых'};
@@ -2027,7 +2074,7 @@ async function requestNeighborhoodReport(button){
   }).join('');
   function listCard(title,items){
    if(!Array.isArray(items)||!items.length)return '';
-   return '<div class="ai-analysis-card"><h5>'+title+'</h5><ul>'+items.map(function(item){return '<li>'+esc(item)+'</li>'}).join('')+'</ul></div>';
+   return '<section class="ai-analysis-card neighborhood-detail-card"><h5>'+title+'</h5><ul>'+items.map(function(item){return '<li>'+esc(item)+'</li>'}).join('')+'</ul></section>';
   }
   var geo=data.geo_data||{},review=geo.review_signals||{},sourceNote=review.note||'Отзывы не получены.';
   var confidence={low:'Низкая',medium:'Средняя',high:'Высокая'}[r.confidence]||'Низкая';
@@ -2042,24 +2089,27 @@ async function requestNeighborhoodReport(button){
     return '<article class="neighborhood-review-item"><div class="neighborhood-review-meta"><b>'+esc(meta||'Отзыв посетителя')+'</b><span>'+(item.rating==null?'':esc(String(item.rating))+' ★')+'</span></div><p>'+esc(item.text||'')+'</p>'+reply+'</article>';
    }).join('');
    var link=typeof place.reviews_url==='string'&&/^https:\/\/2gis\.ru\//i.test(place.reviews_url)?'<a href="'+esc(place.reviews_url)+'" target="_blank" rel="noopener noreferrer">Открыть карточку в 2ГИС ↗</a>':'';
-   reviewCards.push('<section class="neighborhood-review-org"><div class="neighborhood-review-org-head"><div><b>'+esc(place.name||'Организация')+'</b><small>'+esc(place.category||'')+' · '+(place.distance_m==null?'':Math.round(Number(place.distance_m))+' м')+'</small></div><strong>'+rating+'</strong></div><div class="neighborhood-review-count">'+Number(stats.review_count||0)+' отзывов в 2ГИС</div>'+(reviewHtml||'<p class="neighborhood-review-empty">Есть рейтинг, но тексты отзывов не получены.</p>')+link+'</section>');
+   reviewCards.push('<section class="neighborhood-review-org"><div class="neighborhood-review-org-head"><div><b>'+esc(place.name||'Организация')+'</b><small>'+esc(place.category||'')+' · '+(place.distance_m==null?'':Math.round(Number(place.distance_m))+' м')+'</small></div><strong>'+rating+'</strong></div><div class="neighborhood-review-count">'+Number(stats.review_count||0)+' отзывов в 2ГИС</div>'+(reviewHtml||'<p class="neighborhood-review-empty">Рейтинг доступен, тексты отзывов пока не получены.</p>')+link+'</section>');
   });
   var reviewBlock=reviewCards.length
-   ?'<div class="ai-analysis-card neighborhood-reviews-panel"><h5>Отзывы организаций поблизости</h5><p class="neighborhood-review-intro">Отзывы относятся к конкретным организациям рядом с домом, а не являются оценкой всего района.</p><div class="neighborhood-review-grid">'+reviewCards.slice(0,8).join('')+'</div></div>'
-   :'<div class="ai-analysis-card neighborhood-reviews-panel"><h5>Отзывы организаций поблизости</h5><p>'+esc(review.review_text_status==='not_configured'?'Рейтинги 2ГИС доступны, но для загрузки текстов отзывов нужен отдельный ключ APISH_API_KEY.':'Пока не удалось получить тексты отзывов для организаций рядом с домом.')+'</p></div>';
+   ?'<section class="ai-analysis-card neighborhood-reviews-panel"><div class="neighborhood-section-heading"><div><small>2ГИС · API.SH</small><h3>Отзывы организаций поблизости</h3></div><span>'+reviewCards.length+' организаций</span></div><p class="neighborhood-review-intro">Отзывы относятся к конкретным организациям рядом с домом, а не являются оценкой всего района.</p><div class="neighborhood-review-grid">'+reviewCards.slice(0,12).join('')+'</div></section>'
+   :'<section class="ai-analysis-card neighborhood-reviews-panel"><div class="neighborhood-section-heading"><div><small>2ГИС · API.SH</small><h3>Отзывы организаций поблизости</h3></div></div><p>'+esc(review.note||'Пока не удалось получить тексты отзывов для организаций рядом с домом.')+'</p></section>';
+  var gapItems=Array.isArray(r.data_gaps)?r.data_gaps.slice():[];
+  if(!geo.places||!geo.places.some(function(p){return p.category&&/пешеход|тротуар/i.test(p.category)}))gapItems.push('Нет детальных данных о состоянии тротуаров, переходов и доступности пешеходных маршрутов.');
   container.innerHTML=
-   '<div class="ai-analysis-card"><div class="neighborhood-report-top"><div><div class="property-muted">Оценка района FAIR</div><div class="neighborhood-report-score">'+esc(score)+'</div></div><div><span class="tag neutral">'+esc(r.label||'Анализ района')+'</span><p style="margin-top:8px;color:var(--muted)">'+esc(r.summary||'Gemini не вернула описание.')+'</p></div></div><p class="neighborhood-report-meta" style="margin-top:12px">Уверенность: '+confidence+'. '+esc(r.confidence_reason||'')+'</p></div>'+
-   (scoreRows?'<div class="ai-analysis-card"><h5>Оценки по направлениям</h5><div class="neighborhood-score-grid">'+scoreRows+'</div></div>':'')+
-   reviewBlock+
+   '<section class="neighborhood-hero-card"><div class="neighborhood-hero-top"><div><small>ИНТЕГРАЛЬНАЯ ОЦЕНКА FAIR</small><div class="neighborhood-report-score">'+esc(score)+'</div><span class="neighborhood-score-caption">из 100 баллов</span></div><span class="neighborhood-verdict">'+esc(r.label||'Анализ района')+'</span></div><p class="neighborhood-hero-summary">'+esc(r.summary||'Gemini не вернула описание района.')+'</p><p class="neighborhood-report-meta">Уверенность оценки: '+confidence+'. '+esc(r.confidence_reason||'')+'</p></section>'+
+   (scoreRows?'<section class="ai-analysis-card neighborhood-score-section"><div class="neighborhood-section-heading"><div><small>РАЗБОР ПО КРИТЕРИЯМ</small><h3>Оценки по направлениям</h3></div></div><div class="neighborhood-score-grid">'+scoreRows+'</div></section>':'')+
    '<div class="neighborhood-report-lists">'+listCard('Сильные стороны',r.strengths)+listCard('Ограничения',r.limitations)+listCard('Выводы Gemini по отзывам',r.review_insights)+listCard('Что стоит проверить',r.recommendations)+'</div>'+
-   (Array.isArray(r.data_gaps)&&r.data_gaps.length?listCard('Недостающие данные',r.data_gaps):'')+
-   '<div class="ai-analysis-card"><h5>Источники и охват</h5><p>Найдено объектов: '+Number(geo.total||0)+'. Геоданные: '+esc(geo.source||'OpenStreetMap')+'. Рейтинги: '+Number(review.reviewed_places||0)+' организаций.</p><p class="neighborhood-report-meta" style="margin-top:8px">'+esc(sourceNote)+' Расстояния рассчитаны по прямой. Отсутствие объекта на карте не доказывает его отсутствие на местности.</p></div>';
+   reviewBlock+
+   (gapItems.length?listCard('Недостающие данные',gapItems):'')+
+   '<section class="ai-analysis-card neighborhood-source-card"><div class="neighborhood-section-heading"><div><small>ПРОИСХОЖДЕНИЕ ДАННЫХ</small><h3>Источники и охват</h3></div></div><div class="neighborhood-source-stats"><div><b>'+Number(geo.total||0)+'</b><span>объектов найдено</span></div><div><b>'+Number(review.reviewed_places||0)+'</b><span>организаций с рейтингом</span></div><div><b>'+Number(review.review_texts_count||0)+'</b><span>текстов отзывов</span></div></div><p>Геоданные: '+esc(geo.source||'OpenStreetMap')+'. Рейтинги и отзывы: 2ГИС / API.SH при наличии данных.</p><p class="neighborhood-report-meta">'+esc(sourceNote)+' Расстояния рассчитаны по прямой, а не по пешеходному маршруту. Отсутствие объекта на карте не доказывает его отсутствие на местности.</p></section>';
   button.innerHTML='⌖ Обновить оценку района';
  }catch(error){
-  container.innerHTML='<div class="ai-analysis-card ai-analysis-error">'+esc(error.message||'Не удалось оценить район.')+'</div>';
+  container.innerHTML='<div class="ai-analysis-card ai-analysis-error"><h3>Не удалось сформировать паспорт района</h3><p>'+esc(error.message||'Попробуйте повторить запрос.')+'</p></div>';
   button.innerHTML=original;
  }finally{button.disabled=false}
 }
+
 document.addEventListener('click',function(event){
  var button=event.target.closest('[data-neighborhood-report]');if(!button)return;
  event.preventDefault();event.stopPropagation();requestNeighborhoodReport(button);

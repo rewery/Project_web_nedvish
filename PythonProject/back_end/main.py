@@ -160,10 +160,14 @@ def apartment_ai_analysis(apartment_id):
     if not isinstance(preferences, dict):
         return jsonify({"error": "Некорректные пожелания покупателя."}), 400
     try:
-        apartment = Apartment.query.filter_by(
-            id=apartment_id, listing_status="active"
-        ).first()
-        if apartment is None:
+        # Cards can carry either the database primary key or the source listing ID.
+        # Resolve both forms so the AI action works from catalogue and recommendation cards.
+        apartment = Apartment.query.filter_by(id=apartment_id).first()
+        if apartment is None and hasattr(Apartment, "source_id"):
+            apartment = Apartment.query.filter_by(
+                source_id=apartment_id, listing_status="active"
+            ).first()
+        if apartment is None or apartment.listing_status != "active":
             return jsonify({"error": "Активная квартира не найдена."}), 404
         row = apartment.to_dict()
         row["neighborhood_data"] = apartment.neighborhood_data

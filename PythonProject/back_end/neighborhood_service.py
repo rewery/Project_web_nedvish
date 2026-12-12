@@ -74,7 +74,7 @@ def _enrich_places_with_2gis_reviews(places: list[dict[str, Any]], location: dic
             )
             response.raise_for_status()
             payload = response.json()
-            if not isinstance(payload, dict) or payload.get("meta", {}).get("code") != 200:
+            if not isinstance(payload, dict) or (payload.get("meta") or {}).get("code") != 200:
                 continue
             items = payload.get("result", {}).get("items", [])
             target = " ".join(name.casefold().replace("ё", "е").split())

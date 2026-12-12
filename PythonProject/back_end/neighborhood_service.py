@@ -211,6 +211,47 @@ def _enrich_places_with_2gis_reviews(places: list[dict[str, Any]], location: dic
     }
 
 
+def _geocode_with_2gis(address: str) -> dict[str, Any] | None:
+    """Resolve the address through 2GIS before asking the OSM geo-service."""
+    api_key = (os.getenv("DGIS_API_KEY") or os.getenv("2GIS_API_KEY") or "").strip()
+    if not api_key:
+        return None
+    try:
+        response = requests.get(
+            "https://catalog.api.2gis.com/3.0/items/geocode",
+            params={
+                "q": address,
+                "fields": "items.point,items.full_name,items.search_attributes.dgis_address_details",
+                "key": api_key,
+            },
+            headers={"Accept": "application/json"},
+            timeout=(3, 7),
+        )
+        response.raise_for_status()
+        payload = response.json()
+    except (requests.RequestException, ValueError, TypeError):
+        return None
+
+    if not isinstance(payload, dict) or (payload.get("meta") or {}).get("code") != 200:
+        return None
+    items = (payload.get("result") or {}).get("items") or []
+    for item in items:
+        if not isinstance(item, dict) or item.get("type") != "building":
+            continue
+        point = item.get("point") or {}
+        try:
+            lat, lon = float(point["lat"]), float(point["lon"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        return {
+            "lat": lat,
+            "lon": lon,
+            "display_name": str(item.get("full_name") or item.get("name") or address),
+            "geocoder": "2GIS",
+        }
+    return None
+
+
 def analyze_neighborhood(address: str) -> dict[str, Any]:
     """Запрашивает геокодирование и POI у принадлежащего проекту Geo-сервиса."""
     base_url = os.getenv("GEO_SERVICE_URL", DEFAULT_GEO_SERVICE_URL).rstrip("/")
@@ -223,9 +264,13 @@ def analyze_neighborhood(address: str) -> dict[str, Any]:
         if cached:
             _neighborhood_cache.pop(cache_key, None)
     try:
+        resolved_location = _geocode_with_2gis(address)
+        analyze_payload = {"address": address}
+        if resolved_location:
+            analyze_payload["location"] = resolved_location
         response = requests.post(
             f"{base_url}/api/analyze",
-            json={"address": address},
+            json=analyze_payload,
             headers={"Accept": "application/json"},
             timeout=(3, 10),
         )

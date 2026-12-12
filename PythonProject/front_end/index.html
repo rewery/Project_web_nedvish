@@ -1048,6 +1048,35 @@ footer{border-color:var(--line)}
  .assistant-property-actions button{min-height:42px!important}
 }
 
+
+/* Readability pass: larger information blocks and comfortable type scale. */
+.assistant-property-price{font-size:clamp(34px,3vw,42px)!important;line-height:1.08!important}
+.assistant-property-sub{font-size:14px!important;line-height:1.5!important;margin:8px 0 16px!important}
+.assistant-property-stats{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:11px!important;margin-bottom:16px!important}
+.assistant-property-stat{padding:15px 16px!important;border-radius:15px!important;min-height:76px!important}
+.assistant-property-stat small{font-size:12px!important;line-height:1.35!important;letter-spacing:0!important}
+.assistant-property-stat b{font-size:16px!important;line-height:1.4!important;margin-top:6px!important}
+.assistant-property-section{margin-top:13px!important;padding:17px 18px!important;border-radius:16px!important}
+.assistant-property-section h4{font-size:15px!important;line-height:1.35!important;margin:0 0 11px!important}
+.assistant-property-section p{font-size:14px!important;line-height:1.65!important;max-height:180px!important;padding-right:6px!important}
+.assistant-fit-list{grid-template-columns:1fr!important;gap:10px!important;max-height:220px!important;padding-right:5px!important}
+.assistant-fit-item{gap:10px!important;font-size:13.5px!important;line-height:1.55!important}
+.assistant-fit-item .fit-dot{width:21px!important;height:21px!important;border-radius:7px!important;font-size:12px!important}
+.assistant-property-actions{gap:10px!important;margin-top:15px!important}
+.assistant-property-actions a,.assistant-property-actions button{min-height:48px!important;padding:12px 15px!important;border-radius:13px!important;font-size:13px!important;line-height:1.4!important}
+.assistant-property-ai-result{font-size:14px!important;line-height:1.6!important;margin-top:12px!important}
+@media(max-width:560px){
+ .assistant-property-price{font-size:32px!important}
+ .assistant-property-sub{font-size:13px!important}
+ .assistant-property-stat{padding:13px!important;min-height:70px!important}
+ .assistant-property-stat small{font-size:11px!important}
+ .assistant-property-stat b{font-size:14px!important}
+ .assistant-property-section{padding:15px!important}
+ .assistant-property-section h4{font-size:14px!important}
+ .assistant-property-section p{font-size:13px!important;max-height:220px!important}
+ .assistant-fit-item{font-size:13px!important}
+ .assistant-property-actions a,.assistant-property-actions button{font-size:13px!important}
+}
 </style>
 </head>
 <body>

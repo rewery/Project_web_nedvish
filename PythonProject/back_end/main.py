@@ -10,6 +10,7 @@ from assistant_service import process_message
 from apartment_ai_service import analyze_apartment_with_gemini, analyze_apartment_comparison_with_gemini
 from database import db, init_database
 from neighborhood_service import analyze_neighborhood, NeighborhoodServiceError
+from neighborhood_ai_service import analyze_neighborhood_with_gemini
 from listing_metadata import validate_listing_metadata
 
 from apartment_model import Apartment
@@ -127,6 +128,41 @@ def neighborhood_analyze():
         return jsonify(analyze_neighborhood(address.strip()))
     except NeighborhoodServiceError as exc:
         return jsonify({"error": str(exc)}), exc.status_code
+
+
+@app.route('/api/neighborhood/report', methods=['POST'])
+def neighborhood_report():
+    """Build a factual neighborhood dossier and ask Gemini to score it."""
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({"error": "Ожидается JSON-объект."}), 400
+    address = payload.get("address")
+    if not isinstance(address, str) or len(address.strip()) < 4:
+        return jsonify({"error": "Введите полный адрес: город, улица и номер дома."}), 400
+    if len(address) > 300:
+        return jsonify({"error": "Адрес слишком длинный."}), 400
+    normalized_address = address.strip()
+    try:
+        geo_data = analyze_neighborhood(normalized_address)
+        report = analyze_neighborhood_with_gemini(normalized_address, geo_data)
+        return jsonify({
+            "address": normalized_address,
+            "location": geo_data.get("location"),
+            "report": report,
+            "geo_data": geo_data,
+            "sources": {
+                "geodata": geo_data.get("source", "OpenStreetMap"),
+                "reviews": (geo_data.get("review_signals") or {}).get("source"),
+                "review_status": (geo_data.get("review_signals") or {}).get("status", "unavailable"),
+            },
+        }), 200
+    except NeighborhoodServiceError as exc:
+        return jsonify({"error": str(exc)}), exc.status_code
+    except RuntimeError as exc:
+        return jsonify({"error": str(exc)}), 503
+    except Exception:
+        app.logger.exception("FAIR neighborhood Gemini report failed")
+        return jsonify({"error": "Не удалось сформировать оценку района."}), 500
 
 
 

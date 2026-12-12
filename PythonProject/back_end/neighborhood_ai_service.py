@@ -54,6 +54,17 @@ def analyze_neighborhood_with_gemini(address: str, geo_data: dict[str, Any]) -> 
                 for key in ("rating", "review_count", "source")
                 if reviews.get(key) is not None
             }
+            review_items = reviews.get("items")
+            if isinstance(review_items, list):
+                item["reviews"]["items"] = [
+                    {
+                        key: review.get(key)
+                        for key in ("text", "rating", "reviewer", "date", "owner_reply", "source", "verified")
+                        if review.get(key) is not None and review.get(key) != ""
+                    }
+                    for review in review_items[:3]
+                    if isinstance(review, dict) and str(review.get("text") or "").strip()
+                ]
         safe_geo["places"].append(item)
 
     context = {"address": address[:300], "neighborhood_evidence": safe_geo}
@@ -83,9 +94,10 @@ def analyze_neighborhood_with_gemini(address: str, geo_data: dict[str, Any]) -> 
         "OpenStreetMap не доказывает его отсутствие на местности. Расстояния distance_m — по прямой, "
         "а не время пешком. Не называй близкий объект доступным пешком без маршрута. "
         "Отзывы и рейтинги относятся только к конкретным организациям, не ко всему району. "
-        "Учитывай число отзывов: рейтинг с малой выборкой имеет слабый вес. Если отзывов нет, "
-        "не имитируй анализ тональности и явно укажи это. Не делай вывод о безопасности по отзывам "
-        "о магазинах/кафе. Используй прозрачную рубрику: 90-100 — очень сильная подтверждённая "
+        "Если в данных есть reviews.items[].text, анализируй только эти реальные тексты: выделяй повторяющиеся "
+        "плюсы и проблемы, учитывай даты, оценки и размер выборки, не обобщай один отзыв на весь район. "
+        "Если текстов нет, не имитируй анализ тональности и явно укажи, что доступны только агрегированные рейтинги. "
+        "Не делай вывод о безопасности по отзывам о магазинах/кафе. Используй прозрачную рубрику: 90-100 — очень сильная подтверждённая "
         "обеспеченность; 75-89 — хорошая; 60-74 — приемлемая; 40-59 — ограниченная; 0-39 — слабая. "
         "Оценки категорий должны учитывать количество объектов, их расстояние и достоверность данных. "
         "Если данных мало, снижай confidence и не маскируй неопределённость высоким баллом. "
@@ -176,7 +188,7 @@ def analyze_neighborhood_with_gemini(address: str, geo_data: dict[str, Any]) -> 
     overall_score = clean_score(result.get("overall_score")) if has_any_evidence else None
     review_signals = safe_geo.get("review_signals") or {}
     review_insights = _clean_list(result.get("review_insights"), 4)
-    if not int(review_signals.get("reviewed_places", 0) or 0):
+    if not int(review_signals.get("review_texts_count", 0) or 0):
         review_insights = []
     confidence = result.get("confidence")
     if confidence not in ("low", "medium", "high"):
@@ -190,6 +202,7 @@ def analyze_neighborhood_with_gemini(address: str, geo_data: dict[str, Any]) -> 
         "strengths": _clean_list(result.get("strengths")),
         "limitations": _clean_list(result.get("limitations")),
         "review_insights": review_insights,
+        "review_evidence_count": int(review_signals.get("review_texts_count", 0) or 0),
         "recommendations": _clean_list(result.get("recommendations"), 4),
         "confidence": confidence,
         "confidence_reason": str(result.get("confidence_reason") or "")[:600],

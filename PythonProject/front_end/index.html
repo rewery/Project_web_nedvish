@@ -1334,6 +1334,43 @@ footer{border-color:var(--line)}
  .assistant-property-actions .assistant-property-ai,.assistant-property-actions .assistant-property-neighborhood{grid-column:1!important}
 }
 
+
+/* Site-wide scale: bring every main section and content card to the MATCH reference size. */
+@media(min-width:641px){
+  main>section:not(.assistant-property-view){padding:clamp(88px,8vw,124px) 0!important}
+  .wrap{max-width:1440px}
+  .sec-head{gap:16px!important;margin-bottom:36px!important}
+  .sec-head h2{font-size:clamp(36px,4.2vw,54px)!important;line-height:1.08!important;letter-spacing:-.045em!important}
+  .sec-head .lead{max-width:820px!important;font-size:17px!important;line-height:1.65!important}
+  .panel,.step,.kpi,.property-analysis,.ai-analysis-card,.res,
+  .market-segment,.market-compare,.compare-ai,.compare-table-wrap,.verdict,.property-stat,
+  .c-chart,.c-kpi,.c-bars,.c-fair,.mapbox,.favorites-empty{
+    padding:clamp(28px,3vw,40px)!important;border-radius:26px!important
+  }
+  .step h3{font-size:24px!important}
+  .step p,.feat span{font-size:16px!important;line-height:1.6!important}
+  #catalog .tools,#favorites .tools{gap:16px!important;margin-bottom:30px!important}
+  #catalog .prop .body,#favorites .prop .body{padding:clamp(22px,2.2vw,32px)!important;gap:11px!important}
+  #catalog .prop .p,#favorites .prop .p{font-size:24px!important}
+  #catalog .prop .meta,#favorites .prop .meta{font-size:14px!important;gap:16px!important}
+  #catalog .prop .ai-ask-btn,#favorites .prop .btn{min-height:50px!important;font-size:15px!important}
+  #assistant .chat{height:640px!important}
+  #assistant .msgs{padding:26px!important;gap:16px!important}
+  #assistant .msg{font-size:15px!important;padding:14px 18px!important}
+}
+@media(max-width:640px){
+  main>section:not(.assistant-property-view){padding:70px 0!important}
+  .sec-head{margin-bottom:26px!important}
+  .sec-head h2{font-size:clamp(31px,9vw,40px)!important}
+  .sec-head .lead{font-size:15px!important}
+  .panel,.step,.kpi,.property-analysis,.ai-analysis-card,.res,
+  .market-segment,.market-compare,.compare-ai,.compare-table-wrap,.verdict,.property-stat,
+  .c-chart,.c-kpi,.c-bars,.c-fair,.mapbox,.favorites-empty{padding:20px!important;border-radius:21px!important}
+  #catalog .prop .body,#favorites .prop .body{padding:20px!important}
+  #catalog .prop .p,#favorites .prop .p{font-size:22px!important}
+  #assistant .chat{height:560px!important}
+}
+
 </style>
 </head>
 <body>
@@ -1538,7 +1575,6 @@ footer{border-color:var(--line)}
     <div class="sec-head reveal"><span class="eyebrow">Каталог</span><h2>Все квартиры<br>с оценкой справедливой цены</h2></div>
     <div class="tools reveal">
       <div class="chips" id="roomChips" role="group" aria-label="Количество комнат" style="margin:0">
-        <button class="chip" data-r="0" aria-pressed="true">Все</button>
         <button class="chip" data-r="1" aria-pressed="false">1 комн.</button>
         <button class="chip" data-r="2" aria-pressed="false">2 комн.</button>
         <button class="chip" data-r="3" aria-pressed="false">3+ комн.</button>

@@ -65,7 +65,7 @@ def _fetch_2gis_review_texts(place_id: str, api_key: str) -> list[dict[str, Any]
         normalized.append({
             "text": review_text[:1200],
             "rating": rating,
-            "reviewer": str(raw.get("reviewer") or raw.get("name") or raw.get("author") or "Пользователь")[:80],
+            "reviewer": str(raw.get("reviewer") or raw.get("reviewer_name") or raw.get("name") or raw.get("author") or "Пользователь")[:80],
             "date": str(raw.get("date") or raw.get("created_at") or raw.get("published_at") or "")[:40],
             "owner_reply": str(raw.get("owner_reply") or raw.get("reply") or "")[:800],
             "source": str(raw.get("source") or "2GIS")[:40],

@@ -1580,7 +1580,7 @@ footer{border-color:var(--line)}
     <div class="tools reveal">
       <div class="chips" id="roomChips" role="group" aria-label="Количество комнат" style="margin:0">
         <button class="chip" data-r="1" aria-pressed="false">1 комн.</button>
-        <button class="chip" data-r="2" aria-pressed="false">2 комн.</button>
+        <button class="chip" data-r="2" aria-pressed="true">2 комн.</button>
         <button class="chip" data-r="3" aria-pressed="false">3+ комн.</button>
       </div>
       <div style="display:flex;gap:10px;align-items:center"><span class="tag neutral">Реальные объявления</span>
@@ -2555,7 +2555,7 @@ async function ask(q,chatRoot){
 window.fairAsk=function(query,root){return ask(query,root||chatRoots[0])};
 async function loadLiveData(){
  statusText('catalogStatus','Загружаем каталог из базы данных…');
- try{var data=await apiRequest('/api/apartments?refresh='+Date.now(),{cache:'no-store'});A=(data.apartments||[]).map(normalizeApartment);L=A;updateCatalogHeroMetrics();renderGrid();renderCriteria();side();statusText('catalogStatus','Из PostgreSQL загружено '+A.length+' активных объявлений FAIR.')}
+ try{var data=await apiRequest('/api/apartments?refresh='+Date.now(),{cache:'no-store'});A=(data.apartments||[]).map(normalizeApartment);L=A;updateCatalogHeroMetrics();renderGrid();side();statusText('catalogStatus','Из PostgreSQL загружено '+A.length+' активных объявлений FAIR.')}
  catch(error){statusText('catalogStatus','Не удалось загрузить каталог: '+error.message,true);$('#grid').innerHTML='<div class="empty-state">Каталог недоступен. Проверьте backend и подключение базы данных.</div>';setText('heroDataNote','Не удалось получить данные с сервера.')}
 }
 // Load market analytics independently: catalogue/database failure must not hide it.

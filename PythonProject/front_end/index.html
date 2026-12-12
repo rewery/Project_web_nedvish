@@ -1693,7 +1693,7 @@ function openAssistantListing(p,chatRoot,collection,index){
   function writeFavorites(items){try{localStorage.setItem('fair-favorite-apartments',JSON.stringify(items));return true}catch(e){return false}}
   function updateFavoriteButton(){var saved=readFavorites().some(function(item){return String(item.id)===String(p.id)});favoriteButton.textContent=saved?'В избранном ✓':'Добавить в избранное';favoriteButton.setAttribute('aria-pressed',saved?'true':'false');favoriteButton.style.background=saved?'var(--mint)':'';favoriteButton.style.color=saved?'var(--bg2)':''}
   updateFavoriteButton();
-  favoriteButton.addEventListener('click',function(){var items=readFavorites(),at=items.findIndex(function(item){return String(item.id)===String(p.id)});if(at>=0)items.splice(at,1);else items.push(p);if(!writeFavorites(items)){favoriteButton.textContent='Не удалось сохранить';return}updateFavoriteButton()});
+  favoriteButton.addEventListener('click',function(){var items=readFavorites(),at=items.findIndex(function(item){return String(item.id)===String(p.id)});if(at>=0)items.splice(at,1);else items.push(p);if(!writeFavorites(items)){favoriteButton.textContent='Не удалось сохранить';return}updateFavoriteButton();if(typeof renderFavorites==='function')renderFavorites();if(typeof renderGrid==='function')renderGrid()});
   var prev=view.querySelector('[data-card-prev]'),next=view.querySelector('[data-card-next]');
   if(prev)prev.addEventListener('click',function(){if(index>0){index--;renderCurrent()}});
   if(next)next.addEventListener('click',function(){if(index<collection.length-1){index++;renderCurrent()}});

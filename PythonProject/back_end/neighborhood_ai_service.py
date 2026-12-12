@@ -158,18 +158,38 @@ def analyze_neighborhood_with_gemini(address: str, geo_data: dict[str, Any]) -> 
         key: clean_score(raw_scores.get(key))
         for key in ("infrastructure", "transport", "education", "healthcare", "shopping", "food", "recreation")
     }
+    # Never turn missing map coverage into a negative or positive score.
+    counts = safe_geo.get("counts") or {}
+    category_evidence = {
+        "infrastructure": sum(int(value or 0) for value in counts.values()) > 0,
+        "transport": int(counts.get("Остановки", 0) or 0) > 0,
+        "education": int(counts.get("Образование", 0) or 0) > 0,
+        "healthcare": int(counts.get("Медицина", 0) or 0) > 0,
+        "shopping": int(counts.get("Магазины", 0) or 0) > 0,
+        "food": int(counts.get("Питание", 0) or 0) > 0,
+        "recreation": int(counts.get("Спорт", 0) or 0) > 0,
+    }
+    for key, has_evidence in category_evidence.items():
+        if not has_evidence:
+            category_scores[key] = None
+    has_any_evidence = any(category_evidence.values())
+    overall_score = clean_score(result.get("overall_score")) if has_any_evidence else None
+    review_signals = safe_geo.get("review_signals") or {}
+    review_insights = _clean_list(result.get("review_insights"), 4)
+    if not int(review_signals.get("reviewed_places", 0) or 0):
+        review_insights = []
     confidence = result.get("confidence")
     if confidence not in ("low", "medium", "high"):
         confidence = "low"
 
     report = {
-        "overall_score": clean_score(result.get("overall_score")),
+        "overall_score": overall_score,
         "label": str(result.get("label") or "Недостаточно данных")[:100],
         "summary": str(result.get("summary") or "")[:1600],
         "category_scores": category_scores,
         "strengths": _clean_list(result.get("strengths")),
         "limitations": _clean_list(result.get("limitations")),
-        "review_insights": _clean_list(result.get("review_insights"), 4),
+        "review_insights": review_insights,
         "recommendations": _clean_list(result.get("recommendations"), 4),
         "confidence": confidence,
         "confidence_reason": str(result.get("confidence_reason") or "")[:600],

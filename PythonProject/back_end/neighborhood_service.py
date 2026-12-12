@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import copy
 import difflib
+import math
 import re
 import os
 import threading
@@ -99,7 +100,7 @@ def _distance_between_points_m(a: tuple[float, float], b: tuple[float, float]) -
     lat1, lon1 = a
     lat2, lon2 = b
     mean_lat = (lat1 + lat2) / 2
-    return (((lat2 - lat1) * 111320) ** 2 + ((lon2 - lon1) * 111320 * max(0.1, abs(__import__("math").cos(__import__("math").radians(mean_lat))))) ** 2) ** 0.5
+    return (((lat2 - lat1) * 111320) ** 2 + ((lon2 - lon1) * 111320 * max(0.1, abs(math.cos(math.radians(mean_lat))))) ** 2) ** 0.5
 
 
 def _place_name_similarity(left: str, right: str) -> float:

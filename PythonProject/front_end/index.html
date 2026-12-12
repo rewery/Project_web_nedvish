@@ -1215,7 +1215,7 @@ function renderGrid(){
   }).join('');
 }
 $$('#roomChips .chip').forEach(function(c){c.addEventListener('click',function(){roomF=+c.dataset.r;$$('#roomChips .chip').forEach(function(x){x.setAttribute('aria-pressed',x===c)});renderGrid()})});
-$('#sort').addEventListener('change',renderGrid);renderGrid();
+$('#sort').addEventListener('change',renderGrid);renderGrid();renderFavorites();
 
 /* ---------- MAP ---------- */
 var svg=$('#mapSvg'),layer='heat',sel=L[3];
@@ -1376,6 +1376,75 @@ function renderGrid(){
  }).join(''):'<div class="empty-state">В активной базе пока нет объявлений для выбранного фильтра.</div>';
 }
 
+
+function renderFavorites(){
+ var items=readFavorites(),grid=$('#favoritesGrid');if(!grid)return;
+ setText('favoriteNavCount',String(items.length));
+ setText('favoritesStatus',items.length?'Сохранено квартир: '+items.length+' · выберите от 2 до 4 для сравнения.':'Сохранённых квартир пока нет. Нажмите сердечко на карточке в каталоге.');
+ if(!items.length){grid.innerHTML='<div class="favorites-empty">Здесь будут квартиры, которые вы отметили сердечком в каталоге или в карточке объявления.</div>';$('#favoritesComparison').hidden=true;compareSelection=[];updateCompareButton();return}
+ grid.innerHTML=items.map(function(p){
+  var room=p.rooms==null?'Комнатность не указана':p.rooms===0?'Студия':p.rooms+'-комн.';
+  var price=Number(p.priceRub||p.price||0),area=Number(p.area||0),floor=p.floor!=null?String(p.floor)+(p.totalFloors?' из '+p.totalFloors:''):'не указан';
+  var selected=compareSelection.indexOf(String(p.id))>=0;
+  return '<article class="prop glass favorite-card" data-favorite-card="'+esc(String(p.id))+'"><button type="button" class="favorite-remove" data-favorite-remove="'+esc(String(p.id))+'" aria-label="Убрать из избранного">×</button><div class="art">'+art(p)+'</div><div class="body"><div class="row"><span class="p">'+apiMoney(price)+'</span><span class="tag neutral">'+esc(p.city||'Город не указан')+'</span></div><div style="font-weight:750">'+esc(room)+' · '+apiNumber(area,1)+' м²</div><div class="pm">'+esc(p.address||p.district||'Адрес не указан')+'</div><div class="meta"><span>Этаж: '+esc(floor)+'</span><span>До школы: '+(p.sch!=null?apiNumber(p.sch)+' мин':'—')+'</span><span>До детсада: '+(p.kin!=null?apiNumber(p.kin)+' мин':'—')+'</span></div><button type="button" class="btn btn-ghost" style="margin-top:12px;width:100%" data-favorite-open="'+esc(String(p.id))+'">Открыть карточку</button><label class="favorite-select"><input type="checkbox" data-compare-select="'+esc(String(p.id))+'" '+(selected?'checked':'')+'> Добавить к сравнению</label></div></article>';
+ }).join('');
+ updateCompareButton();
+}
+function updateCompareButton(){var button=$('#compareFavorites');if(button){button.disabled=compareSelection.length<2||compareSelection.length>4;button.textContent='Сравнить выбранные · '+compareSelection.length}}
+function favoriteById(id){return readFavorites().filter(function(item){return String(item.id)===String(id)})[0]||null}
+function comparisonRows(items){
+ var rows=[
+  ['Цена',function(p){return apiMoney(Number(p.priceRub||p.price||0))}],
+  ['Цена за м²',function(p){return Number(p.area)>0?apiMoney(Number(p.priceRub||p.price||0)/Number(p.area)):'—'}],
+  ['Площадь',function(p){return p.area!=null?apiNumber(p.area,1)+' м²':'—'}],
+  ['Комнаты',function(p){return p.rooms==null?'—':p.rooms===0?'Студия':String(p.rooms)}],
+  ['Этаж',function(p){return p.floor!=null?String(p.floor)+(p.totalFloors?' из '+p.totalFloors:''):'—'}],
+  ['Город / район',function(p){return [p.city,p.district].filter(Boolean).join(' · ')||'—'}],
+  ['Адрес',function(p){return p.address||'—'}],
+  ['Состояние',function(p){return p.cond||p.building_condition||'—'}],
+  ['Тип дома',function(p){return p.buildingType||p.building_type||'—'}],
+  ['Год постройки',function(p){return p.yearBuilt||p.year_built||'—'}],
+  ['До школы',function(p){return p.sch!=null?apiNumber(p.sch)+' мин':'—'}],
+  ['До детского сада',function(p){return p.kin!=null?apiNumber(p.kin)+' мин':'—'}],
+  ['До центра',function(p){return p.ctr!=null?apiNumber(p.ctr,2)+' км':'—'}]
+ ];
+ return '<table class="compare-table"><thead><tr><th>Характеристика</th>'+items.map(function(p,i){return '<th>Вариант '+(i+1)+'<br><small>'+esc(p.rooms===0?'Студия':(p.rooms==null?'Квартира':p.rooms+'-комн.'))+' · '+apiNumber(p.area,1)+' м²</small></th>'}).join('')+'</tr></thead><tbody>'+rows.map(function(row){return '<tr><th>'+row[0]+'</th>'+items.map(function(p){return '<td>'+esc(String(row[1](p)))+'</td>'}).join('')+'</tr>'}).join('')+'</tbody></table>';
+}
+function showComparison(){
+ var items=compareSelection.map(favoriteById).filter(Boolean);if(items.length<2||items.length>4)return;
+ $('#favoritesComparison').hidden=false;setText('compareCountLabel',items.length+' объекта');
+ $('#compareTable').innerHTML=comparisonRows(items);
+ $('#compareAi').innerHTML='<h4>✦ Краткий вывод Gemini</h4><p>Таблица сравнивает заполненные характеристики. Gemini объяснит ключевые различия с учётом ваших пожеланий.</p><button class="btn btn-primary" id="runCompareAi" type="button">✦ Объяснить различия с помощью Gemini</button>';
+ $('#favoritesComparison').scrollIntoView({behavior:'smooth',block:'start'});
+}
+async function runFavoritesComparisonAi(){
+ var items=compareSelection.map(favoriteById).filter(Boolean);if(items.length<2||items.length>4)return;
+ var button=$('#runCompareAi'),panel=$('#compareAi');button.disabled=true;button.textContent='Gemini сравнивает варианты…';
+ try{
+  var preferences={profile:typeof buildBackendProfile==='function'?buildBackendProfile():{},natural_language_filters:window.fairAssistantFilters||{}};
+  var data=await apiRequest('/api/apartments/compare-ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({apartments:items,preferences:preferences})});
+  panel.innerHTML='<h4>✦ Вывод Gemini</h4><p>'+esc(data.summary||'Сравнение завершено.')+'</p>'+(Array.isArray(data.differences)&&data.differences.length?'<ul style="margin:10px 0 0 18px;color:var(--muted)">'+data.differences.map(function(item){return '<li style="margin:5px 0">'+esc(item)+'</li>'}).join('')+'</ul>':'')+(data.recommendation?'<p style="margin-top:10px"><strong>На что обратить внимание:</strong> '+esc(data.recommendation)+'</p>':'')+'<p style="margin-top:10px;font-size:11px;color:var(--faint)">Вывод основан на сохранённых данных объявлений и указанных пожеланиях. Отсутствующие характеристики не предполагаются.</p>';
+ }catch(error){panel.innerHTML='<h4>✦ Gemini пока не смогла сравнить квартиры</h4><p>'+esc(error.message||'Попробуйте ещё раз.')+'</p><button class="btn btn-primary" id="runCompareAi" type="button">Повторить сравнение</button>'}
+ finally{var retry=$('#runCompareAi');if(retry)retry.disabled=false}
+}
+document.addEventListener('click',function(event){
+ var heart=event.target.closest('[data-favorite-toggle-id]');
+ if(heart){event.preventDefault();event.stopPropagation();var id=heart.dataset.favoriteToggleId,apartment=A.filter(function(p){return String(p.id)===String(id)})[0]||(window.assistantListingsById||{})[String(id)]||favoriteById(id);if(apartment)toggleFavorite(apartment);return}
+ var remove=event.target.closest('[data-favorite-remove]');
+ if(remove){var id=remove.dataset.favoriteRemove;writeFavorites(readFavorites().filter(function(p){return String(p.id)!==String(id)}));compareSelection=compareSelection.filter(function(x){return x!==String(id)});renderFavorites();renderGrid();return}
+ var open=event.target.closest('[data-favorite-open]');
+ if(open){var id=open.dataset.favoriteOpen,p=favoriteById(id),live=A.filter(function(x){return String(x.id)===String(id)})[0];if(live)openPropertyDetails(id);else if(p)openAssistantListing(p,null,[p],0);return}
+},true);
+document.addEventListener('change',function(event){
+ var input=event.target.closest('[data-compare-select]');if(!input)return;var id=String(input.dataset.compareSelect);
+ if(input.checked){if(compareSelection.length>=4){input.checked=false;statusText('favoritesStatus','Для одной таблицы можно выбрать не больше четырёх квартир.',true);return}if(compareSelection.indexOf(id)<0)compareSelection.push(id)}
+ else compareSelection=compareSelection.filter(function(item){return item!==id});
+ updateCompareButton();
+});
+$('#compareFavorites')?.addEventListener('click',showComparison);
+$('#clearCompareSelection')?.addEventListener('click',function(){compareSelection=[];renderFavorites();$('#favoritesComparison').hidden=true});
+document.addEventListener('click',function(event){if(event.target.closest('#runCompareAi'))runFavoritesComparisonAi()});
+
 function renderApartmentAiAnalysis(target,data){
  var a=data.analysis||{},market=data.market_analysis||{};
  function list(items){return Array.isArray(items)&&items.length?'<ul>'+items.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul>':'<p>Нет подтверждённых пунктов по доступным данным.</p>'}
@@ -1428,7 +1497,7 @@ function openPropertyDetails(id){
  }
 }
 function closePropertyDetails(){var modal=$('#propertyModal');if(!modal)return;modal.classList.remove('open');modal.setAttribute('aria-hidden','true');document.body.style.overflow=''}
-$('#grid')?.addEventListener('click',function(e){if(e.target.closest('[data-ai-analyze]'))return;var card=e.target.closest('[data-property-id]');if(card)openPropertyDetails(card.dataset.propertyId)});
+$('#grid')?.addEventListener('click',function(e){if(e.target.closest('[data-ai-analyze]')||e.target.closest('[data-favorite-toggle-id]'))return;var card=e.target.closest('[data-property-id]');if(card)openPropertyDetails(card.dataset.propertyId)});
 $('#grid')?.addEventListener('keydown',function(e){var card=e.target.closest('[data-property-id]');if(card&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openPropertyDetails(card.dataset.propertyId)}});
 $('#propertyClose')?.addEventListener('click',closePropertyDetails);$('#propertyCloseBottom')?.addEventListener('click',closePropertyDetails);
 $('#propertyModal')?.addEventListener('click',function(e){if(e.target===this)closePropertyDetails()});

@@ -527,13 +527,17 @@ footer{padding:50px 0 60px;border-top:1px solid var(--line);margin-top:70px}
  .assistant-property-view .assistant-gallery-thumbs button{width:76px!important;height:56px!important;flex-basis:76px!important}
 }
 
-/* Keep the market chart card fitted to its own content instead of stretching
-   to the height of the KPI column and leaving a large blank area below it. */
-#analytics .dash{align-items:start}
-#analytics .c-chart{align-self:start;height:auto;min-height:0}
+/* Center the three market KPI cards vertically against the chart card. */
+#analytics .dash{align-items:stretch}
+#analytics .c-chart{align-self:stretch;height:auto;min-height:0}
 #analytics .c-chart .chart{height:auto;min-height:0}
 #analytics .c-chart .chart svg{height:auto;max-height:300px}
-#analytics .c-kpi{align-self:start}
+#analytics .c-kpi{align-self:stretch;align-content:center;grid-template-rows:repeat(3,auto);gap:14px;min-height:100%}
+#analytics .c-kpi>.kpi{align-self:center;width:100%;min-width:0}
+@media(max-width:980px){
+ #analytics .dash{align-items:start}
+ #analytics .c-kpi{align-self:start;align-content:start;min-height:0}
+}
 
 /* Full-size apartment photos: preserve each source image's own aspect ratio.
    Never force a 4:3 crop; scale down only when the viewport requires it. */

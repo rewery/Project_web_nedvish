@@ -160,15 +160,36 @@ def apartment_ai_analysis(apartment_id):
     if not isinstance(preferences, dict):
         return jsonify({"error": "Некорректные пожелания покупателя."}), 400
     try:
-        # Cards can carry either the database primary key or the source listing ID.
-        # Resolve both forms so the AI action works from catalogue and recommendation cards.
-        apartment = Apartment.query.filter_by(id=apartment_id).first()
+        # Resolve only active rows. Catalogue cards normally send the DB id,
+        # but imported cards may also carry a source ID or listing URL.
+        apartment = Apartment.query.filter_by(
+            id=apartment_id, listing_status="active"
+        ).first()
+
+        source_id = payload.get("source_id")
+        listing_url = payload.get("listing_url")
         if apartment is None and hasattr(Apartment, "source_id"):
+            candidates = [apartment_id, source_id]
+            for candidate in candidates:
+                if candidate is None or not str(candidate).strip():
+                    continue
+                apartment = Apartment.query.filter_by(
+                    source_id=str(candidate), listing_status="active"
+                ).first()
+                if apartment is not None:
+                    break
+
+        if apartment is None and isinstance(listing_url, str) and listing_url.strip():
             apartment = Apartment.query.filter_by(
-                source_id=apartment_id, listing_status="active"
+                listing_url=listing_url.strip(), listing_status="active"
             ).first()
-        if apartment is None or apartment.listing_status != "active":
-            return jsonify({"error": "Активная квартира не найдена."}), 404
+
+        if apartment is None:
+            app.logger.warning(
+                "FAIR AI analysis listing not found: path_id=%s source_id=%s listing_url_present=%s",
+                apartment_id, source_id, bool(listing_url)
+            )
+            return jsonify({"error": "Активная квартира не найдена. Обновите каталог и попробуйте снова."}), 404
         row = apartment.to_dict()
         row["neighborhood_data"] = apartment.neighborhood_data
         row["neighborhood_checked_at"] = (

@@ -86,7 +86,7 @@ section{padding:96px 0;position:relative}
 .badge{display:inline-flex;align-items:center;gap:10px;padding:7px 14px 7px 8px;border-radius:999px;font-size:13px;font-weight:600;color:var(--muted)}
 .badge b{background:var(--mint);color:#04261C;padding:3px 10px;border-radius:999px;font-size:11px;letter-spacing:.06em}
 .hero h1{font-size:clamp(40px,6.4vw,80px);font-weight:800;margin:22px 0 22px}
-.grad{background:linear-gradient(100deg,var(--accent),var(--mint) 70%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.grad{background:linear-gradient(100deg,var(--accent),var(--mint) 70%);-webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap}
 .ask{margin-top:34px;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 20px;border-radius:20px;box-shadow:var(--shadow)}
 .ask input{flex:1;min-width:0;background:none;border:0;outline:0;font-size:16px;padding:12px 0}
 .ask input::placeholder{color:var(--faint)}
@@ -127,7 +127,7 @@ section{padding:96px 0;position:relative}
 .market-compare-track i{display:block;height:100%;width:100%;border-radius:inherit;background:linear-gradient(90deg,var(--accent),var(--mint));transition:width .5s ease}
 .market-compare-note{display:block;margin-top:9px;color:var(--muted);font-size:12px;line-height:1.45}
 .market-panel-foot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:12px}
-@media(max-width:640px){.market-panel{display:flex;gap:14px;height:auto;justify-content:flex-start}.market-segments{gap:8px}.market-segment{min-height:0}.market-segment{padding:12px}.market-segment-value{font-size:clamp(20px,6vw,27px)}.market-compare{padding:13px}.market-panel-foot{font-size:11px}}
+@media(max-width:640px){.hero h1 .grad{font-size:clamp(28px,7vw,40px)}{.market-panel{display:flex;gap:14px;height:auto;justify-content:flex-start}.market-segments{gap:8px}.market-segment{min-height:0}.market-segment{padding:12px}.market-segment-value{font-size:clamp(20px,6vw,27px)}.market-compare{padding:13px}.market-panel-foot{font-size:11px}}
 .float{position:absolute;padding:14px 16px;border-radius:18px;box-shadow:var(--shadow);animation:bob 7s ease-in-out infinite}
 .float.f1{top:0;right:-4px;animation-delay:-2s}
 .float.f2{bottom:0;left:0;animation-delay:-4s;display:flex;gap:12px;align-items:center}
@@ -1438,7 +1438,7 @@ footer{border-color:var(--line)}
   <div class="wrap hero-grid">
     <div>
       <span class="badge glass"><b>BETA</b>Аналитика и подбор недвижимости</span>
-      <h1>Найдем квартиру, за которую <span class="grad">Вы не переплатите</span></h1>
+      <h1>Найдем квартиру, за которую<br><span class="grad">Вы не переплатите</span></h1>
       <p class="lead">FAIR — Fair Appraisal & Insight for Real Estate — помогает анализировать объявления из каталога, проверять доступные характеристики и находить квартиры под ваши приоритеты.</p>
       <form class="ask glass" id="heroAsk" autocomplete="off">
         <svg class="i" style="color:var(--mint)"><use href="#i-spark"/></svg>

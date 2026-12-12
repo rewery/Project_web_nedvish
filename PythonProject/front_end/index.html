@@ -527,16 +527,23 @@ footer{padding:50px 0 60px;border-top:1px solid var(--line);margin-top:70px}
  .assistant-property-view .assistant-gallery-thumbs button{width:76px!important;height:56px!important;flex-basis:76px!important}
 }
 
-/* Center the three market KPI cards vertically against the chart card. */
-#analytics .dash{align-items:stretch}
-#analytics .c-chart{align-self:stretch;height:auto;min-height:0}
-#analytics .c-chart .chart{height:auto;min-height:0}
-#analytics .c-chart .chart svg{height:auto;max-height:300px}
-#analytics .c-kpi{align-self:stretch;align-content:center;grid-template-rows:repeat(3,auto);gap:14px;min-height:100%}
+/* Larger market chart, constrained to its card without horizontal overflow. */
+#analytics .dash{align-items:stretch;grid-template-columns:minmax(0,2fr) minmax(240px,1fr)}
+#analytics .c-chart{grid-column:1;align-self:stretch;min-width:0;max-width:100%;height:auto;min-height:0;overflow:hidden}
+#analytics .c-chart .chart{width:100%;max-width:100%;height:auto;min-height:0;overflow:hidden}
+#analytics .c-chart .chart svg{display:block;width:100%;max-width:100%;height:auto;max-height:none;overflow:hidden}
+#analytics .c-chart .chart-head{min-width:0;flex-wrap:wrap}
+#analytics .c-kpi{grid-column:2;align-self:stretch;align-content:center;grid-template-rows:repeat(3,auto);gap:14px;min-height:100%;min-width:0}
 #analytics .c-kpi>.kpi{align-self:center;width:100%;min-width:0}
 @media(max-width:980px){
- #analytics .dash{align-items:start}
+ #analytics .dash{grid-template-columns:minmax(0,1fr);align-items:start}
+ #analytics .c-chart,#analytics .c-kpi{grid-column:1;width:100%;min-width:0}
  #analytics .c-kpi{align-self:start;align-content:start;min-height:0}
+}
+@media(max-width:640px){
+ #analytics .c-chart{padding:clamp(14px,4vw,22px)}
+ #analytics .c-chart .chart-head>div{min-width:0}
+ #analytics .c-chart .chart-head h3{font-size:clamp(16px,4.5vw,20px)}
 }
 
 /* Full-size apartment photos: preserve each source image's own aspect ratio.
@@ -1746,7 +1753,7 @@ var heroForm=document.getElementById('heroAsk');
 /* ---------- LINE CHART ---------- */
 var secondarySeries=[],primarySeries=[],months=[],marketStatsData=null;
 function drawChart(n){
- var box=$('#lineChart'),W=640,H=280,pl=52,pr=18,pt=18,pb=34,count=n>0?Math.min(n,months.length):months.length;
+ var box=$('#lineChart'),W=760,H=360,pl=62,pr=24,pt=24,pb=42,count=n>0?Math.min(n,months.length):months.length;
  var sec=secondarySeries.slice(-count),pri=primarySeries.slice(-count),labels=months.slice(-count);
  if(sec.length<2||sec.length!==pri.length||sec.length!==labels.length){box.innerHTML='<div class="empty-state" style="min-height:280px;display:grid;place-items:center">Нет подтверждённого временного ряда. Ожидаем сохранённые данные Restate.</div>';return}
  var all=sec.concat(pri),mn=Math.floor((Math.min.apply(null,all)-5)/5)*5,mx=Math.ceil((Math.max.apply(null,all)+5)/5)*5;

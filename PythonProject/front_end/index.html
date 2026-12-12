@@ -1385,6 +1385,47 @@ footer{border-color:var(--line)}
   #assistant .chat{height:560px!important}
 }
 
+
+/* FAIR market panel: repair the mobile hero layout without changing desktop geometry. */
+@media(max-width:640px){
+  .hv{min-height:0!important;width:100%;padding:0!important}
+  .hv-main{
+    position:relative!important;inset:auto!important;
+    width:100%!important;min-width:0!important;height:auto!important;
+    box-sizing:border-box!important;padding:16px!important;
+  }
+  .market-panel{
+    display:flex!important;flex-direction:column!important;
+    width:100%!important;min-width:0!important;height:auto!important;
+    gap:12px!important;box-sizing:border-box!important;
+  }
+  .market-panel-head{width:100%;min-width:0;align-items:flex-start;gap:8px}
+  .market-panel-head>div{min-width:0;flex:1 1 180px}
+  .market-panel-head strong{display:block;line-height:1.2}
+  .market-date{flex:0 1 auto;max-width:104px;font-size:10px!important}
+  .market-segments{
+    display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    width:100%;min-width:0;gap:8px!important;
+  }
+  .market-segment{
+    min-width:0!important;padding:12px!important;
+    box-sizing:border-box!important;overflow:hidden;
+  }
+  .market-segment-label{font-size:11px!important;line-height:1.3}
+  .market-panel .market-segment-value{
+    font-size:clamp(15px,4.5vw,19px)!important;
+    letter-spacing:-.04em!important;white-space:nowrap;
+  }
+  .market-segment-change{font-size:11px!important;white-space:normal}
+  .market-compare{width:100%;min-width:0;padding:13px!important;box-sizing:border-box!important}
+  .market-compare-head{align-items:flex-start;flex-wrap:wrap;gap:6px 10px}
+  .market-compare-head span{min-width:0;flex:1 1 130px}
+  .market-compare-head strong{white-space:nowrap}
+  .market-compare-note{overflow-wrap:anywhere}
+  .market-panel-foot{width:100%;min-width:0;gap:6px 12px;font-size:10px!important}
+  .market-panel-foot span{min-width:0;overflow-wrap:anywhere}
+}
+
 </style>
 </head>
 <body>

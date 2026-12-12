@@ -1435,7 +1435,7 @@ footer{border-color:var(--line)}
   <div class="wrap hero-grid">
     <div>
       <span class="badge glass"><b>BETA</b>Аналитика и подбор недвижимости</span>
-      <h1>Узнайте, сколько квартира стоит <span class="grad">на самом деле</span></h1>
+      <h1>Найдите квартиру, за которую <span class="grad">не переплатите</span></h1>
       <p class="lead">FAIR — Fair Appraisal & Insight for Real Estate — помогает анализировать объявления из каталога, проверять доступные характеристики и находить квартиры под ваши приоритеты.</p>
       <form class="ask glass" id="heroAsk" autocomplete="off">
         <svg class="i" style="color:var(--mint)"><use href="#i-spark"/></svg>
@@ -1753,7 +1753,7 @@ var heroForm=document.getElementById('heroAsk');
 /* ---------- LINE CHART ---------- */
 var secondarySeries=[],primarySeries=[],months=[],marketStatsData=null;
 function drawChart(n){
- var box=$('#lineChart'),W=760,H=360,pl=62,pr=24,pt=24,pb=42,count=n>0?Math.min(n,months.length):months.length;
+ var box=$('#lineChart'),W=760,H=440,pl=62,pr=24,pt=28,pb=48,count=n>0?Math.min(n,months.length):months.length;
  var sec=secondarySeries.slice(-count),pri=primarySeries.slice(-count),labels=months.slice(-count);
  if(sec.length<2||sec.length!==pri.length||sec.length!==labels.length){box.innerHTML='<div class="empty-state" style="min-height:280px;display:grid;place-items:center">Нет подтверждённого временного ряда. Ожидаем сохранённые данные Restate.</div>';return}
  var all=sec.concat(pri),mn=Math.floor((Math.min.apply(null,all)-5)/5)*5,mx=Math.ceil((Math.max.apply(null,all)+5)/5)*5;
